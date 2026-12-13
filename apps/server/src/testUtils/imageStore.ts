@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   type OrchestrationV2ThreadShell,
@@ -74,5 +75,5 @@ export const makeImageStoreLayer = (cwd: string) =>
     ),
     Layer.provide(Layer.mock(ProjectService)({ getById: () => Effect.succeedNone })),
     Layer.provideMerge(ServerConfig.layerTest(cwd, { prefix: "aithing-image-store-home-" })),
-    Layer.provideMerge(NodeServices.layer),
+    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );

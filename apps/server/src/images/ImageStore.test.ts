@@ -4,6 +4,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -17,6 +18,8 @@ beforeEach(() => {
   root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "aithing-image-store-"));
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   NodeFS.rmSync(root, { recursive: true, force: true });
 });
 
@@ -25,6 +28,58 @@ const withStore = <A, E>(
 ) => Effect.flatMap(ImageStore.ImageStore, body).pipe(Effect.provide(makeImageStoreLayer(root)));
 
 describe("ImageStore", () => {
+  it.live("rotates credentials without echoing keys and restores the environment on removal", () =>
+    withStore((store) =>
+      Effect.gen(function* () {
+        const key = "GEMINI_API_KEY";
+        vi.stubEnv(key, "ambient-token");
+        const sent: string[] = [];
+        vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+          const token = new Headers(init.headers).get("x-goog-api-key") ?? "";
+          sent.push(token);
+          return Promise.resolve(new Response("Invalid key " + token, { status: 401 }));
+        });
+        const checkGeneration = Effect.gen(function* () {
+          const failure = yield* Effect.flip(store.generate({ cwd: root, prompt: "a kite" }));
+          expect(failure.message).toContain("401");
+          expect(failure.message).not.toContain("token");
+        });
+        for (const value of ["first-token", "second-token"]) {
+          yield* store.setProviderKey({ key, value });
+          const status = yield* store.listModels();
+          expect(status.savedKeys).toEqual([key]);
+          expect(status.models.filter((m) => m.key === key).every((m) => m.available)).toBe(true);
+          expect(JSON.stringify(status)).not.toContain(value);
+          yield* checkGeneration;
+        }
+        yield* Effect.flip(store.setProviderKey({ key, value: "   " }));
+        yield* checkGeneration;
+        yield* store.setProviderKey({ key, value: null });
+        expect((yield* store.listModels()).savedKeys).toEqual([]);
+        yield* checkGeneration;
+        expect(sent).toEqual(["first-token", "second-token", "second-token", "ambient-token"]);
+      }),
+    ),
+  );
+
+  it.live("scopes saved keys to their provider and restores original availability", () =>
+    withStore((store) =>
+      Effect.gen(function* () {
+        const before = yield* store.listModels();
+        for (const key of ["OPENAI_API_KEY", "ARK_API_KEY"] as const) {
+          yield* store.setProviderKey({ key, value: "provider-token" });
+          const current = yield* store.listModels();
+          expect(current.savedKeys).toEqual([key]);
+          expect(current.models).toEqual(
+            before.models.map((m) => (m.key === key ? { ...m, available: true } : m)),
+          );
+          yield* store.setProviderKey({ key, value: null });
+          expect(yield* store.listModels()).toEqual(before);
+        }
+      }),
+    ),
+  );
+
   it.live("indexes adopted files and emits one coalesced index after a burst of changes", () =>
     Effect.gen(function* () {
       NodeFS.writeFileSync(NodePath.join(root, "a.png"), "one");

@@ -140,8 +140,8 @@ export function useImageFamily(environmentId: EnvironmentId, cwd: string, path: 
   return useQueryState(imagesEnvironment.family({ environmentId, input: { cwd, path } }));
 }
 
-export function useImageModels(environmentId: EnvironmentId, cwd: string) {
-  return useQueryState(imagesEnvironment.models({ environmentId, input: { cwd } }));
+export function useImageModels(environmentId: EnvironmentId) {
+  return useQueryState(imagesEnvironment.models({ environmentId, input: {} }));
 }
 
 /** One image in the lightbox or compare views. */

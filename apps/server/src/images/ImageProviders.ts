@@ -1,20 +1,18 @@
 import * as Data from "effect/Data";
 // oxlint-disable effecttsgo/node-builtin-import -- The image store and its fixtures use synchronous Node file operations.
 /**
- * Image generation providers. Keys come from the server process environment
- * (the dev runner loads the repo `.env`); they never reach agent processes.
+ * ImageStore supplies the effective credentials for each generation request.
  */
 import sharp from "sharp";
 import * as NodePath from "node:path";
 
-import type { ImageModelInfo, ImageResolution } from "@t3tools/contracts";
+import type { ImageModelInfo, ImageProviderKey, ImageResolution } from "@t3tools/contracts";
 
 export type Provider = "openai" | "gemini" | "modelark";
-export type ProviderKey = "OPENAI_API_KEY" | "GEMINI_API_KEY" | "ARK_API_KEY";
 
 export type ModelSpec = {
   provider: Provider;
-  key: ProviderKey;
+  key: ImageProviderKey;
   resolutions: ImageResolution[];
   aspectRatios: string[];
   references: boolean;
@@ -192,12 +190,11 @@ async function providerFetch(
   // oxlint-disable-next-line effecttsgo/global-fetch -- This Promise adapter sends multipart bodies and enforces a native abort deadline.
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   const text = await res.text();
-  if (!res.ok)
-    throw new ImageProviderError(`${label} error (${res.status}): ${text.slice(0, 500)}`);
+  if (!res.ok) throw new ImageProviderError(`${label} error (HTTP ${res.status})`);
   try {
     return JSON.parse(text);
   } catch {
-    throw new ImageProviderError(`${label} returned non-JSON: ${text.slice(0, 200)}`);
+    throw new ImageProviderError(`${label} returned invalid JSON`);
   }
 }
 
@@ -280,10 +277,7 @@ async function genGemini(a: GenArgs): Promise<Generated> {
     .map((p: any) => p.inlineData ?? p.inline_data)
     .find((d: any) => d?.data);
   if (!inline) {
-    const reason = data?.candidates?.[0]?.finishReason ?? data?.promptFeedback?.blockReason;
-    throw new ImageProviderError(
-      `Gemini response did not contain an image${reason ? ` (${reason})` : ""}`,
-    );
+    throw new ImageProviderError("Gemini response did not contain an image");
   }
   let bytes = Buffer.from(inline.data, "base64");
   const mime = inline.mimeType ?? inline.mime_type ?? "image/png";
@@ -324,10 +318,7 @@ async function genSeedream(a: GenArgs): Promise<Generated> {
     300_000,
   );
   const err = data?.error ?? data?.data?.[0]?.error;
-  if (err)
-    throw new ImageProviderError(
-      `ModelArk Seedream error (${err.code ?? "image_failed"}): ${err.message ?? "unknown"}`,
-    );
+  if (err) throw new ImageProviderError("ModelArk Seedream failed to generate an image.");
   const b64 = data?.data?.[0]?.b64_json;
   if (!b64) throw new ImageProviderError("Seedream response did not contain an image");
   return {

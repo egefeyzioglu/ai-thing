@@ -199,7 +199,7 @@ export const make = Effect.gen(function* () {
       "Image models:",
       ...rows.map((row) => `- ${row}`),
       "",
-      `Keys come from the server environment, then ${store.providerEnvFiles.join(", then ")}.`,
+      `Configure image API keys in Settings → Secrets. Saved keys override the server environment and ${store.providerEnvFiles.join(", then ")}.`,
       `This thread's images are saved under ${ctx.outputFolder}/ in ${ctx.cwd}.`,
       "Files are versioned: path@N addresses version N; image_history lists them and restore_image_version brings one back.",
       "Alternatives saved under new names next to their source are linked to it automatically.",

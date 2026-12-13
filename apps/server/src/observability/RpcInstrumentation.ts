@@ -206,6 +206,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.imagesIndex]: "images",
   [WS_METHODS.imagesVersions]: "images",
   [WS_METHODS.imagesFamily]: "images",
+  [WS_METHODS.imagesSetProviderKey]: "images",
   [WS_METHODS.imagesListModels]: "images",
   [WS_METHODS.subscribeImages]: "images",
   [WS_METHODS.imagesStar]: "images",
