@@ -1,6 +1,7 @@
+import { msg, useGT, T, useMessages } from "gt-react";
 import type { EnvironmentId, ImageIndex, ImageIndexEntry } from "@t3tools/contracts";
 import { FileText } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { cn } from "~/lib/utils";
 import { imagesEnvironment } from "~/state/images";
@@ -16,11 +17,11 @@ import { reviewSetFor, type LightboxRequest, type QueryState } from "./useImageA
 type BrowseView = "thread" | "outputs" | "refs" | "picks" | "all";
 
 const VIEWS: ReadonlyArray<{ id: BrowseView; label: string }> = [
-  { id: "thread", label: "This thread" },
-  { id: "outputs", label: "Outputs" },
-  { id: "refs", label: "Refs" },
-  { id: "picks", label: "Picks" },
-  { id: "all", label: "All" },
+  { id: "thread", label: msg("This thread") },
+  { id: "outputs", label: msg("Outputs") },
+  { id: "refs", label: msg("Refs") },
+  { id: "picks", label: msg("Picks") },
+  { id: "all", label: msg("All") },
 ];
 
 const isRefPath = (path: string) => /(^|\/)(refs|inputs)\//.test(path);
@@ -64,6 +65,8 @@ export function ImagesBrowse({
   onSelect,
   onReview,
 }: ImagesBrowseProps) {
+  const gt = useGT();
+  const messages = useMessages();
   const [chosenView, setView] = useState<BrowseView>(threadId ? "thread" : "all");
   const [showDropped, setShowDropped] = useState(false);
   // "This thread" only exists while a thread is open.
@@ -73,22 +76,18 @@ export function ImagesBrowse({
   const reject = useAtomCommand(imagesEnvironment.reject);
 
   const entries = index.data?.entries ?? null;
-  const visible = useMemo(() => {
+  const visible = (() => {
     if (!entries) return [];
     return entries
       .filter((entry) => matchesView(entry, view, threadId))
       .filter((entry) => showDropped || (entry.exists && !entry.rejected))
       .sort((a, b) => b.lastCreatedAt.localeCompare(a.lastCreatedAt));
-  }, [entries, showDropped, threadId, view]);
-  const hiddenCount = useMemo(
-    () =>
-      entries
-        ? entries.filter(
-            (entry) => matchesView(entry, view, threadId) && (!entry.exists || entry.rejected),
-          ).length
-        : 0,
-    [entries, threadId, view],
-  );
+  })();
+  const hiddenCount = entries
+    ? entries.filter(
+        (entry) => matchesView(entry, view, threadId) && (!entry.exists || entry.rejected),
+      ).length
+    : 0;
 
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
@@ -103,7 +102,7 @@ export function ImagesBrowse({
                 aria-pressed={view === candidate.id}
                 onClick={() => setView(candidate.id)}
               >
-                {candidate.label}
+                {messages(candidate.label)}
               </Button>
             ),
           )}
@@ -112,14 +111,17 @@ export function ImagesBrowse({
               size="sm"
               checked={showDropped}
               onCheckedChange={setShowDropped}
-              aria-label="Show dropped images"
+              aria-label={gt`Show dropped images`}
             />
-            Dropped{hiddenCount > 0 ? ` (${hiddenCount})` : ""}
+            <T>Dropped</T>
+            {hiddenCount > 0 ? ` (${hiddenCount})` : ""}
           </label>
         </div>
         {index.data && index.data.briefFiles.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1 text-xs">
-            <span className="text-muted-foreground">Brief</span>
+            <span className="text-muted-foreground">
+              <T>Brief</T>
+            </span>
             {index.data.briefFiles.map((file) => (
               <Badge key={file} variant="outline" size="sm">
                 <FileText aria-hidden />
@@ -140,8 +142,8 @@ export function ImagesBrowse({
         ) : visible.length === 0 ? (
           <p className="py-10 text-center text-xs text-muted-foreground">
             {entries && entries.length === 0
-              ? "No tracked images in this project yet."
-              : "Nothing in this view."}
+              ? gt`No tracked images in this project yet.`
+              : gt`Nothing in this view.`}
           </p>
         ) : (
           <div className={cn("grid grid-cols-2 gap-2 @lg:grid-cols-3 @3xl:grid-cols-4")}>

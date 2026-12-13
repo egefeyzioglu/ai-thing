@@ -1,26 +1,55 @@
-import { ProviderDriverKind, TextGenerationError, type CodexSettings } from "@t3tools/contracts";
+import {
+  ProviderDriverKind,
+  ProviderSetupError,
+  TextGenerationError,
+  type CodexSettings,
+  type ProviderInstallState,
+  type ServerProvider,
+} from "@t3tools/contracts";
+import {
+  createProviderVersionAdvisory,
+  makeManualOnlyProviderMaintenanceCapabilities,
+  type ProviderMaintenanceCapabilities,
+} from "@t3tools/provider-core/server/maintenanceResolver";
+import type { ProviderMaintenanceManagedAction } from "@t3tools/provider-core/server/maintenance";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as Option from "effect/Option";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 import { makeCodexTextGeneration } from "../../textGeneration/CodexTextGeneration.ts";
-import { ServerSettingsService } from "../../serverSettings.ts";
+import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import { chatGptModels } from "../CodexChatGptModels.ts";
 import { makeCodexManagedRuntime } from "../CodexManagedRuntime.ts";
+import { CodexInstallationError, type CodexExecutable } from "../CodexInstallation.ts";
 import { ProviderDriverError } from "../Errors.ts";
-import { makeCodexAdapter } from "../Layers/CodexAdapter.ts";
+import { createCodexAdapterV2 } from "../../orchestration-v2/Adapters/CodexAdapterV2.ts";
 import {
   checkCodexProviderStatus,
   makePendingCodexProvider,
   probeCodexSkillsForCwd,
-} from "../Layers/CodexProvider.ts";
-import { makeManagedServerProvider } from "../makeManagedServerProvider.ts";
-import { mergeProviderInstanceEnvironment } from "../ProviderInstanceEnvironment.ts";
-import { type ProviderDriverCreateInput, type ProviderInstance } from "../ProviderDriver.ts";
+} from "../CodexProvider.ts";
+import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
+import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
+import {
+  type ProviderDriverCreateInput,
+  type ProviderInstance,
+} from "@t3tools/provider-core/server/driver";
 import { codexContinuationIdentity } from "./CodexHomeLayout.ts";
-import { withInstanceIdentity } from "./instanceIdentity.ts";
-import { HttpClient } from "effect/unstable/http";
+import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
+import { HttpClient } from "effect/http";
 const DRIVER = ProviderDriverKind.make("codex");
+const INSTALLING_PHASES: ReadonlySet<ProviderInstallState["phase"]> = new Set([
+  "downloading",
+  "extracting",
+  "verifying",
+]);
+const manualMaintenance = makeManualOnlyProviderMaintenanceCapabilities({
+  provider: DRIVER,
+  packageName: null,
+});
 
 export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(function* (
   input: ProviderDriverCreateInput<CodexSettings>,
@@ -28,12 +57,15 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
   const { instanceId, enabled, displayName, accentColor, config } = input;
   const http = yield* HttpClient.HttpClient;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const settings = yield* ServerSettingsService;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const host = yield* ProviderHost.ProviderHost;
+  const providerScope = yield* Scope.Scope;
   const runtime = yield* makeCodexManagedRuntime({
     instanceId,
     enabled,
     config,
-    environment: mergeProviderInstanceEnvironment(input.environment),
+    environment: yield* mergeProviderInstanceEnvironment(input.environment),
   });
   const continuationIdentity = codexContinuationIdentity(runtime.homeLayout);
   const stamp = withInstanceIdentity({
@@ -43,18 +75,79 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
     accentColor,
     continuationGroupKey: continuationIdentity.continuationKey,
   });
+  const installation = runtime.installation;
+  const updateChecksEnabled = host.settings.get.pipe(
+    Effect.map((current) => current.enableProviderUpdateChecks),
+    Effect.orElseSucceed(() => true),
+  );
+  const updateManagedRuntime: ProviderMaintenanceManagedAction["run"] = Effect.fn(
+    "CodexManagedProvider.updateManagedRuntime",
+  )(function* (onProgress) {
+    const started = yield* installation.start;
+    // Download progress repeats one state many times, so each phase reports once.
+    const finished = yield* installation.changes.pipe(
+      Stream.takeUntil(
+        (state) => state.operationId !== started.operationId || !INSTALLING_PHASES.has(state.phase),
+      ),
+      Stream.changesWith(
+        (previous, next) => previous.phase === next.phase && previous.message === next.message,
+      ),
+      Stream.tap((state) =>
+        state.message !== null && INSTALLING_PHASES.has(state.phase)
+          ? onProgress(state.message)
+          : Effect.void,
+      ),
+      Stream.runLast,
+      Effect.map(Option.getOrElse(() => started)),
+    );
+    if (finished.phase !== "succeeded") {
+      return yield* new CodexInstallationError({
+        operation: "update",
+        detail: finished.message ?? "Could not update Codex.",
+      });
+    }
+  });
+  // Only a managed install moves to the release the installation offers; a local Codex stays manual.
+  const managedMaintenance = (state: ProviderInstallState): ProviderMaintenanceCapabilities =>
+    state.source === "managed" && state.installedVersion != null
+      ? {
+          ...manualMaintenance,
+          latestVersion: state.version,
+          managedUpdate: { lockKey: `${DRIVER}-managed`, run: updateManagedRuntime },
+        }
+      : manualMaintenance;
+  const withVersionAdvisory =
+    (executable: CodexExecutable) =>
+    (snapshot: ServerProvider): Effect.Effect<ServerProvider> =>
+      Effect.gen(function* () {
+        if (executable.source !== "managed" || !(yield* updateChecksEnabled)) return snapshot;
+        const state = yield* installation.state;
+        if (state.installedVersion !== executable.version || state.version === null)
+          return snapshot;
+        return {
+          ...snapshot,
+          versionAdvisory: createProviderVersionAdvisory({
+            driver: DRIVER,
+            currentVersion: state.installedVersion,
+            latestVersion: state.version,
+            checkedAt: snapshot.checkedAt,
+            maintenanceCapabilities: managedMaintenance(state),
+          }),
+        };
+      });
   const setup = { canAuthenticate: true, canInstall: true };
   const runtimePaths = {
     homePath: runtime.homeLayout.sharedHomePath,
     shadowHomePath: runtime.homeLayout.mode === "authOverlay" ? runtime.homePath : null,
   };
-  const pending = makePendingCodexProvider({ ...config, customModels: [] }).pipe(
+  const pending = makePendingCodexProvider({ ...config, enabled, customModels: [] }).pipe(
     Effect.map((draft) =>
       stamp({
         ...draft,
         models: [],
         setup,
         runtimePaths,
+        slashCommands: draft.slashCommands.filter((command) => command.name !== "feedback"),
       }),
     ),
   );
@@ -70,9 +163,12 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
         message: "Set up Codex to get started.",
         auth: { status: "unauthenticated" as const },
       };
+    if (executable.value.source === "managed" && (yield* updateChecksEnabled))
+      yield* Effect.forkIn(installation.checkForUpdate, providerScope);
+    const advise = withVersionAdvisory(executable.value);
     const saved = yield* runtime.auth.read.pipe(Effect.orElseSucceed(() => Option.none()));
     if (Option.isSome(saved) && !saved.value.scopes.includes("chatgpt.tokens.use.direct"))
-      return {
+      return yield* advise({
         ...base,
         installed: true,
         version: executable.value.version,
@@ -84,23 +180,23 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
           label: "ChatGPT",
           ...(saved.value.email?.trim() ? { email: saved.value.email.trim() } : {}),
         },
-      };
+      });
     if (Option.isNone(saved))
-      return {
+      return yield* advise({
         ...base,
         installed: true,
         version: executable.value.version,
         models: [],
         message: "Sign in with ChatGPT to use Codex.",
         auth: { status: "unauthenticated" as const },
-      };
+      });
     const usageLimits = {
       checkedAt: base.checkedAt,
       windows: [],
       unavailable: {
         reason: "unsupported" as const,
         message:
-          "ChatGPT tracks subscription usage across connected apps. Open Usage settings with the account you connected to Codex.",
+          "AI Thing cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
       },
       externalUsage: { label: "ChatGPT usage", url: "https://chatgpt.com/#settings/Usage" },
     };
@@ -120,11 +216,22 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
             undefined,
             effective.environment,
             managedAuth,
+          ).pipe(Effect.provideService(Scope.Scope, providerScope));
+          const credentials = yield* runtime.auth.access;
+          // Another server can replace the saved profile while the native probe runs.
+          // Never send that account's token with the launch profile's catalog labels.
+          if (
+            (yield* runtime.auth.profileKey(credentials)) !== effective.revision ||
+            (yield* runtime.auth.profileKey(saved.value)) !== effective.revision
+          )
+            return yield* new ProviderSetupError({
+              instanceId,
+              operation: "models",
+              detail: "The ChatGPT connection changed while checking Codex. Retry.",
+            });
+          const models = yield* chatGptModels(credentials.accessToken, draft.models).pipe(
+            Effect.provideService(HttpClient.HttpClient, http),
           );
-          const models = yield* chatGptModels(
-            effective.environment.ACCESS_TOKEN!,
-            draft.models,
-          ).pipe(Effect.provideService(HttpClient.HttpClient, http));
           return { ...draft, models };
         }),
       ),
@@ -186,12 +293,17 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
         ),
       ),
       Effect.scoped,
+      Effect.flatMap(advise),
     );
-  }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+  }).pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.provideService(FileSystem.FileSystem, fileSystem),
+    Effect.provideService(Path.Path, path),
+  );
   const snapshot = yield* makeManagedServerProvider({
-    resolveMaintenance: () => Effect.succeed({ provider: DRIVER, packageName: null, update: null }),
-    getSettings: settings.getSettings,
-    streamSettings: settings.streamChanges,
+    resolveMaintenance: () => installation.state.pipe(Effect.map(managedMaintenance)),
+    getSettings: host.settings.get,
+    streamSettings: host.settings.changes,
     haveSettingsChanged: () => false,
     initialSnapshot: () => pending,
     checkProvider: check,
@@ -207,21 +319,44 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
     ),
   );
   yield* runtime.auth.controller.subscribe("managed-codex-snapshot").pipe(
-    // Disconnect also publishes idle when a saved account has no active sign-in flow.
     Stream.filter((state) => ["idle", "succeeded", "failed", "cancelled"].includes(state.phase)),
-    Stream.runForEach(() => snapshot.refresh.pipe(Effect.asVoid)),
+    // Sign-out interrupts in-flight probes; keep listening for its subsequent idle refresh.
+    Stream.runForEach(() => snapshot.refresh.pipe(Effect.ignoreCause({ log: true }))),
+    Effect.forkScoped,
+  );
+  // An update lookup or a finished update changes what is offered or installed.
+  yield* installation.changes.pipe(
+    Stream.changesWith(
+      (previous, next) =>
+        previous.version === next.version && previous.installedVersion === next.installedVersion,
+    ),
+    Stream.drop(1),
+    Stream.runForEach(() => snapshot.refresh.pipe(Effect.ignoreCause({ log: true }))),
     Effect.forkScoped,
   );
   const resolveRuntime = runtime.auth.controller.withAccess!(runtime.resolve);
-  const adapter = yield* makeCodexAdapter(config, {
-    instanceId,
-    resolveRuntime,
-    onManagedConnectionRevoked: runtime.auth.revoke.pipe(Effect.ignore),
-  });
+  // Launch settings bind the refresh command to the signed-in profile. The registry
+  // already wraps openSession in withAccess, so resolve without re-entering it.
+  const models = snapshot.getSnapshot.pipe(Effect.map((value) => value.models));
+  const orchestrationAdapter = yield* createCodexAdapterV2(input, {
+    onUsageLimits: (update) => snapshot.applyUsageLimits(update),
+    models,
+    resolveRuntime: runtime.resolve,
+  }).pipe(
+    Effect.mapError(
+      (cause) =>
+        new ProviderDriverError({
+          driver: DRIVER,
+          instanceId,
+          detail: "Failed to build Codex orchestration adapter.",
+          cause,
+        }),
+    ),
+  );
   const nativeGeneration = yield* makeCodexTextGeneration(
     config,
     undefined,
-    snapshot.getSnapshot.pipe(Effect.map((value) => value.models)),
+    snapshot.getSnapshot,
     resolveRuntime,
   );
   const protect = <A>(operation: string, effect: Effect.Effect<A, TextGenerationError>) =>
@@ -244,6 +379,13 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
       protect("generateBranchName", nativeGeneration.generateBranchName(value)),
     generateThreadTitle: (value) =>
       protect("generateThreadTitle", nativeGeneration.generateThreadTitle(value)),
+    generateReviewGuide: (value) =>
+      protect("generateReviewGuide", nativeGeneration.generateReviewGuide(value)),
+    generateTranscriptionPostProcessing: (value) =>
+      protect(
+        "generateTranscriptionPostProcessing",
+        nativeGeneration.generateTranscriptionPostProcessing(value),
+      ),
   };
   return {
     instanceId,
@@ -253,27 +395,45 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
     accentColor,
     enabled,
     snapshot,
-    adapter,
+    orchestrationAdapter,
     textGeneration,
+    investigatesCheckout: true,
     auth: runtime.auth.controller,
     snapshotForCwd: (cwd: string) =>
       enabled
         ? resolveRuntime.pipe(
-            Effect.flatMap((effective) =>
-              probeCodexSkillsForCwd({
-                binaryPath: effective.config.binaryPath,
-                homePath: effective.config.homePath,
-                launchArgs: effective.config.launchArgs,
-                cwd,
-                environment: effective.environment,
-              }),
-            ),
-            Effect.flatMap((skills) =>
-              snapshot.getSnapshot.pipe(Effect.map((draft) => ({ ...draft, skills }))),
-            ),
+            Effect.matchEffect({
+              // Signed-out snapshots have an empty inventory; a signed-in runtime failure must fail the scan.
+              onFailure: (cause) =>
+                snapshot.getSnapshot.pipe(
+                  Effect.filterOrFail(
+                    (machine) => machine.auth.status === "unauthenticated",
+                    () => cause,
+                  ),
+                ),
+              onSuccess: (effective) =>
+                probeCodexSkillsForCwd({
+                  binaryPath: effective.config.binaryPath,
+                  homePath: effective.config.homePath,
+                  launchArgs: effective.config.launchArgs,
+                  cwd,
+                  environment: effective.environment,
+                }).pipe(
+                  Effect.zipWith(snapshot.getSnapshot, (skills, draft) => ({ ...draft, skills })),
+                ),
+            }),
             Effect.scoped,
             Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-            Effect.catch(() => snapshot.getSnapshot),
+            // Fail instead of returning machine inventory, which the registry would publish as workspace inventory.
+            Effect.mapError(
+              (cause) =>
+                new ProviderDriverError({
+                  driver: DRIVER,
+                  instanceId,
+                  detail: `Failed to probe Codex skills for '${cwd}'`,
+                  cause,
+                }),
+            ),
           )
         : snapshot.getSnapshot,
   } satisfies ProviderInstance;

@@ -1,3 +1,4 @@
+import { T, useGT } from "gt-react";
 import { ThreadId, type EnvironmentId } from "@t3tools/contracts";
 import {
   Check,
@@ -9,7 +10,7 @@ import {
   X,
   XIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { isContextMenuOpen } from "~/contextMenuFallback";
 import { cn } from "~/lib/utils";
@@ -104,7 +105,7 @@ function MainImage({
     return (
       <div className="flex flex-col items-center gap-2 text-sm text-white/70">
         <ImageOff className="size-6" aria-hidden />
-        This version could not be loaded.
+        <T>This version could not be loaded.</T>
       </div>
     );
   }
@@ -132,10 +133,8 @@ export function ImageLightbox({
   initialIndex,
   onClose,
 }: ImageLightboxProps) {
-  const strip = useMemo<ReadonlyArray<ImageVersionItem>>(
-    () => (source ? [source, ...items] : items),
-    [items, source],
-  );
+  const gt = useGT();
+  const strip: ReadonlyArray<ImageVersionItem> = source ? [source, ...items] : items;
   const offset = source ? 1 : 0;
   const [index, setIndex] = useState(() =>
     Math.min(Math.max(initialIndex + offset, 0), Math.max(strip.length - 1, 0)),
@@ -156,17 +155,14 @@ export function ImageLightbox({
   const item = strip[index];
   const isSource = source !== undefined && index === 0;
 
-  const move = useCallback(
-    (direction: -1 | 1) => {
-      setIndex((current) => {
-        const count = strip.length;
-        return count === 0 ? 0 : (((current + direction) % count) + count) % count;
-      });
-    },
-    [strip.length],
-  );
+  const move = (direction: -1 | 1) => {
+    setIndex((current) => {
+      const count = strip.length;
+      return count === 0 ? 0 : (((current + direction) % count) + count) % count;
+    });
+  };
 
-  const keep = useCallback(() => {
+  const keep = () => {
     if (!item || isSource) return;
     const wasKept = kept.has(item.path);
     setKept((current) => {
@@ -190,9 +186,9 @@ export function ImageLightbox({
         input: { cwd, path: item.path, version: item.version, rejected: false },
       });
     }
-  }, [cwd, dropped, environmentId, isSource, item, kept, reject, star]);
+  };
 
-  const drop = useCallback(() => {
+  const drop = () => {
     if (!item || isSource) return;
     const wasDropped = dropped.has(item.ref);
     setDropped((current) => {
@@ -222,9 +218,9 @@ export function ImageLightbox({
       });
     }
     if (!wasDropped && index < strip.length - 1) move(1);
-  }, [cwd, dropped, environmentId, index, isSource, item, kept, move, reject, star, strip.length]);
+  };
 
-  const useAsCurrent = useCallback(() => {
+  const restoreCurrent = () => {
     if (!item || isSource) return;
     const threadInput = threadId ? { threadId: ThreadId.make(threadId) } : {};
     if (source) {
@@ -238,7 +234,7 @@ export function ImageLightbox({
         input: { cwd, path: item.path, version: item.version, ...threadInput },
       });
     }
-  }, [cwd, environmentId, isSource, item, pick, restore, source, threadId]);
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || isContextMenuOpen()) return;
@@ -260,7 +256,7 @@ export function ImageLightbox({
           drop();
           return true;
         case "Enter":
-          useAsCurrent();
+          restoreCurrent();
           return true;
         case "c":
         case "C":
@@ -276,6 +272,7 @@ export function ImageLightbox({
     }
   };
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Capture Escape on the window only while the lightbox is mounted.
   useEffect(() => {
     const onEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape" || isContextMenuOpen()) return;
@@ -308,7 +305,9 @@ export function ImageLightbox({
         className="row-start-1 h-[96vh] w-[98vw] max-w-[98vw]"
         onKeyDown={onKeyDown}
       >
-        <DialogTitle className="sr-only">Review images</DialogTitle>
+        <DialogTitle className="sr-only">
+          <T>Review images</T>
+        </DialogTitle>
         <div className="flex h-full min-h-0 flex-col gap-2 p-2 text-white">
           <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-white/80">
             <span className="truncate font-medium text-white">{imageBasename(item.path)}</span>
@@ -330,13 +329,13 @@ export function ImageLightbox({
               </span>
             ) : null}
             <span className="ml-auto text-white/60">
-              {keptCount} kept · {droppedCount} dropped
+              {gt`${{ keptCount }} kept · ${{ droppedCount }} dropped`}
             </span>
             <Button
               size="icon-xs"
               variant="media-close"
               onClick={onClose}
-              aria-label="Close review"
+              aria-label={gt`Close review`}
             >
               <XIcon />
             </Button>
@@ -369,7 +368,7 @@ export function ImageLightbox({
                   size="icon"
                   variant="media-navigation"
                   className="left-0"
-                  aria-label="Previous"
+                  aria-label={gt`Previous`}
                   onClick={() => move(-1)}
                 >
                   <ChevronLeftIcon className="size-5" />
@@ -378,7 +377,7 @@ export function ImageLightbox({
                   size="icon"
                   variant="media-navigation"
                   className="right-0"
-                  aria-label="Next"
+                  aria-label={gt`Next`}
                   onClick={() => move(1)}
                 >
                   <ChevronRightIcon className="size-5" />
@@ -396,7 +395,7 @@ export function ImageLightbox({
               onClick={keep}
             >
               <Check aria-hidden />
-              {itemKept ? "Kept" : "Keep"}
+              {itemKept ? gt`Kept` : gt`Keep`}
             </Button>
             <Button
               size="sm"
@@ -406,7 +405,7 @@ export function ImageLightbox({
               onClick={drop}
             >
               <X aria-hidden />
-              {itemDropped ? "Dropped" : "Drop"}
+              {itemDropped ? gt`Dropped` : gt`Drop`}
             </Button>
             <Button
               size="sm"
@@ -416,11 +415,11 @@ export function ImageLightbox({
               onClick={() => setCompare((value) => !value)}
             >
               <Columns2 aria-hidden />
-              Compare with source
+              <T>Compare with source</T>
             </Button>
-            <Button size="sm" variant="media-close" disabled={isSource} onClick={useAsCurrent}>
+            <Button size="sm" variant="media-close" disabled={isSource} onClick={restoreCurrent}>
               <CornerDownLeft aria-hidden />
-              {source ? "Use as current" : "Restore as current"}
+              {source ? gt`Use as current` : gt`Restore as current`}
             </Button>
           </div>
 
@@ -453,7 +452,7 @@ export function ImageLightbox({
               <Kbd>C</Kbd> compare
             </span>
             <span>
-              <Kbd>↵</Kbd> {source ? "use as current" : "restore"}
+              <Kbd>↵</Kbd> {source ? gt`use as current` : gt`restore`}
             </span>
             <span>
               <Kbd>←</Kbd>

@@ -1,3 +1,4 @@
+import { T, useGT } from "gt-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { ArrowLeftRight, ImageOff, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -70,6 +71,7 @@ export function ImageCompare({
   rightLabel,
   onClose,
 }: ImageCompareProps) {
+  const gt = useGT();
   const [swapped, setSwapped] = useState(false);
   const first = swapped ? right : left;
   const second = swapped ? left : right;
@@ -88,25 +90,29 @@ export function ImageCompare({
         bottomStickOnMobile={false}
         className="row-start-1 h-[92vh] w-[94vw] max-w-[94vw]"
       >
-        <DialogTitle className="sr-only">Compare images</DialogTitle>
+        <DialogTitle className="sr-only">
+          <T>Compare images</T>
+        </DialogTitle>
         <div className="flex h-full min-h-0 flex-col gap-3 p-3 text-white">
           <div className="flex shrink-0 items-center gap-2 text-xs text-white/80">
-            <span className="font-medium">Compare</span>
+            <span className="font-medium">
+              <T>Compare</T>
+            </span>
             <Button
               size="xs"
               variant="media-close"
               onClick={() => setSwapped((value) => !value)}
-              aria-label="Swap sides"
+              aria-label={gt`Swap sides`}
             >
               <ArrowLeftRight aria-hidden />
-              Swap
+              <T>Swap</T>
             </Button>
             <Button
               size="icon-xs"
               variant="media-close"
               className="ml-auto"
               onClick={onClose}
-              aria-label="Close compare"
+              aria-label={gt`Close compare`}
             >
               <XIcon />
             </Button>

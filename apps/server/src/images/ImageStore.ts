@@ -1,22 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:off - the version store is synchronous fs by design (see VersionStore.ts)
-// @effect-diagnostics globalTimers:off - fs.watch callbacks run outside Effect; the per-path debounce lives with them
-// @effect-diagnostics globalDateInEffect:off - provider latency and file-name stamps, not scheduling
-/**
- * ImageStore - the one writer for the project version store.
- *
- * Wraps the synchronous `VersionStore` in an Effect service so WebSocket
- * handlers, MCP tools, and the agent-write relay all go through one place that
- * publishes a change for the project after every write. A per-project watcher
- * (one `fs.watch` per directory; recursive watching is unreliable on Linux)
- * captures edits made by other tools as `external` versions.
- *
- * Provider keys: the dev runner copies the repo `.env` into the server process
- * environment, so in dev `process.env` already carries GEMINI_API_KEY,
- * OPENAI_API_KEY and ARK_API_KEY. Packaged servers have no such step, so the
- * store also reads `<T3 home>/aithing.env` and, when the server runs from a
- * checkout, the repo-root `.env`. Only those three keys are read from the
- * files and `process.env` always wins. See `loadProviderEnv`.
- */
+// oxlint-disable effecttsgo/global-timers -- Native file watchers and their debounce timers share the subscription lifetime.
+import * as Clock from "effect/Clock";
+// oxlint-disable effecttsgo/node-builtin-import -- The image store and its fixtures use synchronous Node file operations.
+/** The single writer for RPCs, MCP tools and external edits observed by per-directory watchers. */
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -45,7 +30,9 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import * as ServerConfig from "../config.ts";
-import * as ProjectionSnapshotQuery from "../orchestration/Services/ProjectionSnapshotQuery.ts";
+import * as DateTime from "effect/DateTime";
+import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
+import { ProjectService } from "../project/ProjectService.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import * as ImageProviders from "./ImageProviders.ts";
 import * as VersionStore from "./VersionStore.ts";
@@ -124,8 +111,7 @@ export class ImageStore extends Context.Service<
     /** The thread's worktree, or its project's workspace root. */
     readonly threadCwd: (threadId: ThreadId) => Effect.Effect<string, ImagesError>;
   }
-  // @effect-diagnostics-next-line deterministicKeys:off - this fork's services use the aithing prefix
->()("aithing/images/ImageStore") {}
+>()("t3/images/ImageStore") {}
 
 const PROVIDER_KEYS = ["GEMINI_API_KEY", "OPENAI_API_KEY", "ARK_API_KEY"] as const;
 const EXCLUDED_DIRS = new Set([".git", ".aithing", "node_modules"]);
@@ -229,7 +215,8 @@ interface WatchedProject {
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
-  const snapshots = yield* ProjectionSnapshotQuery.ProjectionSnapshotQuery;
+  const threads = yield* ThreadManagementService;
+  const projects = yield* ProjectService;
   const changes = yield* PubSub.unbounded<string>();
   const watched = new Map<string, WatchedProject>();
   const folderCache = new Map<string, string>();
@@ -247,8 +234,9 @@ const make = Effect.gen(function* () {
     }),
   );
 
+  const runCallback = Effect.runForkWith(yield* Effect.context<never>());
   const logWarning = (message: string, data: Record<string, unknown>) =>
-    Effect.runFork(Effect.logWarning(message, data));
+    runCallback(Effect.logWarning(message, data));
 
   const normalize = (cwd: string) =>
     workspacePaths
@@ -270,7 +258,7 @@ const make = Effect.gen(function* () {
         pendingPublish.delete(root);
         // Timers and fs.watch callbacks run outside Effect; publishing from a
         // forked fiber is what wakes the subscriber fibers.
-        Effect.runFork(PubSub.publish(changes, root));
+        runCallback(PubSub.publish(changes, root));
       }, PUBLISH_DEBOUNCE_MS),
     );
   };
@@ -282,8 +270,6 @@ const make = Effect.gen(function* () {
       entries: VersionStore.scanIndex(root),
       briefFiles: briefFiles(root),
     }));
-
-  // ---- watcher -----------------------------------------------------------
 
   const watchDir = (root: string, project: WatchedProject, dir: string): boolean => {
     if (project.dirs.has(dir)) return true;
@@ -388,18 +374,20 @@ const make = Effect.gen(function* () {
   };
 
   /** The initial walk of a project, yielding between directories so the server stays responsive. */
-  const walkInBackground = (root: string, project: WatchedProject) =>
-    Effect.gen(function* () {
-      const steps = walkSteps(root, project, root, { count: 0 });
-      for (;;) {
-        const step = steps.next();
-        if (step.done) {
-          if (step.value) publishUnsafe(root);
-          return;
-        }
-        yield* Effect.yieldNow;
+  const walkInBackground = Effect.fn("ImageStore.walkInBackground")(function* (
+    root: string,
+    project: WatchedProject,
+  ) {
+    const steps = walkSteps(root, project, root, { count: 0 });
+    for (;;) {
+      const step = steps.next();
+      if (step.done) {
+        if (step.value) publishUnsafe(root);
+        return;
       }
-    });
+      yield* Effect.yieldNow;
+    }
+  });
 
   const onWatchEvent = (root: string, project: WatchedProject, dir: string, filename: string) => {
     const abs = NodePath.join(dir, filename);
@@ -478,8 +466,6 @@ const make = Effect.gen(function* () {
     watched.delete(root);
   };
 
-  // ---- reads -------------------------------------------------------------
-
   const index: ImageStore["Service"]["index"] = (cwd) =>
     normalize(cwd).pipe(Effect.flatMap(indexOf));
 
@@ -532,8 +518,6 @@ const make = Effect.gen(function* () {
       ),
     );
 
-  // ---- writes ------------------------------------------------------------
-
   const write = <A>(cwd: string, path: string | undefined, f: (root: string) => A) =>
     normalize(cwd).pipe(
       Effect.flatMap((root) =>
@@ -581,15 +565,12 @@ const make = Effect.gen(function* () {
       ),
     );
 
-  // ---- threads -----------------------------------------------------------
-
   const threadShell = (threadId: ThreadId) =>
-    snapshots.getThreadShellById(threadId).pipe(
+    threads.getThreadShell(threadId).pipe(
       Effect.mapError((cause) => new ImagesError({ message: cause.message })),
-      Effect.flatMap((thread) =>
-        Option.isSome(thread)
-          ? Effect.succeed(thread.value)
-          : Effect.fail(new ImagesError({ message: `Thread ${threadId} was not found.` })),
+      Effect.filterOrFail(
+        (thread) => thread !== null,
+        () => new ImagesError({ message: `Thread ${threadId} was not found.` }),
       ),
     );
 
@@ -599,7 +580,7 @@ const make = Effect.gen(function* () {
       if (cached) return Effect.succeed(cached);
       return threadShell(threadId).pipe(
         Effect.map((thread) => {
-          const date = thread.createdAt.slice(0, 10);
+          const date = DateTime.formatIso(thread.createdAt).slice(0, 10);
           const slug = slugify(thread.title) || threadId.slice(0, 8);
           const folder = `threads/${date}-${slug}`;
           folderCache.set(threadId, folder);
@@ -613,7 +594,7 @@ const make = Effect.gen(function* () {
       Effect.flatMap((thread) =>
         thread.worktreePath
           ? Effect.succeed(thread.worktreePath)
-          : snapshots.getProjectShellById(thread.projectId).pipe(
+          : projects.getById(thread.projectId).pipe(
               Effect.mapError((cause) => new ImagesError({ message: cause.message })),
               Effect.flatMap((project) =>
                 Option.isSome(project)
@@ -626,15 +607,13 @@ const make = Effect.gen(function* () {
       ),
     );
 
-  // ---- generation --------------------------------------------------------
-
   const providerEnv = () => loadProviderEnv(providerEnvFiles);
 
   const listModels: ImageStore["Service"]["listModels"] = () =>
     Effect.sync(() => ({ models: ImageProviders.listModels(providerEnv()) }));
 
-  const generate: ImageStore["Service"]["generate"] = (input) =>
-    Effect.gen(function* () {
+  const generate: ImageStore["Service"]["generate"] = Effect.fn("ImageStore.generate")(
+    function* (input) {
       const root = yield* normalize(input.cwd);
       const fail = (message: string, path?: string) =>
         Effect.fail(new ImagesError({ message, cwd: root, ...(path ? { path } : {}) }));
@@ -709,7 +688,7 @@ const make = Effect.gen(function* () {
             (input.threadId ? yield* threadOutputFolder(input.threadId) : "generated");
           const name =
             input.filename ??
-            `${slugify(input.prompt, 40) || "image"}-${Date.now().toString(36)}.png`;
+            `${slugify(input.prompt, 40) || "image"}-${(yield* Clock.currentTimeMillis).toString(36)}.png`;
           candidate = NodePath.join(dir, name);
         }
         if (!VersionStore.isImagePath(candidate)) candidate += ".png";
@@ -720,7 +699,7 @@ const make = Effect.gen(function* () {
         outRel = uniquePath(root, rel);
       }
 
-      const startedAt = Date.now();
+      const startedAt = yield* Clock.currentTimeMillis;
       const generated = yield* Effect.tryPromise({
         try: () =>
           ImageProviders.generate({
@@ -733,7 +712,7 @@ const make = Effect.gen(function* () {
           }),
         catch: toImagesError(root),
       });
-      const durationMs = Date.now() - startedAt;
+      const durationMs = (yield* Clock.currentTimeMillis) - startedAt;
       const bytes = yield* Effect.tryPromise({
         try: () => ImageProviders.encodeFor(outRel, generated.bytes),
         catch: toImagesError(root, outRel),
@@ -766,7 +745,8 @@ const make = Effect.gen(function* () {
       );
       yield* publish(root);
       return { path: outRel, ...result };
-    });
+    },
+  );
 
   return ImageStore.of({
     index,

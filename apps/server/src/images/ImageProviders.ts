@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off
-// @effect-diagnostics globalFetch:off - provider calls are plain promises shared with the PoC; keys never leave this module
+import * as Data from "effect/Data";
+// oxlint-disable effecttsgo/node-builtin-import -- The image store and its fixtures use synchronous Node file operations.
 /**
  * Image generation providers. Keys come from the server process environment
  * (the dev runner loads the repo `.env`); they never reach agent processes.
@@ -148,9 +148,9 @@ export function estimateCost(model: string, resolution: ImageResolution): number
   return MODELS[model]?.cost[resolution];
 }
 
-class ImageProviderError extends Error {
+class ImageProviderError extends Data.Error<{ message: string }> {
   constructor(message: string) {
-    super(message);
+    super({ message });
     this.name = "ImageProviderError";
   }
 }
@@ -189,6 +189,7 @@ async function providerFetch(
   init: RequestInit,
   timeoutMs: number,
 ): Promise<any> {
+  // oxlint-disable-next-line effecttsgo/global-fetch -- This Promise adapter sends multipart bodies and enforces a native abort deadline.
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   const text = await res.text();
   if (!res.ok)

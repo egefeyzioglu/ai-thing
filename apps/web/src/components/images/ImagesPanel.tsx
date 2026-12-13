@@ -1,6 +1,7 @@
+import { useGT, T } from "gt-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { ChevronLeft } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import type { ComposerThreadTarget } from "~/composerDraftStore";
 import { Button } from "~/components/ui/button";
@@ -28,6 +29,7 @@ export default function ImagesPanel({
   threadId,
   composerDraftTarget,
 }: ImagesPanelProps) {
+  const gt = useGT();
   const index = useImageIndex(environmentId, cwd);
   const [mode, setMode] = useState<Mode>("browse");
   const [selected, setSelected] = useState<{
@@ -36,10 +38,10 @@ export default function ImagesPanel({
   } | null>(null);
   const [lightbox, setLightbox] = useState<LightboxRequest | null>(null);
 
-  const select = useCallback((path: string, version?: number) => {
+  const select = (path: string, version?: number) => {
     setSelected({ path, version: version ?? null });
     setMode("inspect");
-  }, []);
+  };
 
   const entry = selected
     ? index.data?.entries.find((candidate) => candidate.path === selected.path)
@@ -52,14 +54,14 @@ export default function ImagesPanel({
           <Button
             size="icon-xs"
             variant="ghost-muted"
-            aria-label="Back to browse"
+            aria-label={gt`Back to browse`}
             onClick={() => setMode("browse")}
           >
             <ChevronLeft />
           </Button>
         ) : null}
         <ToggleGroup
-          aria-label="Images view"
+          aria-label={gt`Images view`}
           variant="segmented"
           value={[mode]}
           onValueChange={(next) => {
@@ -67,9 +69,11 @@ export default function ImagesPanel({
             if (value === "browse" || (value === "inspect" && selected)) setMode(value);
           }}
         >
-          <Toggle value="browse">Browse</Toggle>
+          <Toggle value="browse">
+            <T>Browse</T>
+          </Toggle>
           <Toggle value="inspect" disabled={!selected}>
-            Inspect
+            <T>Inspect</T>
           </Toggle>
         </ToggleGroup>
         {mode === "inspect" && selected ? (

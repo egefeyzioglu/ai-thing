@@ -11,7 +11,7 @@
 # AITHING_BRANCH selects the branch to clone (default: main).
 #
 # Installs only what is missing: Xcode Command Line Tools (not Xcode),
-# Node 24 via nvm, vite-plus (`vp`), and Rust via rustup. No Apple developer
+# Node 26 via nvm, vite-plus (`vp`), and Rust via rustup. No Apple developer
 # account is needed: unsigned builds get an ad-hoc signature, which is enough
 # to launch on Apple Silicon but not to pass Gatekeeper on another Mac.
 set -euo pipefail
@@ -42,25 +42,25 @@ for tool in clang make sips; do
 done
 xcrun --find iconutil >/dev/null
 
-# 2. Node 24 (repo engines: ^24.13.1).
+# 2. Node 26 (repo engines: 26.14.0).
 export NVM_DIR="$HOME/.nvm"
 if [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; fi
-# Repo engines field: ^24.13.1.
+# Repo engines field: 26.14.0.
 node_ok() {
   local v
   v="$(node -v 2>/dev/null | sed -E 's/^v//')" || return 1
   [ -n "$v" ] || return 1
-  [ "${v%%.*}" = "24" ] || return 1
-  [ "$(printf '%s\n' "24.13.1" "$v" | sort -V | head -1)" = "24.13.1" ]
+  [ "${v%%.*}" = "26" ] || return 1
+  [ "$(printf '%s\n' "26.14.0" "$v" | sort -V | head -1)" = "26.14.0" ]
 }
 if ! node_ok; then
-  log "Installing Node 24 via nvm"
+  log "Installing Node 26 via nvm"
   if [ ! -s "$NVM_DIR/nvm.sh" ]; then
     curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
     . "$NVM_DIR/nvm.sh"
   fi
-  nvm install 24
-  nvm use 24
+  nvm install 26.14.0
+  nvm use 26.14.0
 fi
 node -v
 
@@ -88,9 +88,9 @@ fi
 cd "$REPO_DIR"
 REPO_DIR="$(pwd -P)"
 
-# 6. Dependencies, scoped to what the desktop build needs (same filters as CI).
+# 6. Install the workspace, including the web bundle and build scripts.
 log "Installing dependencies"
-vp install --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
+vp install --frozen-lockfile
 vp run --filter @t3tools/desktop ensure:electron
 
 # 7. Build the DMG. T3CODE_DESKTOP_SIGNED=false keeps signing off even if the

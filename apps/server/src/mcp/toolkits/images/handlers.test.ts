@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- The image store and its fixtures use synchronous Node file operations.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -19,9 +19,13 @@ const invocation = (
   capabilities: ReadonlyArray<McpInvocationContext.McpCapability>,
 ): McpInvocationContext.McpInvocationScope => ({
   environmentId: EnvironmentId.make("environment-1"),
-  threadId: THREAD_ID,
-  providerSessionId: "provider-session-1",
-  providerInstanceId: ProviderInstanceId.make("codex"),
+  client: undefined,
+  requestNamespace: "images-test",
+  thread: {
+    threadId: THREAD_ID,
+    providerSessionId: "provider-session-1",
+    providerInstanceId: ProviderInstanceId.make("codex"),
+  },
   capabilities: new Set(capabilities),
   issuedAt: 1,
 });
@@ -89,7 +93,7 @@ describe("image tool handlers", () => {
       VersionStore.commitVersion(root, "hero.png", yield* png(30, 30), { kind: "upload" });
       const old = yield* call("view_image", { path: "hero.png@2" });
       expect(old.text).toBe(
-        `${VersionStore.versionFile(root, "hero.png", 2)} (10x10) — version 2 of 3`,
+        `${VersionStore.versionFile(root, "hero.png", 2)} (10x10) · version 2 of 3`,
       );
       expect(old.structured).toMatchObject({ version: 2, versions: 3, width: 10, height: 10 });
       const latest = yield* call("view_image", { path: "hero.png" });
@@ -125,7 +129,7 @@ describe("image tool handlers", () => {
         { parents: ["hero.png@1"] },
       );
       const history = yield* call("image_history", { path: "hero.png" });
-      expect(history.text).toContain("hero.png — 2 versions, current v2");
+      expect(history.text).toContain("hero.png · 2 versions, current v2");
       expect(history.text).toContain("* v2");
       expect(history.text).toContain("make it bluer");
       expect(history.text).toContain("Derived from: hero.png@1");

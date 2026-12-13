@@ -1,3 +1,4 @@
+import { useGT, T } from "gt-react";
 import {
   ThreadId,
   parseImageVersionRef,
@@ -6,7 +7,6 @@ import {
   type ImageFamilyNode,
 } from "@t3tools/contracts";
 import { ImageOff, Star, Unlink } from "lucide-react";
-import { useMemo } from "react";
 
 import { cn } from "~/lib/utils";
 import { imagesEnvironment } from "~/state/images";
@@ -72,6 +72,7 @@ function LineageRow({
   onUse: (ref: string) => void;
   onUnlink: (node: ImageFamilyNode) => void;
 }) {
+  const gt = useGT();
   const asset = useImageAssetUrl(environmentId, cwd, node.exists ? node.path : null, node.n);
   const isSelectedFile = node.path === selectedPath;
   return (
@@ -88,9 +89,9 @@ function LineageRow({
     >
       <button
         type="button"
-        className="size-8 shrink-0 cursor-pointer overflow-hidden rounded-sm bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="size-8 shrink-0 cursor-pointer overflow-hidden rounded-sm bg-muted outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => onSelect(node.path, node.n)}
-        aria-label={`Show ${node.ref}`}
+        aria-label={gt`Show ${{ value1: node.ref }}`}
       >
         {asset._tag === "Success" ? (
           <img src={asset.url} alt="" draggable={false} className="size-full object-cover" />
@@ -115,15 +116,15 @@ function LineageRow({
         </span>
         <span className="block truncate text-2xs text-muted-foreground">
           {node.kind}
-          {node.rejected ? " · dropped" : ""}
-          {node.inferred ? " · guessed" : ""} · {formatRelativeTimeLabel(node.createdAt)}
+          {node.rejected ? gt` · dropped` : ""}
+          {node.inferred ? gt` · guessed` : ""} · {formatRelativeTimeLabel(node.createdAt)}
         </span>
       </button>
       {node.inferred ? (
         <Button
           size="icon-xs"
           variant="ghost-muted"
-          aria-label="Unlink guessed parent"
+          aria-label={gt`Unlink guessed parent`}
           onClick={() => onUnlink(node)}
         >
           <Unlink />
@@ -133,10 +134,10 @@ function LineageRow({
         <Button
           size="xs"
           variant="outline"
-          aria-label={`Copy ${node.ref} onto ${imageBasename(selectedPath)} as a new version`}
+          aria-label={gt`Copy ${{ value1: node.ref }} onto ${{ value2: imageBasename(selectedPath) }} as a new version`}
           onClick={() => onUse(node.ref)}
         >
-          Use
+          <T>Use</T>
         </Button>
       ) : null}
     </div>
@@ -165,7 +166,7 @@ export function ImageLineage({
 }: ImageLineageProps) {
   const relink = useAtomCommand(imagesEnvironment.relink);
   const pick = useAtomCommand(imagesEnvironment.pick);
-  const tree = useMemo(() => (family.data ? buildTree(family.data) : null), [family.data]);
+  const tree = family.data ? buildTree(family.data) : null;
   const shownRef = `${selectedPath}@${shownVersion}`;
 
   if (family.error && !tree) {
@@ -179,7 +180,11 @@ export function ImageLineage({
     );
   }
   if (tree.roots.length === 0) {
-    return <p className="px-3 pb-3 text-xs text-muted-foreground">No lineage recorded.</p>;
+    return (
+      <p className="px-3 pb-3 text-xs text-muted-foreground">
+        <T>No lineage recorded.</T>
+      </p>
+    );
   }
 
   const rows: Array<{ node: ImageFamilyNode; depth: number }> = [];

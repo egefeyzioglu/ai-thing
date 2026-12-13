@@ -1,14 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:off - deliberately synchronous: one process, one writer, no Effect in the hot path
-// @effect-diagnostics globalDate:off
-/**
- * Versioned project files, stored next to the working file.
- *
- * The working file stays plain; history lives under
- * `<root>/.aithing/versions/<rel>/manifest.json` plus `v<N>.<ext>`. Manifests
- * on disk are the source of truth. Everything here is synchronous and runs in
- * the one server process, so there is no cross-process lock: the server is
- * the single writer.
- */
+import * as DateTime from "effect/DateTime";
+import * as Data from "effect/Data";
+// oxlint-disable effecttsgo/node-builtin-import -- The image store and its fixtures use synchronous Node file operations.
+/** Synchronous writes rely on a single server owning each project. Manifests are authoritative. */
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -40,10 +33,10 @@ export type CommitOptions = {
   manifests?: ImageManifest[];
 };
 
-export class VersionStoreError extends Error {
+export class VersionStoreError extends Data.Error<{ message: string }> {
   readonly path: string | undefined;
   constructor(message: string, path?: string) {
-    super(message);
+    super({ message });
     this.name = "VersionStoreError";
     this.path = path;
   }
@@ -200,7 +193,7 @@ function append(
     size: bytes.length,
     ...(opts.width !== undefined ? { width: opts.width } : {}),
     ...(opts.height !== undefined ? { height: opts.height } : {}),
-    createdAt: new Date().toISOString(),
+    createdAt: DateTime.formatIso(DateTime.nowUnsafe()),
     ...(opts.threadId ? { threadId: opts.threadId } : {}),
     source,
     ...(parents?.length ? { parents } : {}),

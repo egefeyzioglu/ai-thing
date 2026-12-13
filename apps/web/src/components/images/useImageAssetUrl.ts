@@ -1,3 +1,4 @@
+import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   IMAGE_STORE_DIR,
@@ -9,8 +10,7 @@ import {
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
-import { AsyncResult, type Atom } from "effect/unstable/reactivity";
-import { useMemo } from "react";
+import { AsyncResult, type Atom } from "effect/reactivity";
 
 import { useAssetUrlState, type AssetUrlState } from "~/assets/assetUrls";
 import { imagesEnvironment } from "~/state/images";
@@ -33,17 +33,14 @@ export function useImageAssetUrl(
   path: string | null,
   version?: number | null,
 ): AssetUrlState {
-  const resource = useMemo<AssetResource | null>(
-    () =>
-      path === null
-        ? null
-        : {
-            _tag: "draft-workspace-file",
-            cwd,
-            path: version ? imageVersionStorePath(path, version) : path,
-          },
-    [cwd, path, version],
-  );
+  const resource: AssetResource | null =
+    path === null
+      ? null
+      : {
+          _tag: "draft-workspace-file",
+          cwd,
+          path: version ? imageVersionStorePath(path, version) : path,
+        };
   return useAssetUrlState(environmentId, resource);
 }
 
@@ -108,7 +105,7 @@ export interface QueryState<A> {
   error: string | null;
 }
 
-function queryState<A, E>(result: AsyncResult.AsyncResult<A, E>): QueryState<A> {
+function queryState<A, E>(result: AsyncResult.AsyncResult<A, E>, fallback: string): QueryState<A> {
   const data = Option.getOrNull(AsyncResult.value(result));
   const failure = AsyncResult.isFailure(result) ? Cause.squash(result.cause) : null;
   return {
@@ -121,13 +118,14 @@ function queryState<A, E>(result: AsyncResult.AsyncResult<A, E>): QueryState<A> 
           ? failure.message
           : typeof failure === "object" && failure !== null && "message" in failure
             ? String((failure as { message: unknown }).message)
-            : "Request failed.",
+            : fallback,
   };
 }
 
 function useQueryState<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): QueryState<A> {
+  const gt = useGT();
   const result = useAtomValue(atom);
-  return useMemo(() => queryState(result), [result]);
+  return queryState(result, gt`Request failed.`);
 }
 
 export function useImageIndex(environmentId: EnvironmentId, cwd: string) {

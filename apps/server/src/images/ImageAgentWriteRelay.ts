@@ -1,81 +1,38 @@
-// @effect-diagnostics nodeBuiltinImport:off
-/**
- * Attributes agent file writes to the version store.
- *
- * Listens to the provider event stream for completed `file_change` items and
- * records the written file as an `agent_write` version on the thread. The
- * watcher would capture the same bytes as `external` half a second later; this
- * relay only adds who wrote them. Best-effort: a payload we cannot read is
- * skipped, never a reason to fail the stream.
- */
+// oxlint-disable effecttsgo/node-builtin-import -- The image store and its fixtures use synchronous Node file operations.
+/** Attribute completed file changes before the watcher adopts the same bytes as external edits. */
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import { IMAGE_STORE_DIR, type ProviderRuntimeEvent } from "@t3tools/contracts";
+import { IMAGE_STORE_DIR, type OrchestrationV2DomainEvent } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import * as ProviderService from "../provider/Services/ProviderService.ts";
+import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
 import { ImageStore } from "./ImageStore.ts";
 import { isVersionable, toRel } from "./VersionStore.ts";
 
-const CLAUDE_WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
-
-export interface AgentWrite {
-  readonly path: string;
-  readonly tool: string;
-}
-
-/** Paths written by a completed `file_change` item, for Claude (`data.input.file_path`) and Codex (`data.item.changes[].path`). */
-function agentWritesOf(event: ProviderRuntimeEvent): ReadonlyArray<AgentWrite> {
-  if (event.type !== "item.completed" || event.payload.itemType !== "file_change") return [];
-  if (event.payload.status !== undefined && event.payload.status !== "completed") return [];
-  const data = event.payload.data;
-  if (typeof data !== "object" || data === null) return [];
-  const record = data as Record<string, unknown>;
-
-  const input = record.input;
-  if (typeof input === "object" && input !== null) {
-    const filePath =
-      (input as Record<string, unknown>).file_path ??
-      (input as Record<string, unknown>).notebook_path;
-    const toolName = typeof record.toolName === "string" ? record.toolName : "Write";
-    if (typeof filePath === "string" && filePath.length > 0 && CLAUDE_WRITE_TOOLS.has(toolName)) {
-      return [{ path: filePath, tool: toolName }];
-    }
-  }
-
-  const item = record.item;
-  if (typeof item === "object" && item !== null) {
-    const changes = (item as Record<string, unknown>).changes;
-    if (Array.isArray(changes)) {
-      const out: AgentWrite[] = [];
-      for (const change of changes) {
-        if (typeof change !== "object" || change === null) continue;
-        const { path, kind } = change as { path?: unknown; kind?: unknown };
-        const kindType =
-          typeof kind === "string"
-            ? kind
-            : typeof kind === "object" && kind !== null
-              ? (kind as { type?: unknown }).type
-              : undefined;
-        if (typeof path !== "string" || !path || (kindType !== "add" && kindType !== "update"))
-          continue;
-        out.push({ path, tool: "apply_patch" });
-      }
-      return out;
-    }
-  }
-  return [];
+function agentWritesOf(event: OrchestrationV2DomainEvent) {
+  if (
+    event.type !== "turn-item.updated" ||
+    event.payload.type !== "file_change" ||
+    event.payload.status !== "completed"
+  )
+    return [];
+  const item = event.payload;
+  return item.changes?.length
+    ? item.changes
+        .filter((change) => change.operation !== "delete")
+        .map((change) => ({ path: change.path, tool: "apply_patch" }))
+    : [{ path: item.fileName, tool: "Write" }];
 }
 
 const make = Effect.gen(function* () {
-  const providers = yield* ProviderService.ProviderService;
+  const threads = yield* ThreadManagementService;
   const images = yield* ImageStore;
 
-  const record = (event: ProviderRuntimeEvent) =>
-    Effect.gen(function* () {
+  const record = Effect.fn("ImageAgentWriteRelay.record")(
+    function* (event: OrchestrationV2DomainEvent) {
       const writes = agentWritesOf(event);
       if (writes.length === 0) return;
       const cwd = yield* images.threadCwd(event.threadId);
@@ -96,9 +53,11 @@ const make = Effect.gen(function* () {
           { threadId: event.threadId },
         );
       }
-    }).pipe(Effect.ignoreCause({ log: true }));
+    },
+    Effect.ignoreCause({ log: true }),
+  );
 
-  yield* Stream.runForEach(providers.streamEvents, record).pipe(
+  yield* Stream.runForEach(threads.streamDomainEvents, record).pipe(
     Effect.ignoreCause({ log: true }),
     Effect.forkScoped,
   );

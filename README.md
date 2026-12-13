@@ -25,7 +25,7 @@ PATH=$PWD/node_modules/.bin:$PATH node scripts/dev-runner.ts dev
 
 The log prints a pairing URL; open it in your browser to connect to the local server.
 Development state lives under `~/.ai-thing` (pass `--home-dir <dir>` to use another
-directory), so it never touches an installed T3 Code's `~/.t3`.
+directory). Linked worktrees use their own `.ai-thing` directory.
 
 Install and sign in to at least one provider first:
 
@@ -49,7 +49,8 @@ Only the keys for the models you want to use are required.
 ## Verifying changes
 
 ```bash
-PATH=$PWD/node_modules/.bin:$PATH vp run --filter @t3tools/web --filter t3 typecheck
+pnpm exec effect-tsgo tsc --noEmit -p apps/web
+pnpm exec effect-tsgo tsc --noEmit -p apps/server
 vp lint <files>
 ```
 

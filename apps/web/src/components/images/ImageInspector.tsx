@@ -1,3 +1,4 @@
+import { useGT, T } from "gt-react";
 import {
   ThreadId,
   parseImageVersionRef,
@@ -91,12 +92,13 @@ function VersionThumb({
   shown: boolean;
   onSelect: () => void;
 }) {
+  const gt = useGT();
   const asset = useImageAssetUrl(environmentId, cwd, path, version.n);
   return (
     <button
       type="button"
       onClick={onSelect}
-      aria-label={`Version ${version.n}`}
+      aria-label={gt`Version ${{ value1: version.n }}`}
       aria-current={shown}
       className={cn(
         "relative size-14 shrink-0 cursor-pointer overflow-hidden rounded-md bg-muted outline-none ring-2 ring-offset-1 ring-offset-background transition-[box-shadow]",
@@ -159,6 +161,7 @@ export function ImageInspector({
   onSelectPath,
   onOpenLightbox,
 }: ImageInspectorProps) {
+  const gt = useGT();
   const versions = useImageVersions(environmentId, cwd, path);
   const family = useImageFamily(environmentId, cwd, path);
   const manifest = versions.data;
@@ -297,17 +300,17 @@ export function ImageInspector({
             </div>
             <div className="mt-0.5 text-2xs text-muted-foreground">
               v{shown}
-              {!isCurrent ? ` (current v${current})` : ""}
+              {!isCurrent ? gt` (current v${{ value1: current }})` : ""}
               {width && height ? ` · ${width} × ${height}` : ""}
               {version ? ` · ${formatImageBytes(version.size)}` : ""}
               {version ? ` · ${formatRelativeTimeLabel(version.createdAt)}` : ""}
-              {version?.rejected ? " · dropped" : ""}
+              {version?.rejected ? gt` · dropped` : ""}
             </div>
           </div>
           <Button
             size="icon-xs"
             variant="ghost-muted"
-            aria-label={starred ? "Unstar" : "Star"}
+            aria-label={starred ? gt`Unstar` : gt`Star`}
             aria-pressed={starred}
             onClick={() =>
               void star({
@@ -355,7 +358,7 @@ export function ImageInspector({
               }
             >
               <History aria-hidden />
-              Restore as current
+              <T>Restore as current</T>
             </Button>
           ) : null}
           <Button
@@ -374,15 +377,15 @@ export function ImageInspector({
             }
           >
             <X aria-hidden />
-            {version?.rejected ? "Undrop" : "Drop"}
+            {version?.rejected ? gt`Undrop` : gt`Drop`}
           </Button>
           <Button size="xs" variant="outline" disabled={!canCompare} onClick={openCompare}>
             <Columns2 aria-hidden />
-            Compare with…
+            <T>Compare with…</T>
           </Button>
           <Button size="xs" variant="outline" onClick={openFullScreen}>
             <Maximize2 aria-hidden />
-            Full screen
+            <T>Full screen</T>
           </Button>
           <Button
             size="xs"
@@ -400,22 +403,22 @@ export function ImageInspector({
             }
           >
             <Download aria-hidden />
-            Download
+            <T>Download</T>
           </Button>
           {composerDraftTarget ? (
             <Button size="xs" variant="outline" onClick={attachToMessage}>
               <AtSign aria-hidden />
-              Attach to message
+              <T>Attach to message</T>
             </Button>
           ) : null}
         </div>
       </div>
 
       {source && (source.prompt || source.model) ? (
-        <Section title="Generation">
+        <Section title={gt`Generation`}>
           <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-1.5 px-3 pb-3 text-xs">
             {source.model ? (
-              <Detail label="Model">
+              <Detail label={gt`Model`}>
                 {source.model}
                 {source.provider ? (
                   <span className="text-muted-foreground"> · {source.provider}</span>
@@ -423,7 +426,7 @@ export function ImageInspector({
               </Detail>
             ) : null}
             {width && height ? (
-              <Detail label="Size">
+              <Detail label={gt`Size`}>
                 {width} × {height}
                 <span className="text-muted-foreground">
                   {" "}
@@ -432,12 +435,12 @@ export function ImageInspector({
                 </span>
               </Detail>
             ) : source.aspectRatio || source.resolution ? (
-              <Detail label="Size">
+              <Detail label={gt`Size`}>
                 {[source.aspectRatio, source.resolution].filter(Boolean).join(" · ")}
               </Detail>
             ) : null}
             {source.references && source.references.length > 0 ? (
-              <Detail label="Refs">
+              <Detail label={gt`Refs`}>
                 <span className="flex flex-wrap gap-1">
                   {source.references.map((ref) => {
                     const parsed = parseImageVersionRef(ref);
@@ -458,35 +461,42 @@ export function ImageInspector({
               </Detail>
             ) : null}
             {source.estimatedCostUsd !== undefined ? (
-              <Detail label="Cost">${source.estimatedCostUsd.toFixed(2)}</Detail>
+              <Detail label={gt`Cost`}>${source.estimatedCostUsd.toFixed(2)}</Detail>
             ) : null}
-            <Detail label="By">
+            <Detail label={gt`By`}>
               {version?.threadId ? (
                 <span className="font-mono">{shortThreadId(version.threadId)}</span>
               ) : (
-                <span className="text-muted-foreground">—</span>
+                <span className="text-muted-foreground">–</span>
               )}
               <span className="text-muted-foreground"> · {source.kind}</span>
             </Detail>
           </dl>
         </Section>
       ) : version ? (
-        <Section title="Version">
+        <Section title={gt`Version`}>
           <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-1.5 px-3 pb-3 text-xs">
-            <Detail label="Kind">
+            <Detail label={gt`Kind`}>
               {source?.kind}
               {source?.tool ? (
                 <span className="text-muted-foreground"> · {source.tool}</span>
               ) : null}
               {source?.pickedFrom ? (
-                <span className="text-muted-foreground"> · from {source.pickedFrom}</span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  <T>· from</T> {source.pickedFrom}
+                </span>
               ) : null}
               {source?.restoredFrom ? (
-                <span className="text-muted-foreground"> · from v{source.restoredFrom}</span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  <T>· from v</T>
+                  {source.restoredFrom}
+                </span>
               ) : null}
             </Detail>
             {version.threadId ? (
-              <Detail label="By">
+              <Detail label={gt`By`}>
                 <span className="font-mono">{shortThreadId(version.threadId)}</span>
               </Detail>
             ) : null}
@@ -496,12 +506,12 @@ export function ImageInspector({
 
       {source?.prompt ? (
         <Section
-          title="Prompt"
+          title={gt`Prompt`}
           action={
             <Button
               size="icon-xs"
               variant="ghost-muted"
-              aria-label={copied ? "Copied" : "Copy prompt"}
+              aria-label={copied ? gt`Copied` : gt`Copy prompt`}
               onClick={() => void copyPrompt()}
             >
               {copied ? <Check /> : <Copy />}
@@ -514,7 +524,7 @@ export function ImageInspector({
         </Section>
       ) : null}
 
-      <Section title="Lineage">
+      <Section title={gt`Lineage`}>
         <ImageLineage
           environmentId={environmentId}
           cwd={cwd}
@@ -529,7 +539,7 @@ export function ImageInspector({
         />
       </Section>
 
-      <Section title="Rerun without the agent" defaultOpen={false}>
+      <Section title={gt`Rerun without the agent`} defaultOpen={false}>
         <ImageRerun
           key={`${path}@${shown}`}
           environmentId={environmentId}

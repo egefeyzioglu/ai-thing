@@ -2,14 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { IsoDateTime, NonNegativeInt, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
-/**
- * Versioned project images.
- *
- * A project is a plain folder. The working file stays an ordinary file any tool
- * can read; its history lives next to it under `<cwd>/.aithing/versions/<rel>/`
- * as `manifest.json` plus one file per version. Immutable refs look like
- * `path@N`. Lineage comes from `parents` refs, never from file names.
- */
+/** Working files stay editable. Immutable path@N references identify their stored versions. */
 export const IMAGE_STORE_DIR = ".aithing/versions";
 
 export const ImageVersionSourceKind = Schema.Literals([

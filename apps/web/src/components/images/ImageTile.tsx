@@ -1,3 +1,4 @@
+import { useGT, T } from "gt-react";
 import type { EnvironmentId, ImageIndexEntry } from "@t3tools/contracts";
 import { Check, GitBranch, ImageOff, Star, X } from "lucide-react";
 import { memo } from "react";
@@ -32,6 +33,7 @@ export const ImageTile = memo(function ImageTile({
   onStar,
   onDrop,
 }: ImageTileProps) {
+  const gt = useGT();
   const asset = useImageAssetUrl(environmentId, cwd, entry.exists ? entry.path : null);
   const name = imageBasename(entry.path);
   const folder = imageDirname(entry.path);
@@ -48,8 +50,8 @@ export const ImageTile = memo(function ImageTile({
     >
       <button
         type="button"
-        className="absolute inset-0 flex cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`Inspect ${entry.path}`}
+        className="absolute inset-0 flex cursor-pointer items-center justify-center outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={gt`Inspect ${{ name: entry.path }}`}
         onClick={onOpen}
       >
         {!entry.exists ? (
@@ -89,12 +91,12 @@ export const ImageTile = memo(function ImageTile({
         <button
           type="button"
           className={cn(
-            "pointer-events-auto inline-flex size-5 cursor-pointer items-center justify-center rounded-sm bg-black/70 outline-none transition-opacity hover:bg-black/90 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white",
+            "pointer-events-auto inline-flex size-5 cursor-pointer items-center justify-center rounded-sm bg-black/70 outline-none transition-opacity hover:bg-black/90 focus-visible:opacity-100 focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-white",
             entry.starred
               ? "text-warning-foreground"
               : "text-white/80 opacity-0 group-hover:opacity-100",
           )}
-          aria-label={entry.starred ? "Unstar" : "Star"}
+          aria-label={entry.starred ? gt`Unstar` : gt`Star`}
           aria-pressed={entry.starred}
           onClick={() => onStar(!entry.starred)}
         >
@@ -124,7 +126,7 @@ export const ImageTile = memo(function ImageTile({
             className="pointer-events-auto shrink-0"
             onClick={onReview}
           >
-            Review {reviewCount}
+            <T>Review</T> {reviewCount}
           </Button>
         ) : null}
       </div>
@@ -135,21 +137,21 @@ export const ImageTile = memo(function ImageTile({
             size="xs"
             variant="overlay"
             className="pointer-events-auto"
-            aria-label={`Keep ${name}`}
+            aria-label={gt`Keep ${{ name: name }}`}
             onClick={() => onStar(true)}
           >
             <Check className="text-success" aria-hidden />
-            Keep
+            <T>Keep</T>
           </Button>
           <Button
             size="xs"
             variant="overlay"
             className="pointer-events-auto"
-            aria-label={`Drop ${name}`}
+            aria-label={gt`Drop ${{ name: name }}`}
             onClick={() => onDrop(true)}
           >
             <X className="text-destructive" aria-hidden />
-            Drop
+            <T>Drop</T>
           </Button>
         </div>
       ) : null}

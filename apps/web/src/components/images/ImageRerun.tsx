@@ -1,3 +1,4 @@
+import { useGT, T } from "gt-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   ThreadId,
@@ -7,7 +8,7 @@ import {
   type ImageVersion,
 } from "@t3tools/contracts";
 import { Play } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { imagesEnvironment } from "~/state/images";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -59,8 +60,9 @@ export function ImageRerun({
   width,
   height,
 }: ImageRerunProps) {
+  const gt = useGT();
   const models = useImageModels(environmentId, cwd);
-  const list = useMemo(() => models.data?.models ?? [], [models.data]);
+  const list = models.data?.models ?? [];
   const generate = useAtomCommand(imagesEnvironment.generate, {
     reportFailure: false,
   });
@@ -119,7 +121,7 @@ export function ImageRerun({
     setRunning(false);
     if (result._tag === "Failure") {
       const cause = squashAtomCommandFailure(result);
-      setError(cause instanceof Error ? cause.message : "Generation failed.");
+      setError(cause instanceof Error ? cause.message : gt`Generation failed.`);
       return;
     }
     setDone(`${result.value.path}@${result.value.version.n}`);
@@ -130,12 +132,14 @@ export function ImageRerun({
       <Textarea
         value={prompt}
         onChange={(event) => setPrompt(event.target.value)}
-        placeholder="Prompt"
+        placeholder={gt`Prompt`}
         rows={4}
-        aria-label="Prompt"
+        aria-label={gt`Prompt`}
       />
       <div className="grid grid-cols-[72px_1fr] items-center gap-x-2 gap-y-2">
-        <span className="text-muted-foreground">Model</span>
+        <span className="text-muted-foreground">
+          <T>Model</T>
+        </span>
         {models.loading && list.length === 0 ? (
           <Spinner size="xs" tone="muted" />
         ) : (
@@ -149,8 +153,8 @@ export function ImageRerun({
               }
             }}
           >
-            <SelectTrigger size="compact" aria-label="Model">
-              <SelectValue>{model ? model.id : "No model"}</SelectValue>
+            <SelectTrigger size="compact" aria-label={gt`Model`}>
+              <SelectValue>{model ? model.id : gt`No model`}</SelectValue>
             </SelectTrigger>
             <SelectPopup>
               {list.map((entry) => (
@@ -158,7 +162,7 @@ export function ImageRerun({
                   <span className="flex flex-col">
                     <span>{entry.id}</span>
                     <span className="text-3xs text-muted-foreground">
-                      {entry.available ? entry.provider : `Set ${entry.key}`}
+                      {entry.available ? entry.provider : gt`Set ${{ value1: entry.key }}`}
                     </span>
                   </span>
                 </SelectItem>
@@ -169,10 +173,14 @@ export function ImageRerun({
         {model && !model.available ? (
           <>
             <span />
-            <span className="text-2xs text-warning-foreground">Set {model.key} to enable.</span>
+            <span className="text-2xs text-warning-foreground">
+              {gt`Set ${{ key: model.key }} to enable.`}
+            </span>
           </>
         ) : null}
-        <span className="text-muted-foreground">Aspect</span>
+        <span className="text-muted-foreground">
+          <T>Aspect</T>
+        </span>
         <Select
           value={effectiveAspect ?? ""}
           onValueChange={(value) => {
@@ -180,8 +188,8 @@ export function ImageRerun({
           }}
           disabled={aspectOptions.length === 0}
         >
-          <SelectTrigger size="compact" aria-label="Aspect ratio">
-            <SelectValue>{effectiveAspect ?? "—"}</SelectValue>
+          <SelectTrigger size="compact" aria-label={gt`Aspect ratio`}>
+            <SelectValue>{effectiveAspect ?? "–"}</SelectValue>
           </SelectTrigger>
           <SelectPopup>
             {aspectOptions.map((option) => (
@@ -191,7 +199,9 @@ export function ImageRerun({
             ))}
           </SelectPopup>
         </Select>
-        <span className="text-muted-foreground">Resolution</span>
+        <span className="text-muted-foreground">
+          <T>Resolution</T>
+        </span>
         <Select
           value={effectiveResolution ?? ""}
           onValueChange={(value) => {
@@ -200,8 +210,8 @@ export function ImageRerun({
           }}
           disabled={resolutionOptions.length === 0}
         >
-          <SelectTrigger size="compact" aria-label="Resolution">
-            <SelectValue>{effectiveResolution ?? "—"}</SelectValue>
+          <SelectTrigger size="compact" aria-label={gt`Resolution`}>
+            <SelectValue>{effectiveResolution ?? "–"}</SelectValue>
           </SelectTrigger>
           <SelectPopup>
             {resolutionOptions.map((option) => (
@@ -220,7 +230,7 @@ export function ImageRerun({
           checked={overwrite}
           onCheckedChange={(checked) => setOverwrite(checked === true)}
         />
-        Overwrite this file as next version
+        <T>Overwrite this file as next version</T>
       </label>
       <div className="flex items-center gap-2">
         <Button
@@ -229,7 +239,7 @@ export function ImageRerun({
           onClick={() => void run()}
         >
           {running ? <Spinner /> : <Play aria-hidden />}
-          {running ? "Running…" : "Run"}
+          {running ? gt`Running…` : gt`Run`}
         </Button>
         {costHint !== undefined ? (
           <span className="text-2xs text-muted-foreground">~${costHint.toFixed(2)}</span>

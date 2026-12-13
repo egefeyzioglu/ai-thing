@@ -1,6 +1,6 @@
 import { ImageResolution } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import * as Tool from "effect/unstable/ai/Tool";
+import { McpSchema, Tool } from "effect/ai";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import { ImageStore } from "../../../images/ImageStore.ts";
@@ -26,6 +26,7 @@ const Resolution = Schema.optional(
 /** Changes files on disk, but every write is a new version so nothing is lost. */
 const writingTool = <T extends Tool.Any>(tool: T): T =>
   tool
+    .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients)
     .annotate(Tool.Readonly, false)
     .annotate(Tool.Destructive, false)
     .annotate(Tool.Idempotent, false)
@@ -33,6 +34,7 @@ const writingTool = <T extends Tool.Any>(tool: T): T =>
 
 const readonlyTool = <T extends Tool.Any>(tool: T): T =>
   tool
+    .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients)
     .annotate(Tool.Readonly, true)
     .annotate(Tool.Destructive, false)
     .annotate(Tool.Idempotent, true)
