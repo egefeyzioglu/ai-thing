@@ -38,6 +38,20 @@ export const Route = createFileRoute("/_chat")({
     ) {
       throw redirect({ to: "/pair", replace: true });
     }
+    const path = location.pathname.replace(/\/$/, "");
+    if (path === "/issues" || path === "/pull-requests") {
+      throw redirect({ to: "/", replace: true });
+    }
+    if (
+      [
+        "/settings/worktrees",
+        "/settings/source-control",
+        "/settings/devices",
+        "/settings/diffs",
+      ].includes(path)
+    ) {
+      throw redirect({ to: "/settings/general", replace: true });
+    }
     return { appModalPage: isAppModalPage(location.pathname) };
   },
   component: ChatRouteLayout,

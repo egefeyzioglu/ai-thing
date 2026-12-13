@@ -62,7 +62,7 @@ export function ProjectsSettings() {
             <PageEmptyState
               icon={<FolderOpenIcon />}
               title={gt`Choose a project`}
-              description={gt`Choose a project to manage its name, icon, checkouts and actions.`}
+              description={gt`Choose a project to manage its name, icon, folders and actions.`}
             >
               <Button
                 size="sm"
