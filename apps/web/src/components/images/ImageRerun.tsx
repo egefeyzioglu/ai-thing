@@ -61,7 +61,7 @@ export function ImageRerun({
   height,
 }: ImageRerunProps) {
   const gt = useGT();
-  const models = useImageModels(environmentId, cwd);
+  const models = useImageModels(environmentId);
   const list = models.data?.models ?? [];
   const generate = useAtomCommand(imagesEnvironment.generate, {
     reportFailure: false,
@@ -174,7 +174,7 @@ export function ImageRerun({
           <>
             <span />
             <span className="text-2xs text-warning-foreground">
-              {gt`Set ${{ key: model.key }} to enable.`}
+              {gt`Set ${{ key: model.key }} in Settings → Secrets to enable.`}
             </span>
           </>
         ) : null}

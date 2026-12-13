@@ -234,7 +234,20 @@ export type ImagesGenerateInput = typeof ImagesGenerateInput.Type;
 export const ImagesListModelsInput = Schema.Struct({ cwd: Schema.optionalKey(Cwd) });
 export type ImagesListModelsInput = typeof ImagesListModelsInput.Type;
 
-export const ImagesListModelsResult = Schema.Struct({ models: Schema.Array(ImageModelInfo) });
+export const IMAGE_PROVIDER_KEYS = ["GEMINI_API_KEY", "OPENAI_API_KEY", "ARK_API_KEY"] as const;
+const ImageProviderKey = Schema.Literals(IMAGE_PROVIDER_KEYS);
+export type ImageProviderKey = typeof ImageProviderKey.Type;
+
+export const ImagesSetProviderKeyInput = Schema.Struct({
+  key: ImageProviderKey,
+  value: Schema.NullOr(Schema.String),
+});
+export type ImagesSetProviderKeyInput = typeof ImagesSetProviderKeyInput.Type;
+
+export const ImagesListModelsResult = Schema.Struct({
+  models: Schema.Array(ImageModelInfo),
+  savedKeys: Schema.optionalKey(Schema.Array(ImageProviderKey)),
+});
 export type ImagesListModelsResult = typeof ImagesListModelsResult.Type;
 
 /** Parse `path@N`; a bare path has no version. */

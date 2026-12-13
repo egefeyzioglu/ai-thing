@@ -1,3 +1,4 @@
+import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
 import type { EnvironmentId, SecretProviderConfig, SecretProviderId } from "@t3tools/contracts";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +18,7 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
+import { ImageKeySettings } from "./ImageKeySettings";
 import { SecretProviderDialog } from "./SecretProviderDialog";
 import { classifySecretProvider } from "./SecretProviderDialog.logic";
 import { secretProviderUses } from "./SecretsSettings.logic";
@@ -41,29 +43,16 @@ export function SecretsSettingsPanel() {
   const connected = environment?.connection.phase === "connected";
   return (
     <SettingsPageContainer>
-      {connected &&
-      environment.serverConfig !== null &&
-      environment.serverConfig.secretProviderSettings !== true ? (
-        <SettingsSection {...setting("secret-providers")}>
-          <p className="px-4 py-3 text-sm text-muted-foreground">
-            <T>
-              Update AI Thing on <Var>{environment.label}</Var> to manage its secret providers.
-            </T>
-          </p>
-        </SettingsSection>
-      ) : connected ? (
+      {connected ? (
         <EnvironmentSecretProviders
           key={environment.environmentId}
           environment={environment}
           projectScoped={scope.kind === "project" || scope.kind === "checkout"}
         />
       ) : (
-        <SettingsSection {...setting("secret-providers")}>
+        <SettingsSection {...setting("image-provider-keys")}>
           <p className="px-4 py-3 text-sm text-muted-foreground">
-            <T>
-              Connect an environment to manage the secret providers its provider variables read
-              from.
-            </T>
+            <T>Connect an environment to manage image generation API keys.</T>
           </p>
         </SettingsSection>
       )}
@@ -104,8 +93,15 @@ function EnvironmentSecretProviders({
     dialog?.mode === "edit" && editingConfig !== undefined
       ? { id: dialog.id, config: editingConfig }
       : undefined;
+  if (
+    !hasFeatureFlag(environment.serverConfig, "secretProviders") ||
+    environment.serverConfig?.secretProviderSettings !== true
+  ) {
+    return <ImageKeySettings environmentId={environmentId} readOnly={readOnly} />;
+  }
   return (
     <>
+      <ImageKeySettings environmentId={environmentId} readOnly={readOnly} />
       <SettingsSection
         {...setting("secret-providers")}
         headerAction={

@@ -44,6 +44,25 @@ const ITEMS: ReadonlyArray<SettingsSearchItem> = [
 ];
 
 describe("searchSettings", () => {
+  it("finds image credentials by feature, provider and environment variable", () => {
+    expect(settingsNavGroups(false).flatMap((group) => group.paths)).toContain("/settings/secrets");
+    const items = filterAvailableSettingsSearchItems({
+      hasCloudPublicConfig: false,
+      hasEnvironment: true,
+      hasProviderSettingsEnvironment: true,
+      canManageLocalBackend: false,
+      isWslSettingsRowVisible: false,
+      hasThreadAutoSettlement: false,
+      hasSecretProvidersEnvironment: false,
+    });
+    expect(items.some((item) => item.id === "secret-providers")).toBe(false);
+    for (const query of ["media generation", "Gemini", "OPENAI_API_KEY", "Seedream"]) {
+      expect(searchSettings(query, items)).toContainEqual(
+        expect.objectContaining({ id: "image-provider-keys", to: "/settings/secrets" }),
+      );
+    }
+  });
+
   it("matches titles, sections, and remembered setting details", () => {
     expect(searchSettings("word", ITEMS).map((item) => item.id)).toEqual(["word-wrap"]);
     expect(searchSettings("network", ITEMS).map((item) => item.id)).toEqual(["network-access"]);
@@ -84,7 +103,7 @@ describe("searchSettings", () => {
 
   it("shows the Tools page in nav and search only when an environment has the Labs MCP gateway on", () => {
     for (const enabled of [false, true]) {
-      const navPaths = settingsNavGroups(false, enabled).flatMap((group) => group.paths);
+      const navPaths = settingsNavGroups(enabled).flatMap((group) => group.paths);
       const searchPaths = searchSettings(
         "mcp",
         filterAvailableSettingsSearchItems({

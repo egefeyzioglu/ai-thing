@@ -10,9 +10,12 @@ import {
   type ImageFamilyGraph,
   type ImageIndex,
   type ImageManifest,
+  type ImageProviderKey,
   type ImageResolution,
   type ImagesGenerateInput,
   type ImagesListModelsResult,
+  IMAGE_PROVIDER_KEYS,
+  type ImagesSetProviderKeyInput,
   type ImageVersion,
   type ImageVersionSource,
   ImagesError,
@@ -29,6 +32,7 @@ import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import * as Secrets from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as DateTime from "effect/DateTime";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
@@ -103,7 +107,8 @@ export class ImageStore extends Context.Service<
       source?: ImageVersionSource,
       opts?: CommitOptions,
     ) => Effect.Effect<ImageVersion | null, ImagesError>;
-    readonly listModels: () => Effect.Effect<ImagesListModelsResult>;
+    readonly listModels: () => Effect.Effect<ImagesListModelsResult, ImagesError>;
+    readonly setProviderKey: (input: ImagesSetProviderKeyInput) => Effect.Effect<void, ImagesError>;
     /** Env files consulted for provider keys, for the models tool's hint. */
     readonly providerEnvFiles: ReadonlyArray<string>;
     /** `threads/<yyyy-mm-dd>-<slug>`, project-relative; stable per thread for the server lifetime. */
@@ -113,7 +118,6 @@ export class ImageStore extends Context.Service<
   }
 >()("t3/images/ImageStore") {}
 
-const PROVIDER_KEYS = ["GEMINI_API_KEY", "OPENAI_API_KEY", "ARK_API_KEY"] as const;
 const EXCLUDED_DIRS = new Set([".git", ".aithing", "node_modules"]);
 const MAX_WATCHED_DIRS = 5000;
 const MAX_ADOPTED_FILES = 2000;
@@ -136,8 +140,8 @@ export function loadProviderEnv(
     for (const line of text.split(/\r?\n/)) {
       const match = /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
       if (!match) continue;
-      const key = match[1] as (typeof PROVIDER_KEYS)[number];
-      if (!PROVIDER_KEYS.includes(key) || base[key]) continue;
+      const key = match[1] as (typeof IMAGE_PROVIDER_KEYS)[number];
+      if (!IMAGE_PROVIDER_KEYS.includes(key) || base[key]) continue;
       let value = match[2]!;
       if (/^(["']).*\1$/.test(value)) value = value.slice(1, -1);
       if (value) env[key] = value;
@@ -607,10 +611,38 @@ const make = Effect.gen(function* () {
       ),
     );
 
-  const providerEnv = () => loadProviderEnv(providerEnvFiles);
+  const secrets = yield* Secrets.ServerSecretStore;
+  const secretName = (key: ImageProviderKey) => `images-${key}`;
+  const keyError = () =>
+    new ImagesError({ message: "Unable to access image provider credentials." });
+  const setProviderKey: ImageStore["Service"]["setProviderKey"] = ({ key, value }) => {
+    const name = secretName(key);
+    if (value === null) return secrets.remove(name).pipe(Effect.mapError(keyError));
+    const token = value.trim();
+    if (!/^[!-~]+$/.test(token)) {
+      return Effect.fail(new ImagesError({ message: "Enter a valid API key." }));
+    }
+    return secrets.set(name, Buffer.from(token)).pipe(Effect.mapError(keyError));
+  };
+
+  const providerEnv = Effect.gen(function* () {
+    const env = loadProviderEnv(providerEnvFiles);
+    const savedKeys: ImageProviderKey[] = [];
+    for (const key of IMAGE_PROVIDER_KEYS) {
+      const stored = yield* secrets.get(secretName(key)).pipe(Effect.mapError(keyError));
+      if (Option.isSome(stored)) {
+        env[key] = Buffer.from(stored.value).toString("utf8");
+        savedKeys.push(key);
+      }
+    }
+    return { env, savedKeys };
+  });
 
   const listModels: ImageStore["Service"]["listModels"] = () =>
-    Effect.sync(() => ({ models: ImageProviders.listModels(providerEnv()) }));
+    Effect.map(providerEnv, ({ env, savedKeys }) => ({
+      models: ImageProviders.listModels(env),
+      savedKeys,
+    }));
 
   const generate: ImageStore["Service"]["generate"] = Effect.fn("ImageStore.generate")(
     function* (input) {
@@ -699,6 +731,7 @@ const make = Effect.gen(function* () {
         outRel = uniquePath(root, rel);
       }
 
+      const { env } = yield* providerEnv;
       const startedAt = yield* Clock.currentTimeMillis;
       const generated = yield* Effect.tryPromise({
         try: () =>
@@ -708,7 +741,7 @@ const make = Effect.gen(function* () {
             aspectRatio,
             resolution,
             refs,
-            env: providerEnv(),
+            env,
           }),
         catch: toImagesError(root),
       });
@@ -761,6 +794,7 @@ const make = Effect.gen(function* () {
     generate,
     commit,
     syncExternal,
+    setProviderKey,
     listModels,
     providerEnvFiles,
     threadOutputFolder,
@@ -782,4 +816,4 @@ function uniquePath(root: string, rel: string): string {
   }
 }
 
-export const layer = Layer.effect(ImageStore, make);
+export const layer = Layer.effect(ImageStore, make).pipe(Layer.provide(Secrets.layer));

@@ -34,14 +34,18 @@ Install and sign in to at least one provider first:
 
 ## Provider keys for image generation
 
-Image models are called with API keys read from a gitignored `.env` at the repo root
-(see `.env.example`):
+Open **Settings → Secrets → Image generation API keys** to add, replace, or remove
+keys for Gemini, OpenAI, and BytePlus ModelArk (Seedream). Saved keys apply to
+image tools and the Images panel across the selected environment. Status shows
+whether a key is present. The provider checks it when you generate an image.
+
+Saved keys override server environment variables and the gitignored `.env` at
+the repo root (see `.env.example`). Removing a saved key restores that fallback.
 
 ```
 GEMINI_API_KEY=...
 OPENAI_API_KEY=...
 ARK_API_KEY=...
-ANTHROPIC_API_KEY=...
 ```
 
 Only the keys for the models you want to use are required.
