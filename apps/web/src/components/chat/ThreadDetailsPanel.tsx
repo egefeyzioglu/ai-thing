@@ -1,30 +1,22 @@
-import type {
-  EditorId,
-  EnvironmentId,
-  ProjectId,
-  ProjectScript,
-  ResolvedKeybindingsConfig,
-  ThreadId,
-} from "@t3tools/contracts";
-
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-
-import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
+import { AuthOrchestrationOperateScope, type ProjectScript } from "@t3tools/contracts";
+import { useRemoteOpenResolution } from "~/remoteOpen";
+import { useEnvironmentScope } from "~/state/session";
+import { shellEnvironment } from "~/state/shell";
+import { useAtomCommand } from "~/state/use-atom-command";
+import { getLocalFileManagerName } from "~/lib/utils";
 import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
+import ProjectScriptsControl, { type ProjectScriptActionResult } from "../ProjectScriptsControl";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+
+import type { DraftId } from "../../composerDraftStore";
 import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
 import { BranchToolbar } from "../BranchToolbar";
-import GitActionsControl from "../GitActionsControl";
-import ProjectScriptsControl, { type ProjectScriptActionResult } from "../ProjectScriptsControl";
-import { T } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { ThreadDetailsCard } from "./ThreadDetailsCard";
-import { OpenInPicker } from "./OpenInPicker";
 import { ThreadDetailsMachineLoad } from "./ThreadDetailsMachineLoad";
 import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
-import { ThreadRepositorySections } from "./ThreadRepositorySections";
-import { ThreadServersPanel } from "./ThreadServersPanel";
 import {
   ThreadDetailsContext,
   ThreadDetailsUsage,
@@ -41,13 +33,8 @@ import {
 } from "./threadDetailsItems";
 import { ThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useClientSettings } from "../../hooks/useSettings";
-import { useProject, useServerConfigs } from "../../state/entities";
-import { filesystemEnvironment } from "../../state/filesystem";
-import { useEnvironmentQuery } from "../../state/query";
-import { ThreadDetailsThreadIssueRows } from "./ThreadDetailsIssueRows";
-import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
 import { cn } from "../../lib/utils";
-import { SlidersHorizontalIcon } from "lucide-react";
+import { FolderOpenIcon, SlidersHorizontalIcon } from "lucide-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -66,19 +53,14 @@ interface ThreadDetailsPanelProps extends Pick<
   worktreePath: string | null;
   isServerThread: boolean;
   draftId?: DraftId;
-  composerDraftTarget: ComposerThreadTarget;
-  activeProjectName: string | undefined;
   activeProjectScripts: ReadonlyArray<ProjectScript> | undefined;
   preferredScriptId: string | null;
-  keybindings: ResolvedKeybindingsConfig;
-  availableEditors: ReadonlyArray<EditorId>;
-  showOpenInPicker: boolean;
-  openInShortcutEnabled: boolean;
   gitCwd: string | null;
-  workspaceMutationId: string | null;
-  isGitRepo: boolean;
-  /** False when no worktree can come from this folder, so it offers no workspace modes. */
-  offersWorkspaceModes: boolean;
+  fileManagerAvailable: boolean;
+  onRunProjectScript: (script: ProjectScript) => void;
+  onAddProjectScript: ComponentProps<typeof ProjectScriptsControl>["onAddScript"];
+  onUpdateProjectScript: ComponentProps<typeof ProjectScriptsControl>["onUpdateScript"];
+  onDeleteProjectScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
   envLocked: boolean;
   availableEnvironments: readonly EnvironmentOption[];
   autoEnvironmentLabel?: string | undefined;
@@ -92,11 +74,6 @@ interface ThreadDetailsPanelProps extends Pick<
   onStartFromOriginChange: (startFromOrigin: boolean) => void;
   onCheckoutPullRequestRequest?: (reference: string) => void;
   onComposerFocusRequest: () => void;
-  onOpenChanges?: () => void;
-  onRunProjectScript: (script: ProjectScript) => void;
-  onAddProjectScript: ComponentProps<typeof ProjectScriptsControl>["onAddScript"];
-  onUpdateProjectScript: ComponentProps<typeof ProjectScriptsControl>["onUpdateScript"];
-  onDeleteProjectScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
   usage: ThreadDetailsUsageInput;
   taskList: TaskListPlan | null;
 }
@@ -105,36 +82,17 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const gt = useGT();
+  const messages = useMessages();
+  const remote = useRemoteOpenResolution(props.environmentId);
+  const canOperate = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
+  const openFolder = useAtomCommand(shellEnvironment.openInEditor, "open project folder");
   const t3File = useT3ProjectFileState(
     props.environmentId,
     props.activeProjectScripts && visible.scripts ? props.gitCwd : null,
   );
-  const activeThreadRef = { environmentId: props.environmentId, threadId: props.threadId };
-  const project = useProject(scopeProjectRef(props.environmentId, props.projectId));
-  const serverConfig = useServerConfigs().get(props.environmentId);
-  const tracksFolders = (project?.trackedFolders?.length ?? 0) > 0;
-  // A worktree thread reaches tracked repositories only through its own task folder.
-  const taskFolderQuery = useEnvironmentQuery(
-    // Asked whatever the project tracks now: a thread keeps its task folder when that changes.
-    props.isServerThread && props.worktreePath !== null
-      ? filesystemEnvironment.taskFolder({
-          environmentId: props.environmentId,
-          input: { worktreePath: props.worktreePath },
-        })
-      : null,
-  );
-  const taskFolder = taskFolderQuery.data?.taskFolder ?? null;
-  // A task folder's plain project directory can sit inside someone else's repository.
-  const folderIsRepo = props.isGitRepo && taskFolder?.projectIsWorktree !== false;
-  // A No project thread's folder sits inside the shared scratch root, so it must never get git.
-  // Until the config and project load, a No project thread looks like any other folder.
-  const offersGit =
-    props.gitCwd !== null &&
-    serverConfig !== undefined &&
-    project !== null &&
-    !isScratchProject(project, serverConfig.scratchWorkspaceRoot);
   const branchToolbarProps = {
-    showGitControls: folderIsRepo,
+    showGitControls: false,
     environmentId: props.environmentId,
     threadId: props.threadId,
     projectId: props.projectId,
@@ -187,51 +145,46 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       }}
     >
       {(density) => {
-        // Section flags follow the rows that will render, so no empty section steals the divider rule.
-        const show = {
-          environment: density === "full" && visible.environment,
-          openIn: density !== "essential" && visible.openIn && props.showOpenInPicker,
-          scripts: visible.scripts && props.activeProjectScripts !== undefined,
-          branch: offersGit && folderIsRepo && visible.branch,
-          // Without a branch selector, linked pull requests and issues still need somewhere to show.
-          pullRequests: !(offersGit && folderIsRepo) && visible.branch,
-          // A plain folder that tracks repositories is not asked to become one itself.
-          git:
-            offersGit &&
-            props.activeProjectName !== undefined &&
-            (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
-            (visible.gitActions || (visible.changes && folderIsRepo)),
-          // Also for a project that tracks nothing: a thread can change a submodule.
-          repositories: offersGit && density !== "essential" && visible.repositories,
-        };
         const blocks: Record<ThreadDetailsBlockId, ReactNode> = {
-          environment: show.environment ? (
-            <BranchToolbar
-              layout="panel"
-              panelSection="workspace"
-              availableEnvironments={props.availableEnvironments}
-              {...(props.onEnvironmentChange
-                ? { onEnvironmentChange: props.onEnvironmentChange }
-                : {})}
-              autoEnvironmentLabel={props.autoEnvironmentLabel}
-              onAutoEnvironment={props.onAutoEnvironment}
-              {...branchToolbarProps}
-              // Workspace modes follow the composer's rule, not this folder's own status.
-              showGitControls={props.offersWorkspaceModes}
-            />
-          ) : null,
-          openIn: show.openIn ? (
-            <OpenInPicker
-              keybindings={props.keybindings}
-              environmentId={props.environmentId}
-              availableEditors={props.availableEditors}
-              openInCwd={props.gitCwd}
-              enableShortcut={props.openInShortcutEnabled}
-              displayMode="panel"
-            />
-          ) : null,
+          environment:
+            density === "full" && visible.environment ? (
+              <BranchToolbar
+                layout="panel"
+                panelSection="workspace"
+                availableEnvironments={props.availableEnvironments}
+                {...(props.onEnvironmentChange
+                  ? { onEnvironmentChange: props.onEnvironmentChange }
+                  : {})}
+                autoEnvironmentLabel={props.autoEnvironmentLabel}
+                onAutoEnvironment={props.onAutoEnvironment}
+                {...branchToolbarProps}
+              />
+            ) : null,
+          openIn:
+            density !== "essential" &&
+            visible.openIn &&
+            remote.isResolved &&
+            remote.state.mode === "local-exec" &&
+            props.fileManagerAvailable &&
+            props.gitCwd ? (
+              <ThreadDetailsControl
+                variant="ghost"
+                size="xs"
+                disabled={!canOperate}
+                onClick={() => {
+                  if (!props.gitCwd) return;
+                  void openFolder({
+                    environmentId: props.environmentId,
+                    input: { cwd: props.gitCwd, editor: "file-manager" },
+                  });
+                }}
+              >
+                <FolderOpenIcon aria-hidden />
+                {gt`Open in ${{ editor: getLocalFileManagerName(navigator.platform, messages) }}`}
+              </ThreadDetailsControl>
+            ) : null,
           scripts:
-            show.scripts && props.activeProjectScripts ? (
+            visible.scripts && props.activeProjectScripts ? (
               <ProjectScriptsControl
                 environmentId={props.environmentId}
                 displayMode="panel"
@@ -245,56 +198,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 onDeleteScript={props.onDeleteProjectScript}
               />
             ) : null,
-          branch:
-            show.branch || show.pullRequests ? (
-              <>
-                {show.branch ? (
-                  <BranchToolbar layout="panel" panelSection="branch" {...branchToolbarProps} />
-                ) : null}
-                {show.pullRequests ? (
-                  <>
-                    <ThreadDetailsThreadPrRows
-                      threadRef={activeThreadRef}
-                      project={project}
-                      composerTarget={props.composerDraftTarget}
-                    />
-                    <ThreadDetailsThreadIssueRows threadRef={activeThreadRef} />
-                  </>
-                ) : null}
-              </>
-            ) : null,
-          git:
-            show.git && props.gitCwd ? (
-              <GitActionsControl
-                compact={density !== "full"}
-                showActions={visible.gitActions}
-                showChanges={visible.changes}
-                gitCwd={props.gitCwd}
-                name={props.activeProjectName ?? ""}
-                workspaceMutationId={props.workspaceMutationId}
-                activeThreadRef={activeThreadRef}
-                {...(props.draftId ? { draftId: props.draftId } : {})}
-                {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
-              />
-            ) : null,
-          repositories: show.repositories ? (
-            <ThreadRepositorySections
-              environmentId={props.environmentId}
-              threadId={props.threadId}
-              projectId={props.projectId}
-              isServerThread={props.isServerThread}
-              threadCwd={props.gitCwd}
-              taskFolder={taskFolder}
-              reachesTracked={props.worktreePath === null ? tracksFolders : taskFolder !== null}
-              onTaskFolderChange={taskFolderQuery.refresh}
-              explainsEmpty={!folderIsRepo}
-              showActions={visible.gitActions}
-            />
-          ) : null,
-          servers:
-            density === "full" && !props.draftId && visible.servers ? (
-              <ThreadServersPanel environmentId={props.environmentId} threadId={props.threadId} />
-            ) : null,
+          branch: null,
+          git: null,
+          repositories: null,
+          servers: null,
           automations:
             density === "full" && !props.draftId && visible.automations ? (
               <ThreadAutomationsPanel

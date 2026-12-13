@@ -51,8 +51,6 @@ export function LabsSettingsPanel() {
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
         <McpGatewayRow />
-        <SimlockHostsRow />
-        <FastWorktreeCheckoutRow />
         <AgentFeedbackRow />
       </SettingsSection>
     </SettingsPageContainer>
@@ -340,83 +338,6 @@ function McpGatewayRow() {
           checked={settings.mcpGatewayEnabled}
           onCheckedChange={(checked) => updateSettings({ mcpGatewayEnabled: Boolean(checked) })}
           aria-label={gt`MCP gateway`}
-        />
-      }
-    />
-  );
-}
-
-function SimlockHostsRow() {
-  const searchableSetting = useSearchableSetting();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
-  return (
-    <SettingsRow
-      serverScoped
-      {...searchableSetting("simlock-hosts")}
-      settingKeys={["simlockDeviceHostsEnabled"]}
-      description={
-        <T>
-          Let the Device panel lease simulators and emulators from your own{" "}
-          <a
-            href="https://incubator.callstack.com/simlock/"
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2"
-          >
-            Simlock
-          </a>{" "}
-          pool, added in{" "}
-          <Link to="/settings/devices" className="underline underline-offset-2">
-            Devices
-          </Link>
-          . An alpha that may change or break. AI Thing never installs Simlock.
-        </T>
-      }
-      control={
-        <ScopedSwitch
-          settingKeys={["simlockDeviceHostsEnabled"]}
-          checked={settings.simlockDeviceHostsEnabled}
-          onCheckedChange={(checked) =>
-            updateSettings({ simlockDeviceHostsEnabled: Boolean(checked) })
-          }
-          aria-label={gt`Simlock device hosts`}
-        />
-      }
-    />
-  );
-}
-
-/** Shows only when every machine in scope is a Mac, since only macOS servers honor it. */
-function FastWorktreeCheckoutRow() {
-  const searchableSetting = useSearchableSetting();
-  const { scope, connectedEnvironments } = useSettingsScope();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
-  if (
-    scope.kind === "project" ||
-    scope.kind === "checkout" ||
-    connectedEnvironments.length === 0 ||
-    connectedEnvironments.some(
-      (environment) =>
-        environment.serverConfig?.environment.capabilities.fastWorktreeCheckout !== true,
-    )
-  )
-    return null;
-  return (
-    <SettingsRow
-      serverScoped
-      {...searchableSetting("worktree-fast-checkout")}
-      settingKeys={["fastWorktreeCheckout"]}
-      description={gt`On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.`}
-      control={
-        <ScopedSwitch
-          settingKeys={["fastWorktreeCheckout"]}
-          checked={settings.fastWorktreeCheckout}
-          onCheckedChange={(checked) => updateSettings({ fastWorktreeCheckout: Boolean(checked) })}
-          aria-label={gt`Fast worktree checkout`}
         />
       }
     />

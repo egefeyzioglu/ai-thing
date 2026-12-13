@@ -2,8 +2,6 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
-import { threadPullRequestLinkMode } from "@t3tools/client-runtime/thread-pull-request-compatibility";
-import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 
 import {
   scopedThreadKey,
@@ -19,20 +17,11 @@ import {
   getCloneDirectoryPath,
   getDefaultCloneUrl,
   getNewProjectPathPreview,
-  getNewProjectPublishTarget,
-  getNewProjectPublishTargets,
-  getNewProjectRepository,
   getAddProjectInitialQuery,
   githubIncompleteOwnerRepositoryMessage,
   normalizePastedCloneUrl,
-  addProjectRemoteSourceLabel,
-  addProjectRemoteSourcePathHint,
   addProjectRemoteSourceProvider,
-  sortAddProjectProviderSources,
-  type AddProjectRemoteSource,
-  type AddProjectRemoteSourceReadiness,
 } from "@t3tools/client-runtime/operations/projects";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { connectionStatusText } from "@t3tools/client-runtime/connection";
 import {
   canPreloadBrowsePath,
@@ -53,7 +42,6 @@ import {
   type DesktopWslState,
   type EnvironmentId,
   type FilesystemBrowseResult,
-  SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type Project,
   resolveEnvironmentMachineKind,
@@ -71,7 +59,6 @@ import {
   ChevronRightIcon,
   CornerLeftUpIcon,
   FileSearchIcon,
-  FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
@@ -90,7 +77,6 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
-import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
 import {
@@ -117,11 +103,7 @@ import {
   queueWorkspaceFocusFromPalette,
   restoreWorkspaceFocusFromPalette,
 } from "../lib/workspaceFocus";
-import {
-  composerPromptLink,
-  copyPromptLink,
-  promptLinkRepositoryOf,
-} from "./promptLinks/copyPromptLink";
+import { composerPromptLink, copyPromptLink } from "./promptLinks/copyPromptLink";
 import { useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { readLocalApi } from "../localApi";
@@ -156,7 +138,6 @@ import {
   useEnvironmentThreadRefs,
   useProjects,
   useQuietThreadProjection,
-  useServerConfigs,
   useVisibleThreadShells,
   waitForProject,
 } from "../state/entities";
@@ -240,7 +221,6 @@ import {
   resolveAddProjectEntry,
   type AddProjectCloneFlow,
   type AddProjectEnvironmentOption,
-  buildPaletteRemoteSourceReadiness,
   errorMessage,
   getEnvironmentBrowsePlatform,
   remoteProjectInputPlaceholder,
@@ -261,11 +241,8 @@ import {
 } from "./CommandPaletteProjectItems";
 import {
   CommandPaletteSubmitButton,
-  NewProjectPublishHostPicker,
   NewProjectSummary,
   RemoteRepositorySummary,
-  remoteProjectSourceIcon,
-  sourceControlHostIcon,
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
 import {
@@ -283,9 +260,7 @@ import {
   scrollCommandPaletteRowIntoView,
 } from "./CommandPaletteResults";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
-import { Checkbox } from "./ui/checkbox";
 import { ProjectFilePicker } from "./files/ProjectFilePicker";
-import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
@@ -293,7 +268,6 @@ import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog"
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
 import { CommandDialog, CommandDialogPopup, CommandFooterAction } from "./ui/command";
-import { Button } from "./ui/button";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { suggestAppAccessForRemote } from "./sourceControlAppAccessToast";
 import { ComposerHandleContext, useComposerHandleContext } from "../composerHandleContext";
@@ -303,13 +277,8 @@ import {
   pickableProjectGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
-import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
-import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
-import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
-import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
@@ -592,9 +561,6 @@ function OpenCommandPaletteDialog(props: {
       )
     : undefined;
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
-  const activeThreadServerConfig = useServerConfigs().get(
-    activeThread?.environmentId ?? ("" as EnvironmentId),
-  );
   const canShareActiveThreadWithGuest = useAtomValue(
     canShareWithGuestAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
   );
@@ -653,9 +619,6 @@ function OpenCommandPaletteDialog(props: {
     readonly environmentId: EnvironmentId;
     readonly sourcesEnvironmentId: EnvironmentId | null;
   } | null>(null);
-  const [newProjectPublishes, setNewProjectPublishes] = useState(false);
-  const [newProjectPublishKind, setNewProjectPublishKind] =
-    useState<SourceControlProviderKind | null>(null);
   const [isCreatingNewProject, setIsCreatingNewProject] = useState(false);
   // State lags a render behind, so a repeated Enter could start a second create.
   const newProjectSubmittingRef = useRef(false);
@@ -867,14 +830,6 @@ function OpenCommandPaletteDialog(props: {
       desktopLocalBootstraps.find((bootstrap) => bootstrap.httpBaseUrl === displayUrl)?.id ?? null
     );
   })();
-  const sourceControlDiscovery = useEnvironmentQuery(
-    browseEnvironmentId === null
-      ? null
-      : sourceControlEnvironment.discovery({
-          environmentId: browseEnvironmentId,
-          input: {},
-        }),
-  );
   const browseEnvironmentPlatform = getEnvironmentBrowsePlatform(
     browseEnvironment?.serverConfig?.environment.platform.os,
   );
@@ -1251,26 +1206,9 @@ function OpenCommandPaletteDialog(props: {
     );
   };
 
-  const startAddProjectClone = (
-    environmentId: EnvironmentId,
-    source: AddProjectRemoteSource,
-  ): void => {
-    setAddProjectEnvironmentId(environmentId);
-    setAddProjectCloneFlow({ step: "repository", environmentId, source });
-    pushPaletteView({
-      addonIcon: remoteProjectSourceIcon(source, ADDON_ICON_CLASS),
-      groups: [],
-      initialQuery: "",
-    });
-  };
-
   const newProjectsRootFor = (environmentId: EnvironmentId | null): string | null =>
     environments.find((environment) => environment.environmentId === environmentId)?.serverConfig
       ?.newProjectsRoot ?? null;
-
-  const offeredProvidersFor = (environmentId: EnvironmentId | null) =>
-    environments.find((environment) => environment.environmentId === environmentId)?.serverConfig
-      ?.settings.offeredSourceControlProviders;
 
   const startNewProject = (
     environmentId: EnvironmentId,
@@ -1279,22 +1217,14 @@ function OpenCommandPaletteDialog(props: {
     setAddProjectEnvironmentId(environmentId);
     setAddProjectCloneFlow(null);
     setNewProjectFlow({ environmentId, sourcesEnvironmentId });
-    setNewProjectPublishes(false);
-    setNewProjectPublishKind(null);
     pushPaletteView({
-      addonIcon: <FolderGit2Icon className={ADDON_ICON_CLASS} />,
+      addonIcon: <FolderPlusIcon className={ADDON_ICON_CLASS} />,
       groups: [],
     });
   };
 
-  const openSourceControlSettings = () => {
-    setOpen(false);
-    void navigate({ to: "/settings/source-control" });
-  };
-
   const buildAddProjectSourceGroups = (
     environmentId: EnvironmentId,
-    readinessBySource: AddProjectRemoteSourceReadiness,
   ): CommandPaletteView["groups"] => {
     const sourceItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [
       {
@@ -1315,82 +1245,13 @@ function OpenCommandPaletteDialog(props: {
       sourceItems.unshift({
         kind: "action",
         value: `action:add-project:${environmentId}:new`,
-        searchTerms: ["new project", "create", "empty", "repository", "git init"],
+        searchTerms: ["new project", "create", "empty"],
         title: gt`New project`,
-        description: gt`Start a new Git repository from a name`,
-        icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
+        description: gt`Create a project folder`,
+        icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
         keepOpen: true,
         run: async () => {
           startNewProject(environmentId, environmentId);
-        },
-      });
-    }
-
-    const orderedSources: ReadonlyArray<AddProjectRemoteSource> = [
-      "url",
-      ...sortAddProjectProviderSources(readinessBySource, offeredProvidersFor(environmentId)),
-    ];
-
-    for (const source of orderedSources) {
-      const label = addProjectRemoteSourceLabel(source, messages);
-      const title = source === "url" ? gt`Git URL` : gt`${{ source: label }} repository`;
-      const description =
-        source === "url"
-          ? gt`Clone from a remote URL`
-          : gt`Clone ${{ source: label }} ${{ hint: addProjectRemoteSourcePathHint(source, messages) }}`;
-      const readiness = readinessBySource(source);
-      const disabledHint = readiness.hint;
-
-      const titleTrailingContent = readiness.ready ? undefined : (
-        <span className="ml-auto">
-          <SharedTooltipTrigger
-            render={
-              <Button
-                variant="warning-outline"
-                size="micro"
-                onClick={() => {
-                  openSourceControlSettings();
-                }}
-              >
-                <T>Setup Required</T>
-              </Button>
-            }
-            label={
-              disabledHint ??
-              gt`Open Settings -> Source control & issues to configure this provider.`
-            }
-            side="left"
-            align="end"
-          />
-        </span>
-      );
-
-      if (!readiness.ready) {
-        sourceItems.push({
-          kind: "action",
-          value: `action:add-project:${environmentId}:${source}:not-ready`,
-          searchTerms: ["clone", "remote", "repository", "repo", "git", label, "setup required"],
-          title,
-          description,
-          disabled: true,
-          icon: remoteProjectSourceIcon(source, ITEM_ICON_CLASS),
-          ...(titleTrailingContent ? { titleTrailingContent } : {}),
-          run: async () => {},
-        });
-        continue;
-      }
-
-      sourceItems.push({
-        kind: "action",
-        value: `action:add-project:${environmentId}:${source}`,
-        searchTerms: ["clone", "remote", "repository", "repo", "git", label],
-        title,
-        description,
-        icon: remoteProjectSourceIcon(source, ITEM_ICON_CLASS),
-        ...(titleTrailingContent ? { titleTrailingContent } : {}),
-        keepOpen: true,
-        run: async () => {
-          startAddProjectClone(environmentId, source);
         },
       });
     }
@@ -1416,13 +1277,7 @@ function OpenCommandPaletteDialog(props: {
     setAddProjectCloneFlow(null);
     pushPaletteView({
       addonIcon: <FolderPlusIcon className={ADDON_ICON_CLASS} />,
-      groups: buildAddProjectSourceGroups(
-        environmentId,
-        buildPaletteRemoteSourceReadiness(
-          browseEnvironmentId === environmentId ? sourceControlDiscovery.data : null,
-          messages,
-        ),
-      ),
+      groups: buildAddProjectSourceGroups(environmentId),
     });
   };
 
@@ -1530,15 +1385,7 @@ function OpenCommandPaletteDialog(props: {
       case "choose-environment":
         return addProjectEnvironmentGroups;
       case "choose-source":
-        return buildAddProjectSourceGroups(
-          addProjectEntry.environmentId,
-          buildPaletteRemoteSourceReadiness(
-            browseEnvironmentId === addProjectEntry.environmentId
-              ? sourceControlDiscovery.data
-              : null,
-            messages,
-          ),
-        );
+        return buildAddProjectSourceGroups(addProjectEntry.environmentId);
     }
   };
 
@@ -1722,19 +1569,6 @@ function OpenCommandPaletteDialog(props: {
       icon: <LinkIcon className={ITEM_ICON_CLASS} />,
       run: () => copyPromptLink(plainPromptLink),
     });
-    if (promptLinkRepositoryOf(promptLinkInput.project) !== null) {
-      const contextLink = composerPromptLink({ ...promptLinkInput, withContext: true });
-      if (contextLink !== null) {
-        actionItems.push({
-          kind: "action",
-          value: "action:copy-prompt-link-with-context",
-          searchTerms: ["copy", "share", "prompt", "link", "repository", "model"],
-          title: gt`Copy prompt link with repo and model`,
-          icon: <LinkIcon className={ITEM_ICON_CLASS} />,
-          run: () => copyPromptLink(contextLink),
-        });
-      }
-    }
   }
 
   if (activeThreadReferenceCopyTarget !== null) {
@@ -1747,36 +1581,6 @@ function OpenCommandPaletteDialog(props: {
       icon: <LinkIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "thread.copyReference",
       run: copyActiveThreadReference,
-    });
-  }
-
-  if (
-    activeThread !== null &&
-    threadPullRequestLinkMode(activeThreadServerConfig?.environment.capabilities) !== "unsupported"
-  ) {
-    const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
-    actionItems.push({
-      kind: "action",
-      value: "action:link-pull-request",
-      searchTerms: ["link", "pull request", "pr", "attach", "stack"],
-      title: gt`Link pull request to thread`,
-      icon: <PullRequestGlyph.link className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        openLinkPullRequestDialog(threadRef);
-      },
-    });
-    actionItems.push({
-      kind: "action",
-      value: "action:open-thread-pull-requests",
-      searchTerms: ["pull requests", "issues", "linked", "stack", "prs"],
-      title: gt`Show linked items`,
-      disabled:
-        visibleThreadPullRequests(activeThread.pullRequests).length === 0 &&
-        !activeThread.issues?.length,
-      icon: <PullRequestGlyph.link className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        useRightPanelStore.getState().open(threadRef, "pull-requests");
-      },
     });
   }
 
@@ -1886,9 +1690,9 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:new-project",
-      searchTerms: ["new project", "create project", "empty", "repository", "repo", "git init"],
+      searchTerms: ["new project", "create project", "empty"],
       title: gt`New project`,
-      icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
+      icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
       keepOpen: true,
       run: async () => {
         openNewProjectFlow();
@@ -1899,25 +1703,7 @@ function OpenCommandPaletteDialog(props: {
   const addProjectAction: CommandPaletteActionItem = {
     kind: "action",
     value: "action:add-project",
-    searchTerms: [
-      "add project",
-      "folder",
-      "directory",
-      "browse",
-      "clone",
-      "remote",
-      "repository",
-      "repo",
-      "git",
-      ...sourceControlClients.definitions.flatMap((definition) =>
-        definition.pickerLabel
-          .toLowerCase()
-          .split(/[^a-z0-9]+/u)
-          .filter(Boolean),
-      ),
-      "url",
-      "environment",
-    ],
+    searchTerms: ["add project", "folder", "directory", "browse", "environment"],
     title: gt`Add project`,
     icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
     keepOpen: true,
@@ -1946,51 +1732,6 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push(changeAppearanceItem);
 
   actionItems.push(themeEditorItem);
-
-  if (environments.some((environment) => environment.serverConfig !== null)) {
-    actionItems.push({
-      kind: "action",
-      value: "action:pull-requests",
-      searchTerms: [
-        ...new Set(
-          sourceControlClients.definitions.flatMap((definition) => {
-            const shortLabel = definition.changeRequest.shortLabel.toLowerCase();
-            return [
-              definition.changeRequest.plural,
-              `${shortLabel}s`,
-              shortLabel,
-              ...definition.label.toLowerCase().split(/[^a-z0-9]+/u),
-            ].filter(Boolean);
-          }),
-        ),
-        "review",
-        "merge",
-        "branch",
-      ],
-      title: gt`Open pull requests`,
-      icon: <PullRequestGlyph.pullRequest className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        await navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
-      },
-    });
-  }
-
-  if (
-    environments.some(
-      (environment) => environment.serverConfig?.environment.capabilities.issues === true,
-    )
-  ) {
-    actionItems.push({
-      kind: "action",
-      value: "action:issues",
-      searchTerms: ["issues", "issue", "bugs", "tracker", "github", "triage"],
-      title: gt`Open issues`,
-      icon: <IssueGlyph.issue className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        await navigate({ to: "/issues", search: readIssueListPreferences() });
-      },
-    });
-  }
 
   actionItems.push({
     kind: "action",
@@ -2135,10 +1876,7 @@ function OpenCommandPaletteDialog(props: {
     addProjectEnvironmentId !== null &&
     currentView !== null &&
     currentView.groups[0]?.value === sourceSelectionViewValue
-      ? buildAddProjectSourceGroups(
-          addProjectEnvironmentId,
-          buildPaletteRemoteSourceReadiness(sourceControlDiscovery.data, messages),
-        )
+      ? buildAddProjectSourceGroups(addProjectEnvironmentId)
       : currentView?.groups[0]?.value === ADD_PROJECT_ENTRY_GROUP
         ? addProjectEntryGroups()
         : currentView?.groups[0]?.value === "environments"
@@ -2525,17 +2263,6 @@ function OpenCommandPaletteDialog(props: {
     );
   };
 
-  const newProjectPublishTargets =
-    newProjectFlow === null
-      ? []
-      : getNewProjectPublishTargets(
-          sourceControlDiscovery.data ?? null,
-          offeredProvidersFor(newProjectFlow.environmentId),
-        );
-  const newProjectPublishTarget = getNewProjectPublishTarget(
-    newProjectPublishTargets,
-    newProjectPublishKind,
-  );
   const newProjectName = query.trim();
   const canSubmitNewProject =
     newProjectFlow !== null &&
@@ -2556,7 +2283,6 @@ function OpenCommandPaletteDialog(props: {
         {
           environmentId: newProjectFlow.environmentId,
           name: newProjectName,
-          publishTo: newProjectPublishes ? newProjectPublishTarget : null,
         },
         (projectRef, project) => openSyncedProject(projectRef, project, projectOpen),
       ),
@@ -2860,7 +2586,6 @@ function OpenCommandPaletteDialog(props: {
   const newProjectsRoot = newProjectFlow ? newProjectsRootFor(newProjectFlow.environmentId) : null;
   const newProjectPathPreview =
     newProjectsRoot === null ? null : getNewProjectPathPreview(newProjectsRoot, newProjectName);
-  const newProjectPublishToggleValue = "new-project:publish";
   const showExistingProjectSources = (environmentId: EnvironmentId) => {
     const sourcesEnvironmentId = newProjectFlow?.sourcesEnvironmentId ?? null;
     if (sourcesEnvironmentId === environmentId) {
@@ -2926,7 +2651,7 @@ function OpenCommandPaletteDialog(props: {
               value: "new-project:existing",
               searchTerms: [],
               title: gt`Add existing project`,
-              description: gt`Open a folder or clone a repository`,
+              description: gt`Open a project folder`,
               icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
               titleTrailingContent: (
                 <ChevronRightIcon className="-me-0.5 ms-auto size-4 shrink-0 text-muted-foreground/70" />
@@ -2938,59 +2663,10 @@ function OpenCommandPaletteDialog(props: {
             },
           ],
         };
-  const newProjectOptionGroups: CommandPaletteView["groups"] =
-    newProjectPublishTarget === null || newProjectPathPreview === null
-      ? []
-      : [
-          {
-            value: "new-project-options",
-            label: gt`Options`,
-            items: [
-              {
-                kind: "action",
-                value: newProjectPublishToggleValue,
-                searchTerms: [],
-                title:
-                  newProjectPublishTargets.length > 1
-                    ? gt`Create private repository`
-                    : gt`Create private repository on ${{ host: newProjectPublishTarget.definition.label }}`,
-                description:
-                  newProjectName.length > 0
-                    ? getNewProjectRepository(newProjectPublishTarget, newProjectPathPreview)
-                    : (newProjectPublishTarget.owner ??
-                      gt`Your ${{ host: newProjectPublishTarget.definition.label }} account`),
-                icon: sourceControlHostIcon(newProjectPublishTarget.definition, ITEM_ICON_CLASS),
-                titleTrailingContent: (
-                  <span className="ms-auto flex items-center gap-2">
-                    {newProjectPublishTargets.length > 1 ? (
-                      <NewProjectPublishHostPicker
-                        disabled={isCreatingNewProject}
-                        targets={newProjectPublishTargets}
-                        value={newProjectPublishTarget.definition.kind}
-                        onValueChange={setNewProjectPublishKind}
-                      />
-                    ) : null}
-                    <span className="pointer-events-none flex">
-                      <Checkbox checked={newProjectPublishes} tabIndex={-1} aria-hidden />
-                    </span>
-                  </span>
-                ),
-                ...(isCreatingNewProject ? { disabled: true } : {}),
-                keepOpen: true,
-                checked: newProjectPublishes,
-                run: async () => {
-                  setNewProjectPublishes((publishes) => !publishes);
-                },
-              },
-            ],
-          },
-        ];
-
   let displayedGroups: CommandPaletteView["groups"] = filteredGroups;
   if (newProjectFlow !== null) {
     displayedGroups = [
       ...(newProjectMachineGroup ? [newProjectMachineGroup] : []),
-      ...newProjectOptionGroups,
       ...(newProjectExistingGroup ? [newProjectExistingGroup] : []),
     ];
   } else if (addProjectCloneFlow?.step === "repository") {
@@ -3548,9 +3224,7 @@ function OpenCommandPaletteDialog(props: {
     newProjectFlow !== null
       ? highlightedItemValue === null
         ? gt`Create`
-        : highlightedItemValue === newProjectPublishToggleValue
-          ? gt`Toggle`
-          : gt`Select`
+        : gt`Select`
       : addProjectCloneFlow?.step === "repository"
         ? (remoteProjectButtonLabel ?? gt`Continue`)
         : !canSubmitBrowsePath || hasHighlightedBrowseItem
@@ -3621,7 +3295,6 @@ function OpenCommandPaletteDialog(props: {
         if (eventDetails.reason === "none" && highlightClearedRef.current) return;
         highlightClearedRef.current = false;
         setHighlightedItemValue(typeof value === "string" ? value : null);
-        if (value === "action:open-thread-pull-requests") preloadThreadPullRequestsPanel();
         if (
           (eventDetails.reason === "keyboard" || eventDetails.reason === "pointer") &&
           threadSearchQuery.length > 0

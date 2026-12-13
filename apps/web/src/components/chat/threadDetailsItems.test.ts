@@ -4,7 +4,6 @@ import {
   moveThreadDetailsBlock,
   resolveThreadDetailsOrder,
   resolveThreadDetailsVisibility,
-  setThreadDetailsItem,
   THREAD_DETAILS_ITEMS,
 } from "./threadDetailsItems";
 
@@ -15,7 +14,7 @@ describe("thread details items", () => {
       items: { usage: false, repositories: false },
       usage: false,
       context: true,
-      gitActions: true,
+      gitActions: false,
     },
     {
       legacy: false,
@@ -31,25 +30,35 @@ describe("thread details items", () => {
     });
     expect(visibility.usage).toBe(row.usage);
     expect(visibility.context).toBe(row.context);
-    expect(visibility.servers).toBe(true);
+    expect(visibility.servers).toBe(false);
     expect(visibility.gitActions).toBe(row.gitActions);
     expect(visibility.repositories).toBe(false);
   });
 
-  it.each([{}, { gitActions: false }])(
-    "keeps Repositories where it was when Git actions changes: %o",
-    (items) => {
-      const settings = { threadDetailsItems: items, threadDetailsUsageEnabled: false };
-      const before = resolveThreadDetailsVisibility(settings);
-      const gitActions = THREAD_DETAILS_ITEMS.find((item) => item.id === "gitActions")!;
-      const after = resolveThreadDetailsVisibility({
-        ...settings,
-        threadDetailsItems: setThreadDetailsItem(settings, gitActions, !before.gitActions),
-      });
-      expect(after.gitActions).toBe(!before.gitActions);
-      expect(after.repositories).toBe(before.repositories);
-    },
-  );
+  it("keeps coding tools out of thread details even with saved overrides", () => {
+    const visibility = resolveThreadDetailsVisibility({
+      threadDetailsItems: { scripts: true, branch: true, servers: true, repositories: true },
+      threadDetailsUsageEnabled: false,
+    });
+    expect(visibility).toMatchObject({
+      scripts: true,
+      openIn: true,
+      branch: false,
+      servers: false,
+      repositories: false,
+      environment: true,
+    });
+    expect(THREAD_DETAILS_ITEMS.map((item) => item.id)).toContain("scripts");
+  });
+
+  it("respects saved preferences to hide folder access and actions", () => {
+    expect(
+      resolveThreadDetailsVisibility({
+        threadDetailsItems: { openIn: false, scripts: false },
+        threadDetailsUsageEnabled: false,
+      }),
+    ).toMatchObject({ openIn: false, scripts: false });
+  });
 
   it("orders blocks from the saved list, keeping unknown ids out and missing ones near their default neighbor", () => {
     expect(

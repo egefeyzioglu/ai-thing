@@ -1,3 +1,4 @@
+import { isMediaCommand } from "../mediaCommands";
 import {
   DEFAULT_SERVER_SETTINGS,
   type EnvironmentId,
@@ -180,7 +181,10 @@ export const primaryServerKeybindingsAtom = createShortcutKeybindingsAtom({
   localEnvironmentIdAtom,
   primaryConfigAtom: primaryServerConfigAtom,
   environmentsAtom: environmentConnectionsAtom,
-}).pipe(Atom.withLabel("web-primary-server-keybindings"));
+}).pipe(
+  Atom.map((bindings) => bindings.filter((binding) => isMediaCommand(binding.command))),
+  Atom.withLabel("web-primary-server-keybindings"),
+);
 
 const EMPTY_ENVIRONMENT_THEMES: ReadonlyArray<EnvironmentTheme> = [];
 

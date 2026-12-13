@@ -1,3 +1,4 @@
+import { isMediaCommand } from "../../mediaCommands";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useEnvironmentScope } from "../../state/session";
@@ -1507,7 +1508,9 @@ function keybindingAnchorIds(rows: ReturnType<typeof buildKeybindingRows>) {
 function useKeybindingCatalog() {
   const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
   const serverKeybindings = useSettingsScope().environment?.serverConfig?.keybindings;
-  const merged = mergeWithDefaultKeybindings(serverKeybindings ?? []);
+  const merged = mergeWithDefaultKeybindings(serverKeybindings ?? []).filter((binding) =>
+    isMediaCommand(binding.command),
+  );
   const m = useMessages();
   return {
     commandOptions: buildKeybindingCommandOptions(merged, m),

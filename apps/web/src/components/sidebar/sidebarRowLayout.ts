@@ -1,6 +1,32 @@
+import * as rows from "@t3tools/client-runtime/thread-row-layout";
 import type { SidebarRowToken } from "@t3tools/client-runtime/thread-row-layout";
 
 export * from "@t3tools/client-runtime/thread-row-layout";
+
+const mediaDefaults = {
+  top: ["projectIcon", "projectName", "spacer", "time"],
+  middle: ["title"],
+  bottom: ["environment:wide", "spacer", "subagents", "agents"],
+  hidden: [],
+} as const;
+
+export function resolveSidebarRowLayout(stored: rows.StoredSidebarRowLayout) {
+  const layout = rows.resolveSidebarRowLayout(stored, mediaDefaults);
+  const mediaTokens = (tokens: readonly SidebarRowToken[]) =>
+    tokens.filter((token) => !["branch", "terminals", "pullRequest", "issues"].includes(token.id));
+  return {
+    ...layout,
+    top: mediaTokens(layout.top),
+    middle: mediaTokens(layout.middle),
+    bottom: mediaTokens(layout.bottom),
+    hidden: mediaTokens(layout.hidden),
+  };
+}
+
+export const isDefaultSidebarRowLayout = (layout: rows.SidebarRowLayout) =>
+  rows.isDefaultSidebarRowLayout(layout, mediaDefaults);
+export const storedSidebarRowLayout = (layout: rows.SidebarRowLayout) =>
+  rows.storedSidebarRowLayout(layout, mediaDefaults);
 
 const SHARED_TEXT_CLASS_NAME = "min-w-0 max-w-max basis-0 grow-[100]";
 

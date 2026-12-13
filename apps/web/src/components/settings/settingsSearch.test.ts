@@ -101,6 +101,34 @@ describe("searchSettings", () => {
     }
   });
 
+  it("keeps coding pages and shortcuts out of media settings", () => {
+    const items = filterAvailableSettingsSearchItems({
+      hasCloudPublicConfig: false,
+      hasEnvironment: true,
+      hasProviderSettingsEnvironment: true,
+      canManageLocalBackend: true,
+      isWslSettingsRowVisible: false,
+      hasThreadAutoSettlement: true,
+      hasFastWorktreeCheckoutEnvironment: true,
+    });
+    const paths = settingsNavGroups(true).flatMap((group) => group.paths);
+    for (const path of [
+      "/settings/diffs",
+      "/settings/worktrees",
+      "/settings/source-control",
+      "/settings/devices",
+    ]) {
+      expect(paths).not.toContain(path);
+      expect(items.some((item) => item.to === path)).toBe(false);
+    }
+    const ids = items.map((item) => item.id);
+    expect(ids).not.toContain("keybinding-terminal.toggle");
+    expect(ids).not.toContain("keybinding-composer.branch");
+    expect(ids).toContain("keybinding-sidebar.toggle");
+    expect(ids).toContain("image-provider-keys");
+    expect(ids).toContain("project-actions");
+  });
+
   it("shows the Tools page in nav and search only when an environment has the Labs MCP gateway on", () => {
     for (const enabled of [false, true]) {
       const navPaths = settingsNavGroups(enabled).flatMap((group) => group.paths);
@@ -214,7 +242,7 @@ describe("searchSettings", () => {
       )
       .map((item) => item.id);
 
-    expect(blockedInAllScope).toEqual(["worktree-fast-checkout"]);
+    expect(blockedInAllScope).toEqual([]);
   });
 
   it("opens commit and pull request writing targets from project and checkout scopes", () => {

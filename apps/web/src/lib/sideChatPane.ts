@@ -24,16 +24,11 @@ export function isInSideChatPane(target: EventTarget | null): boolean {
   return isElementOfAnyWindow(target) && target.closest("[data-side-chat-pane]") !== null;
 }
 
-/**
- * Opens an embedded side thread's tool diffs in its parent's diff panel and runs its shell commands
- * in the parent's terminal drawer, since the embedded view hides its own. Other panel actions reach
- * the parent through `hostRightPanel`; diff selection and the drawer are not panel state.
- */
+/** Embedded threads open tool diffs in the parent panel. */
 export interface SideChatParentPanel {
   /** The thread whose panel shows the embedded one. */
   readonly hostRef: ScopedThreadRef;
   readonly openToolDiff: (target: ToolCallDiffTarget) => void;
-  readonly runShellCommand: (command: string) => void;
 }
 
 /**

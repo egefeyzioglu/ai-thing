@@ -66,7 +66,6 @@ function ConnectedWorkflowThreadPane({ threadRef }: { readonly threadRef: Scoped
   const panel: SideChatParentPanel = {
     hostRef: threadRef,
     openToolDiff: openFull,
-    runShellCommand: openFull,
   };
   if (poppedOut) return <PoppedOutThreadState threadRef={threadRef} />;
   return shell === null ? (

@@ -1,3 +1,4 @@
+import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useComposerMenuState } from "../chat/useComposerMenuState";
 import { m as resolveMessage } from "../../i18n/messages";
@@ -54,10 +55,7 @@ import {
   canPickExternalProjectFavicon,
   ProjectFaviconPickerDialog,
 } from "./ProjectFaviconPickerDialog";
-import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
-import { ProjectRepositoriesSettings } from "./ProjectRepositoriesSettings";
-import { ProjectWorktreeLayoutSettings } from "./ProjectWorktreeLayoutSettings";
 import {
   defaultProjectIcon,
   hasDefaultProjectIcon,
@@ -467,11 +465,11 @@ function ProjectDetail({
     </div>
   );
   const checkoutChoices = (
-    <SettingsSection title={gt`Checkouts`}>
+    <SettingsSection title={gt`Folders`}>
       <p className="px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
         <T>
-          Grouping rule decides how each checkout joins project groups in the sidebar. Changing it
-          can move a checkout to a different project.
+          Grouping rule decides how each folder joins project groups in the sidebar. Changing it can
+          move a folder to a different project.
         </T>
       </p>
       {Array.from(checkoutsByEnvironment, ([environmentId, members]) => {
@@ -699,8 +697,6 @@ function ProjectDetail({
         </SettingsSection>
         <ProjectDefaultsSettings category="project" />
         <ProjectActionsSettings />
-        <ProjectRepositoriesSettings members={group.memberProjects} />
-        <ProjectWorktreeLayoutSettings members={group.memberProjects} />
         {checkoutChoices}
         <SettingsSection title={gt`Danger`}>
           <SettingsRow

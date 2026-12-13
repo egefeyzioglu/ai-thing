@@ -60,27 +60,16 @@ export function buildDraftActionMenuItems(
       id: "copy",
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
       icon: "copy",
-      disabled: !options.hasPath && !options.hasBranch,
-      children: [
-        ...(options.hasPath
-          ? [
-              {
-                id: "copy-path" as const,
-                label: resolve(msg({ context: "copy the file path" })`Path`),
-                icon: "folder",
-              },
-            ]
-          : []),
-        ...(options.hasBranch
-          ? [
-              {
-                id: "copy-branch" as const,
-                label: resolve(msg({ context: "copy the git branch name" })`Branch`),
-                icon: "git-branch",
-              },
-            ]
-          : []),
-      ],
+      disabled: !options.hasPath,
+      children: options.hasPath
+        ? [
+            {
+              id: "copy-path" as const,
+              label: resolve(msg({ context: "copy the file path" })`Path`),
+              icon: "folder",
+            },
+          ]
+        : [],
     },
     ...(options.hasProject
       ? [
@@ -287,7 +276,6 @@ function snoozeChildren(
 
 /** Thread identifiers first, then workspace details. */
 function copyChildren(
-  branch: string | null,
   resolve: MessageResolver,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   return [
@@ -297,21 +285,11 @@ function copyChildren(
       label: resolve(msg({ context: "copy a link to the thread" })`Thread link`),
       icon: "message-square",
     },
-    ...(branch
-      ? [
-          {
-            id: "copy-branch" as const,
-            label: resolve(msg({ context: "copy the git branch name" })`Branch`),
-            icon: "git-branch",
-            separatorBefore: true,
-          },
-        ]
-      : []),
     {
       id: "copy-path",
       label: resolve(msg({ context: "copy the file path" })`Path`),
       icon: "folder",
-      separatorBefore: !branch,
+      separatorBefore: true,
     },
   ];
 }
@@ -509,7 +487,7 @@ export function buildSidebarThreadMenuItems(
       {
         id: "copy",
         label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
-        children: copyChildren(state.branch, resolve).map(({ icon: _icon, ...child }) => child),
+        children: copyChildren(resolve).map(({ icon: _icon, ...child }) => child),
       },
     ],
     [
@@ -555,15 +533,6 @@ export function buildThreadActionMenuItems(
             id: "popout" as const,
             label: resolve(msg("Pop out into window")),
             icon: "square-arrow-out-up-right",
-          },
-        ]
-      : []),
-    ...(state.branch
-      ? [
-          {
-            id: "new-thread-on-branch" as const,
-            label: resolve(msg`New thread on ${{ branch: state.branch }}`),
-            icon: "message-square-plus",
           },
         ]
       : []),
@@ -683,7 +652,7 @@ export function buildThreadActionMenuItems(
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
       icon: "copy",
       separatorBefore: true,
-      children: copyChildren(state.branch, resolve),
+      children: copyChildren(resolve),
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {
