@@ -239,6 +239,7 @@ export const make = Effect.gen(function* () {
       const output = input.output ? locateImageRef(ctx, input.output) : undefined;
       const outputExists = output !== undefined && readable(ctx.cwd, output);
       const result = yield* store.generate({
+        ...(input.invocation_id ? { invocationId: "generate:" + input.invocation_id } : {}),
         cwd: ctx.cwd,
         threadId: ctx.threadId,
         prompt: input.prompt,
@@ -291,6 +292,7 @@ export const make = Effect.gen(function* () {
         ...(input.extra_references ?? []).map((ref) => locateImageRef(ctx, ref)),
       ];
       const base: GenerateRequest = {
+        ...(input.invocation_id ? { invocationId: "edit:" + input.invocation_id } : {}),
         cwd: ctx.cwd,
         threadId: ctx.threadId,
         kind: "edit",
@@ -328,7 +330,16 @@ export const make = Effect.gen(function* () {
       }
       const outcomes = yield* Effect.forEach(
         names,
-        (newPath) => store.generate({ ...base, newPath }).pipe(Effect.result),
+        (newPath, index) =>
+          store
+            .generate({
+              ...base,
+              newPath,
+              ...(input.invocation_id
+                ? { invocationId: JSON.stringify(["variant", input.invocation_id, index]) }
+                : {}),
+            })
+            .pipe(Effect.result),
         { concurrency: "unbounded" },
       );
       const lines: string[] = [];

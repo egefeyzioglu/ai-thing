@@ -141,6 +141,14 @@ const isPreviewDependencyPath = (filePath: string, path: Path.Path, modelEntry?:
       ? isModelFile(filePath)
       : isModelDependency(filePath));
 
+class BlenderPreviewError extends Schema.TaggedError<BlenderPreviewError>()("BlenderPreviewError", {
+  cause: Schema.Defect(),
+}) {
+  override get message() {
+    return "Blender preview failed";
+  }
+}
+
 const AssetClaimsSchema = Schema.Union([
   Schema.Struct({
     version: Schema.Literal(1),
@@ -1221,7 +1229,7 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
             mode,
             signal,
           }),
-        catch: (cause) => ({ _tag: "BlenderPreviewError" as const, cause }),
+        catch: (cause) => new BlenderPreviewError({ cause }),
       }).pipe(
         Effect.tapError((cause) => Effect.logWarning("Blender preview failed", { cause })),
         Effect.orElseSucceed(() => null),

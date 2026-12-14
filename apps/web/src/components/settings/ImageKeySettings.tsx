@@ -85,11 +85,13 @@ export function ImageKeySettings({
           <SettingsRow
             title={gt`AI Thing account`}
             description={
-              account
-                ? gt`${{ remaining: account.remaining }} of ${{ limit: account.limit }} credits left · Resets ${{ date: new Date(account.reset).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) }}`
-                : data.connected
-                  ? gt`Balance unavailable. Reconnect or try again.`
-                  : gt`Use your web account’s credits for images and edits.`
+              data.originChanged
+                ? gt`The image service URL changed. Restore the previous URL to sign out, or use personal keys.`
+                : account
+                  ? gt`${{ remaining: account.remaining }} of ${{ limit: account.limit }} credits left · Resets ${{ date: new Date(account.reset).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) }}`
+                  : data.connected
+                    ? gt`Balance unavailable. Reconnect or try again.`
+                    : gt`Use your web account’s credits for images and edits.`
             }
             control={
               readOnly ? null : (
@@ -107,7 +109,7 @@ export function ImageKeySettings({
                   <Button
                     size="xs"
                     variant="outline"
-                    disabled={pending}
+                    disabled={pending || data.originChanged}
                     onClick={() => void change(data.connected || device ? "disconnect" : "start")}
                   >
                     {data.connected ? gt`Sign out` : device ? gt`Cancel` : gt`Sign in to AI Thing`}

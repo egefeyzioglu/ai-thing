@@ -14,6 +14,14 @@ import type { GenArgs } from "./ImageProviders.ts";
 import sharp from "sharp";
 
 const encodeBody = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+const completion = Schema.fromJsonString(
+  Schema.Struct({
+    path: Schema.String,
+    n: Schema.Int,
+    sha256: Schema.String,
+    created: Schema.Boolean,
+  }),
+);
 const receipt = Schema.fromJsonString(
   Schema.Struct({ id: Schema.String, destination: Schema.String, credits: Schema.Number }),
 );
@@ -59,17 +67,13 @@ export const make = Effect.gen(function* () {
   const origin = serviceOrigin();
   const name = "images-account";
   const read: Effect.Effect<typeof config.Type, ImagesError> = Effect.gen(function* () {
-    const value = yield* secrets.get(name).pipe(Effect.mapError(storageError));
+    const value = yield* secrets.get(name);
     if (Option.isNone(value)) return { origin, billing: "personal" as const };
     const saved = yield* Schema.decodeEffect(Schema.fromJsonString(config))(
       Buffer.from(value.value).toString(),
-    ).pipe(Effect.mapError(storageError));
-    if (saved.origin !== origin && (saved.token || saved.pending))
-      return yield* error(
-        "Restore the previous image service URL and sign out before changing it.",
-      );
-    return { ...saved, origin };
-  });
+    );
+    return saved;
+  }).pipe(Effect.mapError(storageError));
   function request(path: string, token?: string, method = "GET", body?: string) {
     return Effect.tryPromise({
       try: (signal) =>
@@ -105,12 +109,20 @@ export const make = Effect.gen(function* () {
   }
   const balance = (token: string) =>
     request("account", token).pipe(Effect.flatMap((r) => json(HostedImageAccount, r)));
-  const account = (input: ImagesAccountInput): Effect.Effect<ImagesAccountResult, ImagesError> =>
-    lock.withPermits(1)(
+  const account = Effect.fn("HostedImages.account")(function* (
+    input: ImagesAccountInput,
+  ): Effect.fn.Return<ImagesAccountResult, ImagesError> {
+    return yield* lock.withPermits(1)(
       Effect.gen(function* () {
         const state = yield* read;
         const save = (value: typeof config.Type) =>
           secrets.set(name, Buffer.from(JSON.stringify(value))).pipe(Effect.mapError(storageError));
+        if (
+          state.origin !== origin &&
+          (state.token || state.pending) &&
+          input.action !== "personal"
+        )
+          return yield* error("Restore the previous image service URL to manage this account.");
         const revoke = Effect.gen(function* () {
           const token = state.token ?? state.pending;
           if (!token) return;
@@ -150,11 +162,61 @@ export const make = Effect.gen(function* () {
         return {};
       }),
     );
+  });
   const inFlight = new Set<string>();
+  const hash = Effect.fn("HostedImages.hash")(function* (identity: string) {
+    const digest = yield* Effect.tryPromise({
+      try: () => crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity)),
+      catch: storageError,
+    });
+    return Buffer.from(digest).toString("hex");
+  });
+  const acquire = Effect.fn("HostedImages.acquire")(function* (key: string) {
+    // Keep ownership through the local version commit and acknowledgement, including interruption.
+    const acquired = yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        if (inFlight.has(key)) return false;
+        inFlight.add(key);
+        return true;
+      }),
+      (owned) =>
+        Effect.sync(() => {
+          if (owned) inFlight.delete(key);
+        }),
+    );
+    if (!acquired) return yield* error("An identical hosted image is already in progress.");
+  });
+  // A transport retry reuses the caller's ID. Keep only the immutable local reference, never the prompt.
+  const invocation = Effect.fn("HostedImages.invocation")(function* (
+    accountId: string,
+    root: string,
+    id: string,
+  ) {
+    const identity = yield* encodeBody([origin, accountId, root, id]).pipe(
+      Effect.mapError(storageError),
+    );
+    const key = "image-result-" + (yield* hash(identity));
+    yield* acquire(key);
+    const value = yield* secrets.get(key).pipe(Effect.mapError(storageError));
+    const saved = Option.isSome(value)
+      ? yield* Schema.decodeEffect(completion)(Buffer.from(value.value).toString()).pipe(
+          Effect.mapError(storageError),
+        )
+      : undefined;
+    return {
+      saved,
+      record: (result: typeof completion.Type) =>
+        Schema.encodeEffect(completion)(result).pipe(
+          Effect.flatMap((encoded) => secrets.set(key, Buffer.from(encoded))),
+          Effect.mapError(storageError),
+        ),
+    };
+  });
   const slots = yield* Semaphore.make(3);
   const generate = Effect.fn("HostedImages.generate")(function* (
     args: Omit<GenArgs, "env">,
     token: string,
+    accountInfo: typeof HostedImageAccount.Type,
     scope: readonly string[],
     destination: string,
     quote?: number,
@@ -183,7 +245,8 @@ export const make = Effect.gen(function* () {
     // An interrupted delivery must retry the same paid job, even with no remaining credits.
     // Hash the stable request, excluding auto-generated filenames, and retain no prompt or images.
     const identity = yield* encodeBody([
-      token,
+      origin,
+      accountInfo.accountId,
       scope,
       model,
       prompt,
@@ -191,24 +254,8 @@ export const make = Effect.gen(function* () {
       aspectRatio,
       references,
     ]).pipe(Effect.mapError(storageError));
-    const digest = yield* Effect.tryPromise({
-      try: () => crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity)),
-      catch: storageError,
-    });
-    const key = "image-job-" + Buffer.from(digest).toString("hex");
-    // Keep ownership through the local version commit and acknowledgement, including interruption.
-    const acquired = yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        if (inFlight.has(key)) return false;
-        inFlight.add(key);
-        return true;
-      }),
-      (owned) =>
-        Effect.sync(() => {
-          if (owned) inFlight.delete(key);
-        }),
-    );
-    if (!acquired) return yield* error("An identical hosted image is already in progress.");
+    const key = "image-job-" + (yield* hash(identity));
+    yield* acquire(key);
     const previous = yield* secrets.get(key).pipe(Effect.mapError(storageError));
     const pending = Option.isSome(previous)
       ? yield* decodeReceipt(Buffer.from(previous.value).toString()).pipe(
@@ -218,10 +265,10 @@ export const make = Effect.gen(function* () {
     const id = pending?.id ?? SecureRandom.uuidV4Unsafe();
     const path = "generations/" + id;
     const clear = secrets.remove(key).pipe(Effect.mapError(storageError));
-    const first = pending ? yield* request(path, token) : undefined;
+    let first = pending ? yield* request(path, token) : undefined;
     let paid = pending?.credits;
     if (!first || first.status === 404) {
-      const { prices, remaining } = yield* balance(token);
+      const { prices, remaining } = accountInfo;
       const credits = prices[[model, resolution, aspectRatio, refs.length].join("/")];
       if (!credits || (quote !== undefined && credits !== quote))
         return yield* error(
@@ -252,8 +299,13 @@ export const make = Effect.gen(function* () {
       const submission = yield* request("generations", token, "POST", body).pipe(
         Effect.retry({ times: 1 }),
       );
-      if (submission.status >= 400 && submission.status < 500) yield* clear;
-      yield* json(Schema.Struct({ id: Schema.String }), submission);
+      // A retry can be rejected after the first POST committed. Only a terminal job clears a receipt.
+      if (!submission.ok) {
+        first = yield* request(path, token);
+        if (!first.ok) return yield* json(Schema.Never, submission);
+      } else {
+        yield* json(Schema.Struct({ id: Schema.String }), submission);
+      }
     }
     if (paid === undefined) return yield* storageError();
     for (let attempt = 0; attempt < 160; attempt++) {
@@ -310,7 +362,14 @@ export const make = Effect.gen(function* () {
   });
   return {
     account,
-    read,
+    invocation,
+    read: read.pipe(
+      Effect.map((state) => ({
+        billing: state.billing,
+        token: state.origin === origin ? state.token : undefined,
+        originChanged: state.origin !== origin && !!(state.token || state.pending),
+      })),
+    ),
     balance,
     generate: (...args: Parameters<typeof generate>) => slots.withPermits(1)(generate(...args)),
   };

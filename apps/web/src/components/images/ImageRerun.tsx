@@ -1,3 +1,4 @@
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { useAtomRefresh } from "@effect/atom-react";
 import { useGT, T } from "gt-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
@@ -9,7 +10,7 @@ import {
   type ImageVersion,
 } from "@t3tools/contracts";
 import { Play } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { imagesEnvironment } from "~/state/images";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -108,15 +109,31 @@ export function ImageRerun({
   const credits = hosted
     ? account?.prices[[model?.id, effectiveResolution, effectiveAspect, 1].join("/")]
     : undefined;
+  const retry = useRef<{ key: string; id: string } | null>(null);
   const run = async () => {
     if (!model || prompt.trim().length === 0 || running) return;
     setRunning(true);
     setError(null);
     setDone(null);
+    const key = JSON.stringify([
+      environmentId,
+      cwd,
+      threadId,
+      seedKey,
+      prompt.trim(),
+      model.id,
+      effectiveAspect,
+      effectiveResolution,
+      overwrite,
+      billing,
+      account?.accountId,
+    ]);
+    if (retry.current?.key !== key) retry.current = { key, id: SecureRandom.uuidV4Unsafe() };
     const result = await generate({
       environmentId,
       input: {
         cwd,
+        invocationId: retry.current.id,
         ...(billing ? { billing } : {}),
         ...(credits !== undefined ? { quotedCredits: credits } : {}),
         prompt: prompt.trim(),
@@ -135,6 +152,7 @@ export function ImageRerun({
       setError(cause instanceof Error ? cause.message : gt`Generation failed.`);
       return;
     }
+    retry.current = null;
     setDone(`${result.value.path}@${result.value.version.n}`);
   };
 

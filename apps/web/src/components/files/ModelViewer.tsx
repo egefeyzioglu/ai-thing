@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "~/components/ui/tooltip";
 import {
   ExpandIcon,
@@ -88,8 +89,6 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
     };
   }, [src, name]);
   const animation = scene?.clips[clip];
-  const button =
-    "inline-flex size-7 shrink-0 items-center justify-center rounded hover:bg-accent aria-pressed:bg-accent";
   const select = "min-w-0 max-w-full rounded border bg-background px-1 py-1";
   return (
     <div
@@ -112,17 +111,18 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       aria-label={gt`Fit model`}
-                      className={button}
                       onClick={() => {
                         scene.fit();
                         setCamera(0);
                       }}
                     >
                       <ExpandIcon size={15} />
-                    </button>
+                    </Button>
                   }
                 />
                 <TooltipPopup>{gt`Fit model`}</TooltipPopup>
@@ -139,15 +139,16 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
-                      className={button}
                       aria-label={gt`Scene hierarchy`}
                       aria-pressed={panel === "scene"}
                       onClick={() => setPanel(panel === "scene" ? null : "scene")}
                     >
                       <LayersIcon size={15} />
-                    </button>
+                    </Button>
                   }
                 />
                 <TooltipPopup>{gt`Scene hierarchy`}</TooltipPopup>
@@ -155,41 +156,45 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
-                      className={button}
                       aria-label={gt`View settings`}
                       aria-pressed={panel === "settings"}
                       onClick={() => setPanel(panel === "settings" ? null : "settings")}
                     >
                       <Settings2Icon size={15} />
-                    </button>
+                    </Button>
                   }
                 />
                 <TooltipPopup>{gt`View settings`}</TooltipPopup>
               </Tooltip>
               {document.fullscreenEnabled && (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type="button"
-                        className={button + " ml-auto"}
-                        aria-label={fullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}
-                        onClick={() => {
-                          void (
-                            fullscreen
-                              ? document.exitFullscreen()
-                              : container.current?.requestFullscreen()
-                          )?.catch(() => undefined);
-                        }}
-                      >
-                        {fullscreen ? <MinimizeIcon size={15} /> : <MaximizeIcon size={15} />}
-                      </button>
-                    }
-                  />
-                  <TooltipPopup>{fullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}</TooltipPopup>
-                </Tooltip>
+                <div className="ml-auto">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          type="button"
+                          aria-label={fullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}
+                          onClick={() => {
+                            void (
+                              fullscreen
+                                ? document.exitFullscreen()
+                                : container.current?.requestFullscreen()
+                            )?.catch(() => undefined);
+                          }}
+                        >
+                          {fullscreen ? <MinimizeIcon size={15} /> : <MaximizeIcon size={15} />}
+                        </Button>
+                      }
+                    />
+                    <TooltipPopup>{fullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}</TooltipPopup>
+                  </Tooltip>
+                </div>
               )}
             </div>
           )}
@@ -282,9 +287,10 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
           </div>
           {scene && animation && (
             <div className="flex flex-wrap items-center gap-2 border-t p-1">
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className={button}
                 aria-label={playing ? gt`Pause` : gt`Play`}
                 onClick={() => {
                   scene.play(!playing);
@@ -292,7 +298,7 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
                 }}
               >
                 {playing ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
-              </button>
+              </Button>
               <select
                 aria-label={gt`Animation`}
                 className={select + " w-24"}

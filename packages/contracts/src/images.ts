@@ -227,12 +227,14 @@ export const ImagesAccountResult = Schema.Struct({
 });
 export type ImagesAccountResult = typeof ImagesAccountResult.Type;
 export const HostedImageAccount = Schema.Struct({
+  accountId: TrimmedNonEmptyString,
   remaining: Schema.Number,
   limit: Schema.Number,
   reset: Schema.String,
   prices: Schema.Record(Schema.String, Schema.Number),
 });
 export const ImagesGenerateInput = Schema.Struct({
+  invocationId: Schema.optionalKey(TrimmedNonEmptyString),
   billing: Schema.optionalKey(ImageBilling),
   quotedCredits: Schema.optionalKey(Schema.Number),
   cwd: Cwd,
@@ -266,6 +268,7 @@ export type ImagesSetProviderKeyInput = typeof ImagesSetProviderKeyInput.Type;
 export const ImagesListModelsResult = Schema.Struct({
   billing: Schema.optionalKey(ImageBilling),
   connected: Schema.optionalKey(Schema.Boolean),
+  originChanged: Schema.optionalKey(Schema.Boolean),
   account: Schema.optionalKey(HostedImageAccount),
   models: Schema.Array(ImageModelInfo),
   personalKeys: Schema.optionalKey(Schema.Array(ImageProviderKey)),

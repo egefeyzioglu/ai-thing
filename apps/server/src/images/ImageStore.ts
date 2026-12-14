@@ -46,6 +46,7 @@ import * as VersionStore from "./VersionStore.ts";
 
 /** `ImagesGenerateInput` plus the knobs the MCP tools need. */
 export interface GenerateRequest extends ImagesGenerateInput {
+  readonly viaRpc?: boolean;
   /** Recorded source kind; `edit_image` records `edit`. */
   readonly kind?: "generate" | "edit";
   /** Exact project-relative path for a new file. Wins over `outputDir`. */
@@ -648,7 +649,7 @@ const make = Effect.gen(function* () {
   const listModels: ImageStore["Service"]["listModels"] = Effect.fn("ImageStore.listModels")(
     function* () {
       const { env, savedKeys } = yield* providerEnv;
-      const { billing, token } = yield* hosted.read;
+      const { billing, token, originChanged } = yield* hosted.read;
       const account = token
         ? yield* hosted.balance(token).pipe(Effect.orElseSucceed(() => undefined))
         : undefined;
@@ -668,6 +669,7 @@ const make = Effect.gen(function* () {
         savedKeys,
         billing,
         connected: !!token,
+        originChanged,
         ...(account ? { account } : {}),
       };
     },
@@ -679,6 +681,35 @@ const make = Effect.gen(function* () {
     const root = yield* normalize(input.cwd);
     const fail = (message: string, path?: string) =>
       Effect.fail(new ImagesError({ message, cwd: root, ...(path ? { path } : {}) }));
+    const { billing, token } = yield* hosted.read;
+    if (input.billing && input.billing !== billing)
+      return yield* fail("Image billing changed. Refresh before generating.");
+    if (billing === "hosted" && !token)
+      return yield* fail("Connect AI Thing or select personal API keys in Settings → Secrets.");
+    if (
+      billing === "hosted" &&
+      input.viaRpc &&
+      (input.billing !== "hosted" || input.quotedCredits === undefined || !input.invocationId)
+    )
+      return yield* fail("Refresh the image panel to confirm the current credit quote.");
+    const accountInfo = billing === "hosted" && token ? yield* hosted.balance(token) : undefined;
+    const invocation =
+      accountInfo && input.invocationId
+        ? yield* hosted.invocation(accountInfo.accountId, root, input.invocationId)
+        : undefined;
+    if (invocation?.saved) {
+      const saved = invocation.saved;
+      const version = yield* attempt(root, saved.path, () =>
+        VersionStore.readManifestSafe(root, saved.path)?.versions.find(
+          (v) => v.n === saved.n && v.sha256 === saved.sha256,
+        ),
+      );
+      if (!version)
+        return yield* fail(
+          "The previously saved image is no longer available. Start a new generation.",
+        );
+      return { path: saved.path, version, created: saved.created };
+    }
     const model = input.model ?? ImageProviders.DEFAULT_MODEL;
     const spec = ImageProviders.MODELS[model];
     if (!spec) {
@@ -758,21 +789,17 @@ const make = Effect.gen(function* () {
       if (rel === null || NodePath.isAbsolute(candidate)) {
         return yield* fail(`New image must be inside the project: ${candidate}`, candidate);
       }
-      outRel = uniquePath(root, rel);
+      outRel = rel;
     }
 
-    const { billing, token } = yield* hosted.read;
-    if (input.billing && input.billing !== billing)
-      return yield* fail("Image billing changed. Refresh before generating.");
-    if (billing === "hosted" && !token)
-      return yield* fail("Connect AI Thing or select personal API keys in Settings → Secrets.");
     const startedAt = yield* Clock.currentTimeMillis;
     const args = { model, prompt: input.prompt, aspectRatio, resolution, refs };
     const generated =
-      billing === "hosted" && token
+      accountInfo && token
         ? yield* hosted.generate(
             args,
             token,
+            accountInfo,
             [
               root,
               input.threadId ?? "",
@@ -797,7 +824,7 @@ const make = Effect.gen(function* () {
       const destination = VersionStore.toRel(root, NodePath.resolve(root, generated.destination));
       if (!destination || !VersionStore.isImagePath(destination))
         return yield* fail("Invalid image destination.");
-      outRel = uniquePath(root, destination);
+      outRel = destination;
     }
     const durationMs = (yield* Clock.currentTimeMillis) - startedAt;
     const bytes = yield* Effect.tryPromise({
@@ -825,16 +852,28 @@ const make = Effect.gen(function* () {
       ...("credits" in generated ? { credits: generated.credits } : {}),
       ...(estimatedCostUsd !== undefined ? { estimatedCostUsd } : {}),
     };
-    const result = yield* attempt(root, outRel, () =>
-      VersionStore.commitVersion(root, outRel, bytes, source, {
-        ...(dims ? { width: dims.width, height: dims.height } : {}),
-        ...(input.threadId ? { threadId: input.threadId } : {}),
-        parents,
-      }),
+    const result = yield* attempt(root, outRel, () => {
+      // Select and write synchronously so concurrent encoders cannot claim the same new file.
+      const path = input.output ? outRel : uniquePath(root, outRel);
+      return {
+        path,
+        ...VersionStore.commitVersion(root, path, bytes, source, {
+          ...(dims ? { width: dims.width, height: dims.height } : {}),
+          ...(input.threadId ? { threadId: input.threadId } : {}),
+          parents,
+        }),
+      };
+    }).pipe(
+      Effect.tap(({ path, version, created }) =>
+        invocation
+          ? invocation.record({ path, n: version.n, sha256: version.sha256, created })
+          : Effect.void,
+      ),
+      Effect.uninterruptible,
     );
     yield* publish(root);
     if ("ack" in generated) yield* generated.ack;
-    return { path: outRel, ...result };
+    return result;
   }, Effect.scoped);
 
   return ImageStore.of({

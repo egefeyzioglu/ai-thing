@@ -48,7 +48,10 @@ jobs:
               test "$?" = 1 && jq -e '.issues | length > 0' "$2" >/dev/null || return 1
             }
             jq -cS '.issues[] | .file as $file | del(.file, .owners) | to_entries[] |
-              .key as $kind | .value[] | [$file, $kind, .namespace, (if $kind == "files" then null else .name end)]' "$2" |
+              .key as $kind | .value[] |
+              if $kind == "duplicates" then [$file, $kind, (map([.namespace, .name]) | sort)]
+              elif $kind == "files" then [$file, $kind]
+              else [$file, $kind, .namespace, .name] end' "$2" |
               LC_ALL=C sort > "$2.sorted"
           }
           set -o pipefail
