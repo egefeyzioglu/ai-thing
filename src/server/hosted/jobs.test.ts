@@ -139,3 +139,10 @@ void test("public clients cannot read device codes or job payloads", async () =>
     assert.equal((await tx`select 1 from "ai-thing_image_job"`).length, 0);
   });
 });
+
+void test("account identity survives reconnects and separates users", async () => {
+  const first = await account(userId);
+  assert.equal((await account(userId)).accountId, first.accountId);
+  assert.notEqual((await account(crypto.randomUUID())).accountId, first.accountId);
+  assert.notEqual(first.accountId, userId);
+});

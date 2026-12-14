@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, eq, gt, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { MONTHLY_CREDIT_LIMIT, getMonthlyUsageWindow } from "src/lib/credits";
@@ -52,6 +53,7 @@ for (const [model, resolutions, aspects] of catalog) {
 
 export async function account(userId: string) {
   return {
+    accountId: createHash("sha256").update("image-account:" + userId).digest("hex"),
     remaining: Math.max(
       0,
       MONTHLY_CREDIT_LIMIT - (await getUsedCredits(db, userId)),
