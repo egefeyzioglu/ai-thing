@@ -1,3 +1,4 @@
+import { observeResize } from "~/lib/observeResize";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
@@ -105,8 +106,7 @@ export function mountModel(
     camera.updateProjectionMatrix();
     invalidate();
   }
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
+  const stopObserving = observeResize(canvas, resize);
   const visibility = new IntersectionObserver((entries) => {
     visible = entries[0]?.isIntersecting ?? false;
     previous = 0;
@@ -160,7 +160,7 @@ export function mountModel(
       invalidate();
     },
     dispose() {
-      observer.disconnect();
+      stopObserving();
       visibility.disconnect();
       controls.dispose();
       cancelAnimationFrame(frame);

@@ -1213,14 +1213,16 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
     const mode = claims.blenderPreview;
     if (mode) {
       if (!exactWorkspaceFile || !/\.blend$/i.test(exactWorkspaceFile)) return null;
-      const output = yield* Effect.tryPromise((signal) =>
-        blenderPreview({
-          path: exactWorkspaceFile,
-          workspaceRoot: claims.workspaceRoot,
-          mode,
-          signal,
-        }),
-      ).pipe(
+      const output = yield* Effect.tryPromise({
+        try: (signal) =>
+          blenderPreview({
+            path: exactWorkspaceFile,
+            workspaceRoot: claims.workspaceRoot,
+            mode,
+            signal,
+          }),
+        catch: (cause) => ({ _tag: "BlenderPreviewError" as const, cause }),
+      }).pipe(
         Effect.tapError((cause) => Effect.logWarning("Blender preview failed", { cause })),
         Effect.orElseSucceed(() => null),
       );

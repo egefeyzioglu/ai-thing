@@ -1,10 +1,10 @@
 // oxlint-disable effecttsgo/node-builtin-import -- The Blender process needs a private environment, forced termination and synchronous exit cleanup.
-import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { rmSync } from "node:fs";
-import { lstat, mkdtemp, rename, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
+import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
 
 const maxBytes = 128 * 1024 * 1024;
 const script = `
@@ -72,7 +72,7 @@ type Input = {
 async function convert(input: Input, cwd: string, output: string) {
   const signal = AbortSignal.any([input.signal, AbortSignal.timeout(90_000)]);
   signal.throwIfAborted();
-  const child = spawn(
+  const child = NodeChildProcess.spawn(
     "blender",
     [
       "--background",
@@ -148,10 +148,10 @@ async function acquire(signal: AbortSignal) {
 }
 
 async function fingerprint(input: Input) {
-  const file = await stat(input.path, { bigint: true });
+  const file = await NodeFSP.stat(input.path, { bigint: true });
   if (!file.isFile() || file.size > 512n * 1024n * 1024n)
     throw new Error("Invalid Blender preview source");
-  return createHash("sha256")
+  return NodeCrypto.createHash("sha256")
     .update(
       JSON.stringify([
         input.workspaceRoot,
@@ -173,25 +173,25 @@ export async function blenderPreview(input: Input): Promise<string> {
     input.signal.throwIfAborted();
     const key = await fingerprint(input);
     if (!directory) {
-      const root = await mkdtemp(join(tmpdir(), "ai-thing-blender-"));
+      const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "ai-thing-blender-"));
       directory = root;
-      process.once("exit", () => rmSync(root, { recursive: true, force: true }));
+      process.once("exit", () => NodeFS.rmSync(root, { recursive: true, force: true }));
     }
     const name = key + (input.mode === "glb" ? ".glb" : ".png");
-    const target = join(directory, name);
+    const target = NodePath.join(directory, name);
     const size = cache.get(target);
     if (size !== undefined) {
       cache.delete(target);
-      if ((await lstat(target).catch(() => undefined))?.size === size) {
+      if ((await NodeFSP.lstat(target).catch(() => undefined))?.size === size) {
         cache.set(target, size);
         return target;
       }
     }
-    const cwd = await mkdtemp(join(directory, "job-"));
+    const cwd = await NodeFSP.mkdtemp(NodePath.join(directory, "job-"));
     try {
-      const output = join(cwd, name);
+      const output = NodePath.join(cwd, name);
       await convert(input, cwd, output);
-      const file = await lstat(output);
+      const file = await NodeFSP.lstat(output);
       if (
         !file.isFile() ||
         file.size === 0 ||
@@ -207,14 +207,14 @@ export async function blenderPreview(input: Input): Promise<string> {
       ) {
         const oldest = cache.keys().next().value;
         if (!oldest) break;
-        await rm(oldest, { force: true });
+        await NodeFSP.rm(oldest, { force: true });
         cache.delete(oldest);
       }
-      await rename(output, target);
+      await NodeFSP.rename(output, target);
       cache.set(target, file.size);
       return target;
     } finally {
-      await rm(cwd, { recursive: true, force: true });
+      await NodeFSP.rm(cwd, { recursive: true, force: true });
     }
   } finally {
     const next = pending.values().next().value;
