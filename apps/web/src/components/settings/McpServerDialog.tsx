@@ -324,8 +324,8 @@ function McpServerForm({
                   </T>
                 ) : (
                   <T>
-                    AI Thing registers a client itself when the server signs in with OAuth and allows
-                    it.
+                    AI Thing registers a client itself when the server signs in with OAuth and
+                    allows it.
                   </T>
                 )}
               </p>
