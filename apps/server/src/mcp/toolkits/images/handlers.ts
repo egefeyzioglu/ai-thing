@@ -335,6 +335,7 @@ export const make = Effect.gen(function* () {
             .generate({
               ...base,
               newPath,
+              variantIndex: index,
               ...(input.invocation_id
                 ? { invocationId: JSON.stringify(["variant", input.invocation_id, index]) }
                 : {}),

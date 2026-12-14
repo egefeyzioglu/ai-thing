@@ -47,6 +47,8 @@ import * as VersionStore from "./VersionStore.ts";
 /** `ImagesGenerateInput` plus the knobs the MCP tools need. */
 export interface GenerateRequest extends ImagesGenerateInput {
   readonly viaRpc?: boolean;
+  /** The next free filename can change after a sibling finishes. The batch position stays fixed. */
+  readonly variantIndex?: number;
   /** Recorded source kind; `edit_image` records `edit`. */
   readonly kind?: "generate" | "edit";
   /** Exact project-relative path for a new file. Wins over `outputDir`. */
@@ -804,7 +806,9 @@ const make = Effect.gen(function* () {
               root,
               input.threadId ?? "",
               input.output ?? "",
-              input.newPath ?? "",
+              ...(input.variantIndex === undefined
+                ? [input.newPath ?? ""]
+                : ["edit-variant", input.invocationId ?? "", String(input.variantIndex)]),
               input.outputDir ?? "",
               input.filename ?? "",
               ...labels,

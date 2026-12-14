@@ -11,6 +11,8 @@ import {
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
+import { useClientSettings } from "../../hooks/useSettings";
+import { formatDateTimeTimestamp } from "../../timestampFormat";
 import { imagesEnvironment } from "~/state/images";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useImageModels } from "../images/useImageAssetUrl";
@@ -33,6 +35,7 @@ export function ImageKeySettings({
   readOnly: boolean;
 }) {
   const gt = useGT();
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const setting = useSearchableSetting();
   const { data, error } = useImageModels(environmentId);
   const refresh = useAtomRefresh(imagesEnvironment.models({ environmentId, input: {} }));
@@ -88,7 +91,7 @@ export function ImageKeySettings({
               data.originChanged
                 ? gt`The image service URL changed. Restore the previous URL to sign out, or use personal keys.`
                 : account
-                  ? gt`${{ remaining: account.remaining }} of ${{ limit: account.limit }} credits left · Resets ${{ date: new Date(account.reset).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) }}`
+                  ? gt`${{ remaining: account.remaining }} of ${{ limit: account.limit }} credits left · Resets ${{ date: formatDateTimeTimestamp(account.reset, timestampFormat) }}`
                   : data.connected
                     ? gt`Balance unavailable. Reconnect or try again.`
                     : gt`Use your web account’s credits for images and edits.`

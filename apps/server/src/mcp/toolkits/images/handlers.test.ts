@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
 import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import sharp from "sharp";
+import { vi } from "vite-plus/test";
+import * as Deferred from "effect/Deferred";
+import { ImageStore } from "../../../images/ImageStore.ts";
 
 import { makeImageStoreLayer, THREAD_ID } from "../../../testUtils/imageStore.ts";
 import * as VersionStore from "../../../images/VersionStore.ts";
@@ -35,6 +38,7 @@ beforeEach(() => {
   root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "aithing-image-tools-"));
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   NodeFS.rmSync(root, { recursive: true, force: true });
 });
 
@@ -58,6 +62,66 @@ const call = <K extends keyof ImagesToolHandlers>(
   );
 
 describe("image tool handlers", () => {
+  it.live("resumes an unfinished paid variant after the first sibling takes its filename", () =>
+    Effect.gen(function* () {
+      const source = yield* png(32, 32);
+      NodeFS.writeFileSync(NodePath.join(root, "hero.png"), source);
+      const store = yield* ImageStore;
+      let submissions = 0;
+      let retrying = false;
+      vi.stubGlobal("fetch", (url: string | URL, init: RequestInit) => {
+        const path = new URL(url).pathname;
+        if (path === "/api/v1/auth/device")
+          return Response.json({ token: "device", code: "ABCD1234EFGH" });
+        if (path === "/api/v1/account")
+          return Response.json({
+            accountId: "owner",
+            remaining: retrying ? 0 : 10,
+            limit: 10,
+            reset: "2027-01-01",
+            prices: { "gemini-2.5-flash-image/1K/1:1/1": 5 },
+          });
+        if (path === "/api/v1/generations") {
+          submissions++;
+          return Response.json({ id: "accepted" });
+        }
+        if (init.method === "DELETE") return Response.json({});
+        if (path === "/image") return new Response(new Uint8Array(source));
+        if (submissions === 2 && !retrying) return new Response(null, { status: 503 });
+        return Response.json({ status: "completed", url: "https://test.ufs.sh/image" });
+      });
+      yield* store.account({ action: "start" });
+      yield* store.account({ action: "confirm" });
+      // Force the first variant to commit before interrupting delivery of the second.
+      const committed = yield* Deferred.make<void>();
+      const handlers = yield* makeHandlers.pipe(
+        Effect.provideService(ImageStore, {
+          ...store,
+          generate: (request) =>
+            request.newPath === "hero-alt1.png"
+              ? store
+                  .generate(request)
+                  .pipe(Effect.ensuring(Deferred.succeed(committed, undefined)))
+              : Deferred.await(committed).pipe(Effect.andThen(store.generate(request))),
+        }),
+      );
+      const edit = { path: "hero.png", prompt: "a bird", variants: 2, invocation_id: "batch" };
+      const partial = yield* handlers.edit_image(edit);
+      expect(partial.images).toHaveLength(1);
+      expect(partial.text).toContain("Failed hero-alt2.png");
+      retrying = true;
+      const recovered = yield* handlers.edit_image(edit);
+      expect(recovered.images).toHaveLength(2);
+      expect(recovered.text).toContain("hero-alt1.png");
+      expect(recovered.text).toContain("hero-alt2.png");
+      expect(NodeFS.existsSync(NodePath.join(root, "hero-alt3.png"))).toBe(false);
+      expect(submissions).toBe(2);
+    }).pipe(
+      Effect.provideService(McpInvocationContext.McpInvocationContext, invocation(["images"])),
+      Effect.provide(makeImageStoreLayer(root)),
+    ),
+  );
+
   it.live("lists models with availability, cost, and where this thread's images go", () =>
     Effect.gen(function* () {
       const result = yield* call("list_image_models", {});
