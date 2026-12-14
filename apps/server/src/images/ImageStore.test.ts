@@ -28,6 +28,81 @@ const withStore = <A, E>(
 ) => Effect.flatMap(ImageStore.ImageStore, body).pipe(Effect.provide(makeImageStoreLayer(root)));
 
 describe("ImageStore", () => {
+  it.live("keeps account credentials private and never falls back to personal billing", () =>
+    withStore((store) =>
+      Effect.gen(function* () {
+        vi.stubEnv("GEMINI_API_KEY", "personal-secret");
+        const token = "private-device-secret";
+        const calls: string[] = [];
+        let remaining = 0;
+        const submitted = Promise.withResolvers<void>();
+        const resume = Promise.withResolvers<void>();
+        vi.stubGlobal("fetch", async (url: string | URL, init: RequestInit) => {
+          const path = new URL(url).pathname;
+          calls.push(path);
+          if (path === "/api/v1/auth/device") return Response.json({ token, code: "ABCD1234EFGH" });
+          if (path === "/f/result") {
+            expect(new Headers(init.headers).has("authorization")).toBe(false);
+            return new Response(
+              Buffer.from(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+                "base64",
+              ),
+            );
+          }
+          expect(new Headers(init.headers).get("authorization")).toBe("Bearer " + token);
+          if (path === "/api/v1/account")
+            return Response.json({
+              remaining,
+              limit: 1000,
+              reset: "2027-01-01",
+              prices: { "gemini-2.5-flash-image/1K/1:1/0": 5 },
+            });
+          if (path === "/api/v1/generations") {
+            expect(String(init.body)).not.toContain("secret");
+            submitted.resolve();
+            await resume.promise;
+            return Response.json({ id: "accepted" });
+          }
+          if (path.startsWith("/api/v1/generations/") && remaining === 1000)
+            return new Response(null, { status: 503 });
+          if (path.startsWith("/api/v1/generations/"))
+            return Response.json({ status: "completed", url: "https://test.ufs.sh/f/result" });
+          return Response.json({});
+        });
+        const device = yield* store.account({ action: "start" });
+        expect(device.code).toBe("ABCD-1234-EFGH");
+        expect(JSON.stringify(device)).not.toContain(token);
+        yield* store.account({ action: "confirm" });
+        const account = yield* store.listModels();
+        expect(account.billing).toBe("hosted");
+        expect(JSON.stringify(account)).not.toContain(token);
+        const input = { cwd: root, prompt: "bird" };
+        expect((yield* Effect.flip(store.generate(input))).message).toContain("Insufficient");
+        remaining = 1000;
+        yield* Effect.flip(store.generate({ ...input, quotedCredits: 1 }));
+        const first = yield* store.generate(input).pipe(Effect.flip, Effect.forkChild);
+        yield* Effect.promise(() => submitted.promise);
+        const duplicate = yield* Effect.flip(store.generate(input));
+        expect(duplicate.message).toContain("already in progress");
+        resume.resolve();
+        yield* Fiber.join(first);
+        remaining = 0;
+        const result = yield* store.generate(input);
+        expect(result.version.source.credits).toBe(5);
+        expect(NodeFS.existsSync(NodePath.join(root, result.path))).toBe(true);
+        yield* store.account({ action: "disconnect" });
+        yield* Effect.flip(store.generate(input));
+        yield* store.account({ action: "personal" });
+        expect((yield* store.listModels()).billing).toBe("personal");
+        expect(calls.filter((path) => path === "/api/v1/generations")).toHaveLength(1);
+        expect(calls.every((path) => path.startsWith("/api/v1/") || path === "/f/result")).toBe(
+          true,
+        );
+      }),
+    ),
+  );
+
   it.live("rotates credentials without echoing keys and restores the environment on removal", () =>
     withStore((store) =>
       Effect.gen(function* () {

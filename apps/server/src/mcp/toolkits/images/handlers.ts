@@ -149,7 +149,7 @@ export const make = Effect.gen(function* () {
     });
 
   const savedLine = (cwd: string, path: string, version: ImageVersion) =>
-    `Saved ${NodePath.resolve(cwd, path)} (${size(version)}, ${version.source.model ?? version.source.kind}, ${money(version.source.estimatedCostUsd)}) · version ${version.n}`;
+    `Saved ${NodePath.resolve(cwd, path)} (${size(version)}, ${version.source.model ?? version.source.kind}, ${version.source.credits !== undefined ? version.source.credits + " credits" : money(version.source.estimatedCostUsd)}) · version ${version.n}`;
 
   const savedResult = Effect.fn("handlers.savedResult")(function* (
     cwd: string,
@@ -170,6 +170,7 @@ export const make = Effect.gen(function* () {
         width: version.width,
         height: version.height,
         model: version.source.model,
+        credits: version.source.credits,
         estimatedCostUsd: version.source.estimatedCostUsd,
       },
     } satisfies ImagesToolOutput;
@@ -179,15 +180,30 @@ export const make = Effect.gen(function* () {
     "handlers.list_image_models",
   )(function* () {
     const ctx = yield* context;
-    const { models } = yield* store.listModels();
+    const { models, billing, account } = yield* store.listModels();
     const rows = models.map((m) => {
-      const cost = Object.entries(m.estimatedCostUsd)
-        .map(([res, usd]) => `${res} $${usd.toFixed(3)}`)
-        .join(", ");
+      const cost =
+        billing === "hosted"
+          ? m.resolutions
+              .map(
+                (res) =>
+                  res +
+                  " " +
+                  (account?.prices[[m.id, res, "1:1", 0].join("/")] ?? "unknown") +
+                  " credits (square, no references)",
+              )
+              .join(", ")
+          : Object.entries(m.estimatedCostUsd)
+              .map(([res, usd]) => `${res} $${usd.toFixed(3)}`)
+              .join(", ");
       return [
         `${m.id}${m.isDefault ? " (default)" : ""}`,
         `provider: ${m.provider}`,
-        m.available ? "available" : `unavailable (${m.key} not set)`,
+        m.available
+          ? "available"
+          : billing === "hosted"
+            ? "unavailable"
+            : `unavailable (${m.key} not set)`,
         `resolutions: ${m.resolutions.join("/")}`,
         `ratios: ${m.aspectRatios.join(" ")}`,
         `references: ${m.references ? "yes" : "no"}`,
@@ -197,9 +213,12 @@ export const make = Effect.gen(function* () {
     });
     const text = [
       "Image models:",
+      billing === "hosted"
+        ? `AI Thing credits remaining: ${account?.remaining ?? "unavailable"}`
+        : "Personal API keys",
       ...rows.map((row) => `- ${row}`),
       "",
-      `Configure image API keys in Settings → Secrets. Saved keys override the server environment and ${store.providerEnvFiles.join(", then ")}.`,
+      `Sign in or configure image API keys in Settings → Secrets. Saved keys override the server environment and ${store.providerEnvFiles.join(", then ")}.`,
       `This thread's images are saved under ${ctx.outputFolder}/ in ${ctx.cwd}.`,
       "Files are versioned: path@N addresses version N; image_history lists them and restore_image_version brings one back.",
       "Alternatives saved under new names next to their source are linked to it automatically.",

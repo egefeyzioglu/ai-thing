@@ -1,3 +1,4 @@
+import { useAtomRefresh } from "@effect/atom-react";
 import { useGT, T } from "gt-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
@@ -100,6 +101,13 @@ export function ImageRerun({
       ? model.estimatedCostUsd[effectiveResolution]
       : undefined;
 
+  const refresh = useAtomRefresh(imagesEnvironment.models({ environmentId, input: {} }));
+  const billing = models.data?.billing;
+  const account = models.data?.account;
+  const hosted = billing === "hosted";
+  const credits = hosted
+    ? account?.prices[[model?.id, effectiveResolution, effectiveAspect, 1].join("/")]
+    : undefined;
   const run = async () => {
     if (!model || prompt.trim().length === 0 || running) return;
     setRunning(true);
@@ -109,6 +117,8 @@ export function ImageRerun({
       environmentId,
       input: {
         cwd,
+        ...(billing ? { billing } : {}),
+        ...(credits !== undefined ? { quotedCredits: credits } : {}),
         prompt: prompt.trim(),
         model: model.id,
         references: [seedKey],
@@ -119,6 +129,7 @@ export function ImageRerun({
       },
     });
     setRunning(false);
+    refresh();
     if (result._tag === "Failure") {
       const cause = squashAtomCommandFailure(result);
       setError(cause instanceof Error ? cause.message : gt`Generation failed.`);
@@ -162,7 +173,11 @@ export function ImageRerun({
                   <span className="flex flex-col">
                     <span>{entry.id}</span>
                     <span className="text-3xs text-muted-foreground">
-                      {entry.available ? entry.provider : gt`Set ${{ value1: entry.key }}`}
+                      {entry.available
+                        ? entry.provider
+                        : hosted
+                          ? gt`Unavailable`
+                          : gt`Set ${{ value1: entry.key }}`}
                     </span>
                   </span>
                 </SelectItem>
@@ -174,7 +189,7 @@ export function ImageRerun({
           <>
             <span />
             <span className="text-2xs text-warning-foreground">
-              {gt`Set ${{ key: model.key }} in Settings → Secrets to enable.`}
+              {gt`Sign in or configure personal keys in Settings → Secrets.`}
             </span>
           </>
         ) : null}
@@ -235,12 +250,25 @@ export function ImageRerun({
       <div className="flex items-center gap-2">
         <Button
           size="xs"
-          disabled={!model || !model.available || prompt.trim().length === 0 || running}
+          disabled={
+            !model ||
+            !model.available ||
+            (hosted && credits === undefined) ||
+            prompt.trim().length === 0 ||
+            running
+          }
           onClick={() => void run()}
         >
           {running ? <Spinner /> : <Play aria-hidden />}
           {running ? gt`Running…` : gt`Run`}
         </Button>
+        {hosted && (
+          <span className="text-2xs text-muted-foreground">
+            {credits !== undefined && account
+              ? gt`${{ credits }} credits · ${{ remaining: account.remaining }} left`
+              : gt`Credits unavailable`}
+          </span>
+        )}
         {costHint !== undefined ? (
           <span className="text-2xs text-muted-foreground">~${costHint.toFixed(2)}</span>
         ) : null}

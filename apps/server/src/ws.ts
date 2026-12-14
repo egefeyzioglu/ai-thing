@@ -3985,6 +3985,7 @@ export const layerWsRpc = (
         [WS_METHODS.imagesRestore]: (input) =>
           imageStore.restore(input.cwd, input.path, input.version, input.threadId),
         [WS_METHODS.imagesGenerate]: (input) => imageStore.generate(input),
+        [WS_METHODS.imagesAccount]: (input) => imageStore.account(input),
         [WS_METHODS.imagesSetProviderKey]: (input) => imageStore.setProviderKey(input),
         [WS_METHODS.imagesListModels]: () => imageStore.listModels(),
         [WS_METHODS.subscribeImages]: (input) => imageStore.subscribe(input.cwd),

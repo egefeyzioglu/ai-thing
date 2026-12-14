@@ -6,6 +6,8 @@ import {
   ImagesError,
   ImagesGenerateInput,
   ImagesIndexInput,
+  ImagesAccountInput,
+  ImagesAccountResult,
   ImagesSetProviderKeyInput,
   ImagesListModelsInput,
   ImagesListModelsResult,
@@ -804,6 +806,7 @@ export const WS_METHODS = {
   imagesPick: "images.pick",
   imagesRestore: "images.restore",
   imagesGenerate: "images.generate",
+  imagesAccount: "images.account",
   imagesSetProviderKey: "images.setProviderKey",
   imagesListModels: "images.listModels",
   subscribeImages: "subscribeImages",
@@ -1843,6 +1846,11 @@ const WsImagesRestoreRpc = Rpc.make(WS_METHODS.imagesRestore, {
 const WsImagesGenerateRpc = Rpc.make(WS_METHODS.imagesGenerate, {
   payload: ImagesGenerateInput,
   success: ImageCommitResult,
+  error: ImagesRpcError,
+});
+const WsImagesAccountRpc = Rpc.make(WS_METHODS.imagesAccount, {
+  payload: ImagesAccountInput,
+  success: ImagesAccountResult,
   error: ImagesRpcError,
 });
 const WsImagesSetProviderKeyRpc = Rpc.make(WS_METHODS.imagesSetProviderKey, {
@@ -2970,6 +2978,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsImagesPickRpc,
   WsImagesRestoreRpc,
   WsImagesGenerateRpc,
+  WsImagesAccountRpc,
   WsImagesSetProviderKeyRpc,
   WsImagesListModelsRpc,
   WsSubscribeImagesRpc,

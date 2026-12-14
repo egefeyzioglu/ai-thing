@@ -48,6 +48,12 @@ export function createImagesEnvironmentAtoms<R, E>(
       tag: WS_METHODS.imagesListModels,
       staleTimeMs: 60_000,
     }),
+    account: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:images:account",
+      tag: WS_METHODS.imagesAccount,
+      scheduler,
+      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
+    }),
     setProviderKey: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:images:set-provider-key",
       tag: WS_METHODS.imagesSetProviderKey,

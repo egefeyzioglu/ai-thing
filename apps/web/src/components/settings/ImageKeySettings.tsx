@@ -1,5 +1,13 @@
 import { useAtomRefresh } from "@effect/atom-react";
-import { IMAGE_PROVIDER_KEYS, type EnvironmentId, type ImageProviderKey } from "@t3tools/contracts";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { ensureLocalApi } from "../../localApi";
+import {
+  IMAGE_PROVIDER_KEYS,
+  type ImagesAccountInput,
+  type ImagesAccountResult,
+  type EnvironmentId,
+  type ImageProviderKey,
+} from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
@@ -36,6 +44,27 @@ export function ImageKeySettings({
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const changeAccount = useAtomCommand(imagesEnvironment.account, {
+    reportFailure: false,
+    reportDefect: false,
+  });
+  const [device, setDevice] = useState<ImagesAccountResult | null>(null);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  async function change(action: ImagesAccountInput["action"]) {
+    setAccountError(null);
+    setPending(true);
+    const result = await changeAccount({ environmentId, input: { action } });
+    setPending(false);
+    if (result._tag === "Failure") {
+      const cause = squashAtomCommandFailure(result);
+      setAccountError(cause instanceof Error ? cause.message : gt`Could not update your account.`);
+      return;
+    }
+    setDevice(result.value.code ? result.value : null);
+    refresh();
+  }
+  const hosted = data?.billing === "hosted";
+  const account = data?.account;
   async function save(key: ImageProviderKey, value: string | null) {
     setPending(true);
     setFailed(false);
@@ -51,10 +80,96 @@ export function ImageKeySettings({
 
   return (
     <SettingsSection {...setting("image-provider-keys")}>
-      <p className="px-4 pt-3 text-xs text-muted-foreground">
+      {data?.billing && (
+        <>
+          <SettingsRow
+            title={gt`AI Thing account`}
+            description={
+              account
+                ? gt`${{ remaining: account.remaining }} of ${{ limit: account.limit }} credits left · Resets ${{ date: new Date(account.reset).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) }}`
+                : data.connected
+                  ? gt`Balance unavailable. Reconnect or try again.`
+                  : gt`Use your web account’s credits for images and edits.`
+            }
+            control={
+              readOnly ? null : (
+                <div className="flex gap-2">
+                  {data.connected && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() => refresh()}
+                    >
+                      <T>Refresh</T>
+                    </Button>
+                  )}
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => void change(data.connected || device ? "disconnect" : "start")}
+                  >
+                    {data.connected ? gt`Sign out` : device ? gt`Cancel` : gt`Sign in to AI Thing`}
+                  </Button>
+                </div>
+              )
+            }
+          />
+          {device?.url && !readOnly && (
+            <div className="space-y-2 px-4 py-3 text-sm">
+              <p>
+                <T>
+                  Enter this code in your browser, then finish here to use credits across this
+                  environment.
+                </T>
+              </p>
+              <code className="select-all font-mono">{device.code}</code>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => void ensureLocalApi().shell.openExternal(device.url!)}
+                >
+                  <T>Open sign-in page</T>
+                </Button>
+                <Button size="xs" disabled={pending} onClick={() => void change("confirm")}>
+                  <T>Finish and use credits</T>
+                </Button>
+              </div>
+            </div>
+          )}
+          <SettingsRow
+            title={gt`Generate using`}
+            description={
+              hosted
+                ? gt`AI Thing credits · Prompts and references go through AI Thing. Anyone who can run agents here can spend credits.`
+                : gt`Personal API keys · This environment sends requests directly to image providers.`
+            }
+            control={
+              readOnly || (!data.connected && !hosted) ? null : (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => void change(hosted ? "personal" : "hosted")}
+                >
+                  {hosted ? gt`Use personal keys` : gt`Use AI Thing credits`}
+                </Button>
+              )
+            }
+          />
+          {accountError && (
+            <p role="alert" className="px-4 py-2 text-sm text-destructive">
+              {accountError}
+            </p>
+          )}
+        </>
+      )}
+      <p className="px-4 py-3 text-xs text-muted-foreground">
         <T>
-          Image tools and the Images panel use these keys across this environment. Removing a saved
-          key restores any key supplied by the server environment.
+          Personal keys apply across this environment. Removing a saved key restores any key
+          supplied by the server.
         </T>
       </p>
       {error || failed ? (
@@ -77,7 +192,9 @@ export function ImageKeySettings({
       {data?.savedKeys &&
         IMAGE_PROVIDER_KEYS.map((key) => {
           const saved = data.savedKeys?.includes(key);
-          const available = data.models.some((model) => model.key === key && model.available);
+          const available =
+            data.personalKeys?.includes(key) ??
+            data.models.some((model) => model.key === key && model.available);
           return (
             <SettingsRow
               key={key}
