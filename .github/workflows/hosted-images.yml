@@ -1,0 +1,36 @@
+name: Hosted images
+on:
+  pull_request:
+    branches: [web]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:local@127.0.0.1:5432/postgres
+      HOSTED_TEST_DB: isolated
+      SKIP_ENV_VALIDATION: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm db:migrate
+      - name: Test device authorization and image accounting
+        run: |
+          export UPLOADTHING_TOKEN=$(printf '%s' '{"apiKey":"sk_test","appId":"test","regions":["sea1"]}' | base64 -w0)
+          pnpm exec node --conditions=react-server --import tsx --test src/server/hosted/jobs.test.ts

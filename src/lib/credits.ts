@@ -42,6 +42,7 @@ export const RESOLUTION_CREDIT_MULTIPLIER = {
 } as const;
 
 export const ASPECT_RATIO_CREDIT_MULTIPLIER = {
+  "2:3": 1, "3:2": 1, "4:5": 1, "5:4": 1, "21:9": 1.25,
   "1:1": 1,
   "4:3": 1,
   "3:4": 1,
