@@ -1,3 +1,4 @@
+import { WorkspaceModelPreview } from "./ModelFilePreview";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type FileTabMode, useRightPanelStore } from "~/rightPanelStore";
 import {
@@ -26,6 +27,7 @@ import {
 import { filePreviewDelimiter } from "@t3tools/shared/delimitedPreview";
 import { AuthFilesystemWriteScope } from "@t3tools/contracts";
 import {
+  isModelFile,
   isWorkspaceAudioPreviewPath,
   isWorkspaceImagePreviewPath,
   isWorkspaceFontPreviewPath,
@@ -1546,7 +1548,9 @@ function FilePreviewPanelContent({
     relativePath !== null && !isVideo && isWorkspaceAudioPreviewPath(relativePath);
   const isAudio = isAudioPath && browserCanPlayAudio({ name: relativePath });
   const isImage = relativePath !== null && !isVideo && isWorkspaceImagePreviewPath(relativePath);
-  const isMedia = isImage || isVideo || isAudio;
+  const isModel =
+    relativePath !== null && (isModelFile(relativePath) || /\.blend$/i.test(relativePath));
+  const isMedia = isImage || isVideo || isAudio || isModel;
   const isPdf = relativePath !== null && isPdfPreviewFile(relativePath);
   const isDocument =
     relativePath !== null &&
@@ -2055,6 +2059,17 @@ function FilePreviewPanelContent({
               htmlRender={attachment.htmlRender === true}
               onAttachFile={onAttachFile}
               threadRef={threadRef}
+            />
+          ) : isModel && absolutePath ? (
+            <WorkspaceModelPreview
+              key={JSON.stringify([environmentId, threadRef.threadId, absolutePath])}
+              environmentId={environmentId}
+              threadRef={threadRef}
+              draft={draft}
+              absolutePath={absolutePath}
+              workspaceRoot={cwd}
+              workspaceMutationId={workspaceMutationId}
+              refreshRevision={fileRefreshRevision}
             />
           ) : relativePath && isVideo && absolutePath ? (
             <WorkspaceVideoPreview

@@ -212,6 +212,12 @@ File links point to the file on the environment's machine, so moving or deleting
 
 Following an agent's file link to a file outside the workspace opens it read-only. External HTML files cannot load neighboring scripts, styles, or images.
 
+## 3D files and Blender scenes
+
+On web and desktop, open a GLB, glTF, OBJ, STL, PLY, or FBX file in **Files** to inspect it. Drag to orbit, right-drag to pan and scroll to zoom. Keep textures, materials and buffers in the model’s folder or a subfolder. For attachments or files outside the workspace, use a self-contained GLB.
+
+For a trusted `.blend` file inside the workspace, install Blender on the machine running AI Thing and make sure the server can find `blender` on its PATH. Open the file and approve the preview from a connection with terminal access. **Interactive** shows a glTF conversion, which can simplify Blender materials and effects. **Camera render** renders the current frame through the scene’s active camera. Automatic scripts are disabled, but Blender can still read linked files.
+
 ## HTML and PDF files in the file viewer
 
 On web and desktop, HTML and PDF files open rendered (HTML previews are sandboxed from your AI Thing session; line-specific HTML links open source view). On mobile, PDFs open in the native iOS viewer or an installed Android viewer.

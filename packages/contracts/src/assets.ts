@@ -29,6 +29,7 @@ export type NativeAppIconReference = typeof NativeAppIconReference.Type;
 
 export const AssetResource = Schema.Union([
   Schema.TaggedStruct("workspace-file", {
+    blenderPreview: Schema.optionalKey(Schema.Literals(["glb", "render"])),
     threadId: ThreadId,
     path: TrimmedNonEmptyString.check(Schema.isMaxLength(ASSET_PATH_MAX_LENGTH)),
   }),
@@ -40,6 +41,7 @@ export const AssetResource = Schema.Union([
     hostOnly: Schema.optionalKey(Schema.Literal(true)),
   }),
   Schema.TaggedStruct("draft-workspace-file", {
+    blenderPreview: Schema.optionalKey(Schema.Literals(["glb", "render"])),
     cwd: TrimmedNonEmptyString.check(Schema.isMaxLength(ASSET_PATH_MAX_LENGTH)),
     path: TrimmedNonEmptyString.check(Schema.isMaxLength(ASSET_PATH_MAX_LENGTH)),
     disposition: Schema.optionalKey(Schema.Literal("attachment")),

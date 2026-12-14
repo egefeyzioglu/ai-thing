@@ -945,6 +945,97 @@ describe("AssetAccess", () => {
       }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect("limits model grants to the entry and its local buffers, materials and textures", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      const folder = path.join(root, "models");
+      yield* fs.makeDirectory(folder);
+      for (const name of [
+        "scene.gltf",
+        "mesh.bin",
+        "color.png",
+        "mesh.mtl",
+        "other.glb",
+        "page.html",
+        "script.js",
+        ".hidden.bin",
+      ]) {
+        yield* fs.writeFileString(path.join(folder, name), "fixture");
+      }
+      yield* fs.writeFileString(path.join(root, "outside.bin"), "outside");
+      const resource = {
+        _tag: "draft-workspace-file" as const,
+        cwd: root,
+        path: "models/scene.gltf",
+      };
+      const grant = yield* issueAssetUrl({ resource });
+      const token = grant.relativeUrl.slice(ASSET_ROUTE_PREFIX.length + 1).split("/")[0]!;
+      for (const name of ["scene.gltf", "mesh.bin", "color.png", "mesh.mtl"]) {
+        expect(yield* resolveAsset(token, name)).toMatchObject({
+          kind: "file",
+          path: yield* fs.realPath(path.join(folder, name)),
+        });
+      }
+      for (const name of [
+        "other.glb",
+        "page.html",
+        "script.js",
+        ".hidden.bin",
+        "../outside.bin",
+        "%2e%2e/outside.bin",
+      ]) {
+        expect(yield* resolveAsset(token, name)).toBeNull();
+      }
+      if (symlinksSupported) {
+        yield* fs.symlink(path.join(root, "outside.bin"), path.join(folder, "escape.bin"));
+        yield* fs.symlink(path.join(folder, "script.js"), path.join(folder, "alias.png"));
+        expect(yield* resolveAsset(token, "escape.bin")).toBeNull();
+        expect(yield* resolveAsset(token, "alias.png")).toBeNull();
+      }
+      yield* fs.writeFileString(path.join(folder, "mesh.bin"), "changed buffer");
+      expect((yield* issueAssetUrl({ resource })).fileRevision).not.toEqual(grant.fileRevision);
+      const html = yield* issueAssetUrl({ resource: { ...resource, path: "models/page.html" } });
+      const htmlToken = html.relativeUrl.slice(ASSET_ROUTE_PREFIX.length + 1).split("/")[0]!;
+      expect(yield* resolveAsset(htmlToken, "mesh.bin")).toBeNull();
+    }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect("signs Blender conversions only for exact workspace scenes", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      yield* fs.writeFileString(path.join(root, "scene.blend"), "scene");
+      yield* fs.writeFileString(path.join(root, "other.png"), "other");
+      const resource = {
+        _tag: "workspace-file" as const,
+        threadId: ThreadId.make("thread-1"),
+        path: "scene.blend",
+      };
+      const issue = (blenderPreview: "render" | "glb") =>
+        issueAssetUrl({ resource: { ...resource, blenderPreview }, workspaceRoot: root });
+      const interactive = yield* issue("glb");
+      const render = yield* issue("render");
+      expect(render.relativeUrl).not.toEqual(interactive.relativeUrl);
+      expect(render.fileRevision).toBeDefined();
+      const token = render.relativeUrl.slice(ASSET_ROUTE_PREFIX.length + 1).split("/")[0]!;
+      expect(yield* resolveAsset(token, "other.png")).toBeNull();
+      expect(yield* Effect.flip(issueAssetUrl({ resource, workspaceRoot: root }))).toBeInstanceOf(
+        AssetPreviewTypeValidationError,
+      );
+      expect(
+        yield* Effect.flip(
+          issueAssetUrl({
+            resource: { ...resource, path: "other.png", blenderPreview: "glb" },
+            workspaceRoot: root,
+          }),
+        ),
+      ).toBeInstanceOf(AssetPreviewTypeValidationError);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.effect("issues workspace URLs that resolve the entry file and sibling assets", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

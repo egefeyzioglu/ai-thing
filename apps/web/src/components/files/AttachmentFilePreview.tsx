@@ -46,6 +46,7 @@ import { cn } from "~/lib/utils";
 
 import type { AttachPreviewFile } from "../media/mediaContent";
 import { localFileUrl } from "./archiveImageUrl";
+import { ModelFilePreview } from "./ModelFilePreview";
 import { BinaryFilePreview } from "./BinaryFilePreview";
 import { PreviewImage } from "./PreviewImage";
 import { AudioPreview, browserCanPlayAudio } from "./AudioPreview";
@@ -423,6 +424,13 @@ export function AttachmentFilePreview(props: {
     ) : (
       <ReadOnlySourcePreview name={props.name} text={content.text} wordWrap={wordWrap} />
     )
+  ) : kind === "model" ? (
+    <ModelFilePreview
+      key={revision}
+      src={url}
+      name={props.name}
+      onRetry={() => setRevision((value) => value + 1)}
+    />
   ) : kind === "archive" || kind === "sqlite" ? (
     <BinaryFilePreview
       key={revision}

@@ -14,6 +14,16 @@ import {
 } from "./filePreview.ts";
 
 describe("workspace file previews", () => {
+  it.each(["glb", "GLTF", "obj", "fbx", "stl", "ply"])(
+    "recognizes .%s models without granting raw Blender access",
+    (ext) => {
+      expect(filePreviewKind({ name: "model." + ext })).toBe("model");
+      expect(isWorkspacePreviewEntryPath("model." + ext)).toBe(true);
+      expect(hostPreviewMimeTypeFromExtension("." + ext)).toBe("application/octet-stream");
+      expect(isWorkspacePreviewEntryPath("scene.blend")).toBe(false);
+    },
+  );
+
   it("passes only a same-origin signed file to the EPUB reader", () => {
     const source = "https://code.example/api/assets/signed/Example.epub?version=1";
     const viewer = new URL(epubPreviewUrl(source, "Example #1.epub")!);

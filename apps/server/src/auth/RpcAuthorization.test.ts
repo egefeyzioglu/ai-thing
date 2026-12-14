@@ -847,6 +847,29 @@ it.effect("separates host file URLs from readable attachment URLs", () =>
         requiredPermission: AuthFilesystemReadScope,
       });
     }
+    const reader = yield* RpcTest.makeClient(group).pipe(
+      Effect.provide(
+        Layer.merge(
+          group.toLayerHandler(WS_METHODS.assetsCreateUrl, () =>
+            Effect.succeed({ relativeUrl: "/api/assets/file", expiresAt: 1 }),
+          ),
+          RpcAuthorization.layer([AuthFilesystemReadScope]),
+        ),
+      ),
+    );
+    for (const resource of [
+      {
+        _tag: "workspace-file",
+        threadId: ThreadId.make("thread"),
+        path: "scene.blend",
+        blenderPreview: "glb",
+      },
+      { _tag: "draft-workspace-file", cwd: "/repo", path: "scene.blend", blenderPreview: "render" },
+    ] as const) {
+      expect(
+        yield* reader[WS_METHODS.assetsCreateUrl]({ resource }).pipe(Effect.flip),
+      ).toMatchObject({ requiredPermission: AuthTerminalOperateScope });
+    }
     expect(handled).toBe(2);
   }),
 );

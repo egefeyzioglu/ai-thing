@@ -20,6 +20,7 @@ import {
   EnvironmentThemeId,
 } from "@t3tools/contracts";
 import {
+  isModelFile,
   hostPreviewMimeTypeFromExtension,
   isWorkspaceAudioPreviewPath,
   isWorkspacePreviewEntryPath,
@@ -49,6 +50,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import { base64UrlDecodeUtf8, base64UrlEncode } from "../auth/utils.ts";
+import { blenderPreview } from "./BlenderPreview.ts";
 import * as AssetSigner from "./AssetSigner.ts";
 import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
 import { parseAttachmentFileExtension, resolveAttachmentPathById } from "../attachmentStore.ts";
@@ -65,6 +67,7 @@ import * as NativeAppIconResolver from "./NativeAppIconResolver.ts";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 import { extractIcnsPng } from "./icns.ts";
 import {
+  readFileRevision,
   mediaFileRevision,
   openMediaFile,
   readMediaFileHeader,
@@ -125,11 +128,18 @@ const PREVIEW_ASSET_EXTENSIONS = new Set([
   ".woff2",
 ]);
 
-const isPreviewDependencyPath = (filePath: string, path: Path.Path) =>
+const isModelDependency = (filePath: string) =>
+  /\.(bin|mtl|jpe?g|png|webp|avif|gif|bmp|tga)$/i.test(filePath);
+
+const isPreviewDependencyPath = (filePath: string, path: Path.Path, modelEntry?: boolean) =>
   filePath.length > 0 &&
   !filePath.includes("\0") &&
   !filePath.split(/[\\/]/).some((segment) => segment.startsWith(".")) &&
-  PREVIEW_ASSET_EXTENSIONS.has(path.extname(filePath).toLowerCase());
+  (modelEntry === undefined
+    ? PREVIEW_ASSET_EXTENSIONS.has(path.extname(filePath).toLowerCase())
+    : modelEntry
+      ? isModelFile(filePath)
+      : isModelDependency(filePath));
 
 const AssetClaimsSchema = Schema.Union([
   Schema.Struct({
@@ -144,6 +154,7 @@ const AssetClaimsSchema = Schema.Union([
   Schema.Struct({
     version: Schema.Literal(1),
     kind: Schema.Literal("workspace-file-exact"),
+    blenderPreview: Schema.optionalKey(Schema.Literals(["glb", "render"])),
     workspaceRoot: Schema.String,
     relativePath: Schema.String,
     expiresAt: Schema.Number,
@@ -351,6 +362,7 @@ const resolveCanonicalWorkspaceFile = Effect.fn("AssetAccess.resolveCanonicalWor
     readonly previewBaseRelativePath?: string;
     /** The request is for the opened page itself, which may be a link to elsewhere in the root. */
     readonly previewEntry?: boolean;
+    readonly modelEntry?: boolean;
   }) {
     const fileSystem = yield* FileSystem.FileSystem;
     const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
@@ -383,7 +395,8 @@ const resolveCanonicalWorkspaceFile = Effect.fn("AssetAccess.resolveCanonicalWor
       const outsideBase = belowBase.startsWith("..") || path.isAbsolute(belowBase);
       // Only the opened page may resolve outside its folder; the files it loads may not.
       if (outsideBase && input.previewEntry !== true) return null;
-      if (!isPreviewDependencyPath(outsideBase ? relative : belowBase, path)) return null;
+      if (!isPreviewDependencyPath(outsideBase ? relative : belowBase, path, input.modelEntry))
+        return null;
     }
 
     const info = yield* ProjectFaviconResolver.optionOnNotFound(
@@ -400,6 +413,7 @@ const resolveCanonicalWorkspaceFileForRequest = (input: {
   readonly relativePath: string;
   readonly previewBaseRelativePath?: string;
   readonly previewEntry?: boolean;
+  readonly modelEntry?: boolean;
 }) =>
   resolveCanonicalWorkspaceFile(input).pipe(
     Effect.tapError((cause) =>
@@ -547,7 +561,10 @@ const finalizeWorkspaceFileAsset = Effect.fn("AssetAccess.finalizeWorkspaceFileA
       (input.resource.disposition === "attachment" ||
         isWorkspaceAudioPreviewPath(resolved.relativePath) ||
         isWorkspaceVideoPreviewPath(resolved.relativePath));
-    if (!isDraftMedia && !isWorkspacePreviewEntryPath(resolved.relativePath)) {
+    const mode = "blenderPreview" in input.resource ? input.resource.blenderPreview : undefined;
+    const allowed = (file: string) =>
+      mode ? /\.blend$/i.test(file) : isWorkspacePreviewEntryPath(file);
+    if ((mode && isDraftMedia) || (!isDraftMedia && !allowed(resolved.relativePath))) {
       return yield* new AssetPreviewTypeValidationError({
         resource: input.resource,
       });
@@ -565,6 +582,7 @@ const finalizeWorkspaceFileAsset = Effect.fn("AssetAccess.finalizeWorkspaceFileA
       ),
     );
     if (!canonicalFile) {
+      if (mode) return yield* new AssetPreviewTypeValidationError({ resource: input.resource });
       // A link out of the root gets the single-file grant an absolute path would.
       const linkedFile = yield* resolveCanonicalFile(resolved.absolutePath).pipe(
         Effect.mapError(
@@ -590,7 +608,7 @@ const finalizeWorkspaceFileAsset = Effect.fn("AssetAccess.finalizeWorkspaceFileA
       });
     }
     // The response type follows the file a link points at, so that file must be previewable too.
-    if (!isWorkspacePreviewEntryPath(canonicalFile)) {
+    if (!allowed(canonicalFile)) {
       return yield* new AssetPreviewTypeValidationError({
         resource: input.resource,
       });
@@ -609,18 +627,22 @@ const finalizeWorkspaceFileAsset = Effect.fn("AssetAccess.finalizeWorkspaceFileA
     )
       ? yield* readImageDimensionsFromHeader(canonicalFile)
       : null;
-    if (!/\.html?$/i.test(resolved.relativePath)) {
+    if (!/\.(html?|glb|gltf|obj|fbx)$/i.test(resolved.relativePath)) {
       return {
         claims: {
           version: 1 as const,
           kind: "workspace-file-exact" as const,
+          ...(mode ? { blenderPreview: mode } : {}),
           workspaceRoot: canonicalWorkspaceRoot,
           relativePath: resolved.relativePath,
           expiresAt: input.expiresAt,
         },
         fileName: path.basename(resolved.relativePath),
         imageDimensions,
-        fileRevision: undefined,
+        fileRevision:
+          mode || isModelFile(canonicalFile)
+            ? ((yield* readFileRevision(canonicalFile)) ?? undefined)
+            : undefined,
       };
     }
     const revisions = yield* WorkspacePreviewRevisions.WorkspacePreviewRevisions;
@@ -725,7 +747,7 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
         input.resource.path.startsWith("~/") || input.resource.path.startsWith("~\\")
           ? expandHomePath(input.resource.path, yield* HostProcess.HomeDirectory)
           : yield* toHostDrivePath(input.resource.path);
-      if (path.isAbsolute(hostPath)) {
+      if (path.isAbsolute(hostPath) && !input.resource.blenderPreview) {
         const finalized = yield* finalizeAbsoluteMediaFileAsset({
           requestedPath: hostPath,
           workspaceRoot: draftWorkspaceRoot,
@@ -1188,12 +1210,37 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
       workspaceRoot: claims.workspaceRoot,
       relativePath: claims.relativePath,
     });
+    const mode = claims.blenderPreview;
+    if (mode) {
+      if (!exactWorkspaceFile || !/\.blend$/i.test(exactWorkspaceFile)) return null;
+      const output = yield* Effect.tryPromise((signal) =>
+        blenderPreview({
+          path: exactWorkspaceFile,
+          workspaceRoot: claims.workspaceRoot,
+          mode,
+          signal,
+        }),
+      ).pipe(
+        Effect.tapError((cause) => Effect.logWarning("Blender preview failed", { cause })),
+        Effect.orElseSucceed(() => null),
+      );
+      return output
+        ? ({
+            kind: "file",
+            path: output,
+            mimeType: mode === "render" ? "image/png" : "model/gltf-binary",
+            renderIntent: "file-preview",
+          } satisfies ResolvedAsset)
+        : null;
+    }
     // Checked again here: a link can be repointed after its URL was issued.
     return exactWorkspaceFile && isWorkspacePreviewEntryPath(exactWorkspaceFile)
       ? ({ kind: "file", path: exactWorkspaceFile } satisfies ResolvedAsset)
       : null;
   }
-  if (!isPreviewDependencyPath(decodedPath, path)) return null;
+  const model = claims.entryFileName !== undefined && isModelFile(claims.entryFileName);
+  const entry = decodedPath === claims.entryFileName;
+  if (!isPreviewDependencyPath(decodedPath, path, model ? entry : undefined)) return null;
   const joinedRelativePath =
     claims.baseRelativePath === "." ? decodedPath : path.join(claims.baseRelativePath, decodedPath);
   if (claims.entryFileName !== undefined) {
@@ -1211,7 +1258,8 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
     workspaceRoot: claims.workspaceRoot,
     relativePath: joinedRelativePath,
     previewBaseRelativePath: claims.baseRelativePath,
-    previewEntry: decodedPath === claims.entryFileName,
+    previewEntry: entry,
+    ...(model ? { modelEntry: entry } : {}),
   });
   return workspaceFile
     ? ({ kind: "file", path: workspaceFile, renderIntent: "file-preview" } satisfies ResolvedAsset)

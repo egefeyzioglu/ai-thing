@@ -35,7 +35,12 @@ export function epubPreviewUrl(uri: string, name: string) {
   return viewer.href;
 }
 
+export function isModelFile(path: string) {
+  return /\.(glb|gltf|obj|stl|ply|fbx)$/i.test(path);
+}
+
 export type FilePreviewKind =
+  | "model"
   | "image"
   | "video"
   | "audio"
@@ -68,6 +73,7 @@ export function filePreviewKind(
   const basename = name.split(/[\\/]/).at(-1) ?? "";
   const generic = !mime || GENERIC_MIME_TYPES.has(mime) || mime === "text/plain";
   const richDocuments = options?.richDocuments !== false;
+  if (richDocuments && isModelFile(name)) return "model";
   const office = richDocuments ? officePreviewKind(file) : null;
   if (office) return office;
   const binary = binaryPreviewKind(file);
@@ -257,6 +263,7 @@ export function isWorkspaceFontPreviewPath(path: string): boolean {
 
 export function hostPreviewMimeTypeFromExtension(extension: string): string | null {
   if (!/^\.[a-z0-9-]+$/i.test(extension)) return null;
+  if (isModelFile(extension)) return "application/octet-stream";
   return (
     mediaMimeTypeFromExtension(extension) ??
     audioMimeTypeFromExtension(extension) ??
@@ -286,6 +293,7 @@ export function isWorkspaceVideoPreviewPath(path: string): boolean {
 
 export function isWorkspacePreviewEntryPath(path: string): boolean {
   return (
+    isModelFile(path) ||
     isWorkspaceBrowserPreviewPath(path) ||
     isWorkspaceImagePreviewPath(path) ||
     isWorkspaceFontPreviewPath(path) ||

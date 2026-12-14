@@ -353,6 +353,10 @@ const requiredScopesForRpcCall = (
   }
   if (method === WS_METHODS.assetsCreateUrl) {
     const { resource } = decodeAssetCreateUrlInput(payload);
+    // A scene is opened by a native application that can read linked files on the host.
+    if ("blenderPreview" in resource && resource.blenderPreview) {
+      return [AuthFilesystemReadScope, AuthTerminalOperateScope];
+    }
     return [
       resource._tag === "workspace-file" ||
       resource._tag === "media-file" ||
