@@ -33,7 +33,37 @@ jobs:
         run: vp run --filter @t3tools/desktop ensure:electron
 
       - name: Check unused code
+        if: github.event_name != 'pull_request'
         run: vp run knip:check
+
+      # The fork retains unused upstream code. Fail on any new finding, even if
+      # removing an import makes a file outside the diff unused.
+      - name: Check for new unused code
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scan() {
+            node scripts/knip-check.ts --cwd "$1" --report "$2" || {
+              test "$?" = 1 && jq -e '.issues | length > 0' "$2" >/dev/null || return 1
+            }
+            jq -cS '.issues[] | .file as $file | del(.file, .owners) | to_entries[] |
+              .key as $kind | .value[] | [$file, $kind, .namespace, (if $kind == "files" then null else .name end)]' "$2" |
+              LC_ALL=C sort > "$2.sorted"
+          }
+          set -o pipefail
+          scan "$PWD" "$RUNNER_TEMP/head.json"
+          if test -s "$RUNNER_TEMP/head.json.sorted"; then
+            git fetch --depth=1 origin "$BASE"
+            base_dir="$RUNNER_TEMP/knip-base"
+            mkdir "$base_dir"
+            git archive "$BASE" | tar -x -C "$base_dir"
+            (cd "$base_dir" && vp install --frozen-lockfile --ignore-scripts)
+            scan "$base_dir" "$RUNNER_TEMP/base.json"
+            LC_ALL=C comm -13 "$RUNNER_TEMP/base.json.sorted" "$RUNNER_TEMP/head.json.sorted" > "$RUNNER_TEMP/new-issues"
+            cat "$RUNNER_TEMP/new-issues"
+            test ! -s "$RUNNER_TEMP/new-issues"
+          fi
 
       - name: Check
         run: vpr check
