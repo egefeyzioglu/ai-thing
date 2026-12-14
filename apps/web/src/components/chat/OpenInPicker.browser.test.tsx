@@ -17,6 +17,14 @@ const state = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
 }));
 
+vi.mock(import("../../state/server"), async (original) => {
+  const { Atom } = await import("effect/reactivity");
+  const { DEFAULT_RESOLVED_KEYBINDINGS } = await import("@t3tools/shared/keybindings");
+  return {
+    ...(await original()),
+    primaryServerKeybindingsAtom: Atom.make([...DEFAULT_RESOLVED_KEYBINDINGS]),
+  };
+});
 vi.mock(import("../../state/session"), async (importOriginal) => {
   const { useSyncExternalStore } = await import("react");
   const readEnvironmentScope = (environmentId: string, scope: string) =>

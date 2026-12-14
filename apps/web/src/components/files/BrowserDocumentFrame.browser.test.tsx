@@ -32,7 +32,7 @@ vi.mock(import("~/state/server"), async (original) => {
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+shift+]", command: "thread.next" },
   ]);
-  return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
+  return { ...actual, primaryServerKeybindingsAtom: Atom.make([...keybindings]) };
 });
 
 const sizeChanged = (height: number) => ({

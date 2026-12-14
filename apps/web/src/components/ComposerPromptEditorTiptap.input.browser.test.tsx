@@ -43,7 +43,7 @@ vi.mock(import("../state/server"), async (original) => {
         ...DEFAULT_KEYBINDINGS,
         { key: "mod+arrowup", command: "thread.previous" },
         { key: "mod+arrowdown", command: "thread.next" },
-      ]),
+      ]).slice(),
     ),
   };
 });
