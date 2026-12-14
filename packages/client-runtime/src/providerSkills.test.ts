@@ -80,17 +80,27 @@ describe("getProviderSlashCommandsForSlashMenu", () => {
     ).toEqual([{ name: "compact" }]);
   });
 
-  it("prefers a matching native Antigravity command and keeps the skill as a fallback", () => {
-    const driver = ProviderDriverKind.make("antigravity");
-    const skill = { name: "review", path: "/review/SKILL.md", enabled: true };
-    const command = { name: "Review" };
-    const skillItem = { type: "skill", skill };
-    const commandItem = { type: "provider-slash-command", command };
+  it.each(["codex", "claudeAgent"])(
+    "shows a matching %s skill only once regardless of case",
+    (kind) => {
+      const driver = ProviderDriverKind.make(kind);
+      const skill = { name: "review", path: "/review/SKILL.md", enabled: true };
+      const command = { name: "Review" };
 
-    expect(getProviderSlashCommandsForSlashMenu([command], [skill], driver)).toEqual([command]);
+      expect(getProviderSkillsForSlashMenu([skill], true)).toEqual([skill]);
+      expect(getProviderSlashCommandsForSlashMenu([command], [skill], driver)).toEqual([]);
+      expect(getProviderSlashCommandsForSlashMenu([command], [], driver)).toEqual([command]);
+    },
+  );
+
+  it("keeps the skill as a fallback when the merged menu has no matching command", () => {
+    const skillItem = {
+      type: "skill",
+      skill: { name: "review", path: "/review/SKILL.md", enabled: true },
+    };
+    const commandItem = { type: "provider-slash-command", command: { name: "Review" } };
     expect(dedupeSlashMenuItems([skillItem, commandItem])).toEqual([commandItem]);
     expect(dedupeSlashMenuItems([skillItem])).toEqual([skillItem]);
-    expect(getProviderSlashCommandsForSlashMenu([command], [skill], driver, false)).toEqual([]);
   });
 });
 
