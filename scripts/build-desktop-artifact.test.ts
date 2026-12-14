@@ -23,7 +23,7 @@ import {
   createBuildConfig,
   DESKTOP_FILE_EXCLUSIONS,
   packWindowsServerAsar,
-  renderMacPasskeyEntitlements,
+  renderMacEntitlements,
   resolveMacFileExclusions,
   resolveMacWebAuthnEntitlements,
   resolveMacPasskeySigningConfiguration,
@@ -887,6 +887,25 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
+  it.effect("signs AI Thing without requesting profile-only capabilities by default", () =>
+    Effect.gen(function* () {
+      const config = yield* createBuildConfig("mac", "dmg", "1.0.0", true, false, undefined, {
+        entitlements: "/tmp/entitlements.mac.plist",
+      });
+      assert.propertyVal(config.mac, "entitlements", "/tmp/entitlements.mac.plist");
+      assert.equal(config.appId, "org.begaydocrime.aithing");
+      assert.equal(config.forceCodeSigning, true);
+      assert.notProperty(config.mac, "provisioningProfile");
+      const passkeys = resolveMacPasskeySigningConfiguration({});
+      assert.isUndefined(passkeys);
+      const entitlements = renderMacEntitlements(passkeys);
+      assert.include(entitlements, "com.apple.security.cs.allow-jit");
+      assert.include(entitlements, "com.apple.security.device.audio-input");
+      assert.notInclude(entitlements, "com.apple.application-identifier");
+      assert.notInclude(entitlements, "com.apple.developer.");
+    }),
+  );
+
   it("derives macOS passkey signing configuration from the Clerk publishable key", () => {
     const configuration = resolveMacPasskeySigningConfiguration({
       T3CODE_APPLE_TEAM_ID: "abc1234567",
@@ -895,7 +914,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     });
 
     assert.deepStrictEqual(configuration, {
-      appId: "com.t3tools.t3code",
+      appId: "org.begaydocrime.aithing",
       teamId: "ABC1234567",
       rpDomains: ["example.clerk.accounts.dev"],
       provisioningProfilePath: "/tmp/t3code.provisionprofile",
@@ -909,7 +928,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       T3CODE_CLERK_PASSKEY_RP_DOMAINS:
         " Clerk.Example.com,example.clerk.accounts.dev,clerk.example.com ",
     });
-    const entitlements = renderMacPasskeyEntitlements(configuration, {
+    assert.isDefined(configuration);
+    const entitlements = renderMacEntitlements(configuration, {
       touchIdKeychainAccessGroup: undefined,
       browserPasskeys: false,
     });
@@ -918,7 +938,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       "clerk.example.com",
       "example.clerk.accounts.dev",
     ]);
-    assert.include(entitlements, "<string>ABC1234567.com.t3tools.t3code</string>");
+    assert.include(entitlements, "<string>ABC1234567.org.begaydocrime.aithing</string>");
     assert.include(entitlements, "<string>webcredentials:clerk.example.com</string>");
     assert.include(entitlements, "<string>webcredentials:example.clerk.accounts.dev</string>");
     assert.include(entitlements, "<key>com.apple.security.cs.allow-jit</key>");
@@ -933,7 +953,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   });
 
   it("grants in-app browser passkey entitlements only when the provisioning profile does", () => {
-    const configuration = { appId: "com.t3tools.t3code", teamId: "ABC1234567" };
+    const configuration = { appId: "org.begaydocrime.aithing", teamId: "ABC1234567" };
     const profile = (entitlements: string, outside = "") =>
       `0\x82\x1f\x9a\x06\t*\x86H<?xml version="1.0"?><plist version="1.0"><dict>${outside}<key>Entitlements</key><dict>${entitlements}</dict></dict></plist>\x00\x01`;
     const teamWildcardGroups = `<key>keychain-access-groups</key>
@@ -975,12 +995,12 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         configuration,
       ),
       {
-        touchIdKeychainAccessGroup: "ABC1234567.com.t3tools.t3code.webauthn",
+        touchIdKeychainAccessGroup: "ABC1234567.org.begaydocrime.aithing.webauthn",
         browserPasskeys: true,
       },
     );
 
-    const entitlements = renderMacPasskeyEntitlements(
+    const entitlements = renderMacEntitlements(
       { ...configuration, rpDomains: ["clerk.example.com"], provisioningProfilePath: "" },
       resolveMacWebAuthnEntitlements(
         profile(
@@ -991,7 +1011,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     );
     assert.match(
       entitlements,
-      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.t3tools\.t3code\.webauthn<\/string>\s*<\/array>/u,
+      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.org\.begaydocrime\.aithing\.webauthn<\/string>\s*<\/array>/u,
     );
     assert.match(
       entitlements,

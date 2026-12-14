@@ -53,9 +53,11 @@ Configure `t3` on npm with GitHub Actions Trusted Publishing for `.github/workfl
 
 ### Apple signing and notarization (macOS)
 
-- **Secrets:** `CSC_LINK` (base64 `.p12`), `CSC_KEY_PASSWORD`, `APPLE_API_KEY` (raw `.p8`), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, `MACOS_PROVISIONING_PROFILE` (base64 profile for `com.t3tools.t3code` with Associated Domains).
-- **Variables:** `APPLE_TEAM_ID`, optional `CLERK_PASSKEY_RP_DOMAINS`.
-- The packager only enables passkey entitlements (`keychain-access-groups`, `com.apple.developer.web-browser.public-key-credential`) present in the provisioning profile; regenerate and re-upload `MACOS_PROVISIONING_PROFILE` after Apple approves managed capabilities. Complete Clerk AASA setup per [Connect setup](./02_connect-setup.md#desktop-passkeys).
+AI Thing uses `org.begaydocrime.aithing` on macOS. Install a Developer ID Application certificate and its private key in the login keychain. Check that `security find-identity -v -p codesigning` lists it. Store notarization credentials once with `xcrun notarytool store-credentials ai-thing`.
+
+Build a signed Apple Silicon DMG with `APPLE_KEYCHAIN_PROFILE=ai-thing vp run dist:desktop:dmg:arm64 --signed`. The packager notarizes the app before creating the DMG and ZIP under `release/`. Without notarization credentials, signing alone can succeed. Verify the installed app with `xcrun stapler validate "/Applications/AI Thing.app"` and `spctl --assess --type execute --verbose "/Applications/AI Thing.app"`.
+
+Only set `T3CODE_MACOS_PROVISIONING_PROFILE` for passkey builds. It must point to an Associated Domains profile for the app. Set `T3CODE_APPLE_TEAM_ID` and either `T3CODE_CLERK_PASSKEY_RP_DOMAINS` or `T3CODE_CLERK_PUBLISHABLE_KEY` for those builds.
 
 ### Azure Trusted Signing (Windows)
 

@@ -14,9 +14,10 @@ const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
 const APP_DISPLAY_NAME = isDevelopment ? "AI Thing (Dev)" : "AI Thing";
-const APP_BUNDLE_ID = isDevelopment
-  ? `com.t3tools.t3code.dev.${devBundleIdSuffix || "local"}`
-  : "com.t3tools.t3code";
+// oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
+const hostPlatform = NodeOS.platform();
+const bundleId = hostPlatform === "darwin" ? "org.begaydocrime.aithing" : "com.t3tools.t3code";
+const APP_BUNDLE_ID = isDevelopment ? `${bundleId}.dev.${devBundleIdSuffix || "local"}` : bundleId;
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
 const LAUNCHER_VERSION = 20;
 const developmentMacIconPngPath = NodePath.join(
@@ -26,8 +27,6 @@ const developmentMacIconPngPath = NodePath.join(
   "blueprint-macos-1024.png",
 );
 const productionMacIconPngPath = NodePath.join(repoRoot, "assets", "prod", "black-macos-1024.png");
-// oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
-const hostPlatform = NodeOS.platform();
 
 function setPlistString(plistPath, key, value) {
   const replaceResult = NodeChildProcess.spawnSync(
