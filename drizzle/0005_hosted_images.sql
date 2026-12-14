@@ -22,3 +22,7 @@ CREATE TABLE "ai-thing_image_job" (
 ALTER TABLE "ai-thing_image_job" ADD CONSTRAINT "ai-thing_image_job_usage_id_ai-thing_generation_usage_id_fk" FOREIGN KEY ("usage_id") REFERENCES "public"."ai-thing_generation_usage"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "image_job_user_created" ON "ai-thing_image_job" USING btree ("user_id","created");--> statement-breakpoint
 CREATE INDEX "image_job_status_updated" ON "ai-thing_image_job" USING btree ("status","updated");
+--> statement-breakpoint
+ALTER TABLE "ai-thing_image_device" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+ALTER TABLE "ai-thing_image_job" ENABLE ROW LEVEL SECURITY;

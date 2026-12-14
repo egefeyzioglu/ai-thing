@@ -498,7 +498,7 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.ai-thing_image_job": {
       "name": "ai-thing_image_job",
@@ -631,7 +631,7 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.ai-thing_media": {
       "name": "ai-thing_media",

@@ -438,7 +438,7 @@ export const imageDevices = createTable("image_device", d => ({
   code: d.text("code").unique(),
   userId: d.text("user_id"),
   expires: d.timestamp("expires", {withTimezone:true}).notNull(),
-}));
+})).enableRLS();
 
 export const imageJobs = createTable("image_job", d => ({
   id: d.uuid("id").primaryKey(),
@@ -451,4 +451,4 @@ export const imageJobs = createTable("image_job", d => ({
   providerModel: d.text("provider_model"),
   created: d.timestamp("created", {withTimezone:true}).defaultNow().notNull(),
   updated: d.timestamp("updated", {withTimezone:true}).defaultNow().notNull(),
-}),t=>[index("image_job_user_created").on(t.userId,t.created),index("image_job_status_updated").on(t.status,t.updated)]);
+}),t=>[index("image_job_user_created").on(t.userId,t.created),index("image_job_status_updated").on(t.status,t.updated)]).enableRLS();

@@ -127,3 +127,15 @@ void test("a claimed job cannot be cancelled for a refund", async () => {
   assert.ok(await finish(id, "failed"));
   assert.equal((await account(user)).remaining, 1000);
 });
+
+void test("public clients cannot read device codes or job payloads", async () => {
+  await client.begin(async (tx) => {
+    await tx`set local role pg_read_all_data`;
+    const [policies] = await tx`
+      select row_security_active('public."ai-thing_image_device"') as devices,
+             row_security_active('public."ai-thing_image_job"') as jobs`;
+    assert.ok(policies?.devices && policies.jobs);
+    assert.equal((await tx`select 1 from "ai-thing_image_device"`).length, 0);
+    assert.equal((await tx`select 1 from "ai-thing_image_job"`).length, 0);
+  });
+});
