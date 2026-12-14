@@ -108,6 +108,10 @@ jobs:
           cache: true
           run-install: true
 
+      - name: Install Playwright Chromium and system dependencies
+        working-directory: apps/web
+        run: ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+
       - name: Test
         run: vp run --filter @t3tools/web test
 
