@@ -52,6 +52,7 @@ import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as AntigravityUsage from "../provider/Drivers/AntigravityUsage.ts";
 import * as ProviderHostLive from "../provider/ProviderHostLive.ts";
 import { totalTokens, type UsageRecord } from "@t3tools/provider-core/server/usage";
+import { BUILT_IN_USAGE_DRIVERS } from "../provider/builtInDrivers.ts";
 import * as UsageService from "./UsageService.ts";
 import * as MuseSdk from "../../../../packages/provider-muse/src/server/sdk.ts";
 import { MuseUsageHome } from "@t3tools/provider-muse/server";
@@ -140,7 +141,9 @@ const WINDOW: UsageSummaryInput = {
 
 const setup = Effect.gen(function* () {
   const home = yield* Effect.promise(() =>
-    NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "usage-service-test-")),
+    NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "usage-service-test-")).then((dir) =>
+      NodeFSP.realpath(dir),
+    ),
   );
   yield* Effect.addFinalizer(() =>
     Effect.promise(() => NodeFSP.rm(home, { recursive: true, force: true })),
@@ -743,6 +746,30 @@ describe("UsageService", () => {
       }),
   );
 
+  // Saved settings from upstream installs can still name drivers absent from this build.
+  const missingReader = (kind: string) =>
+    !BUILT_IN_USAGE_DRIVERS.some((driver) => driver.driverKind === kind);
+  it.effect("ignores stale instances without a registered usage reader", () =>
+    Effect.gen(function* () {
+      const { home, settings, transcript } = yield* setup;
+      yield* Effect.promise(() => NodeFSP.writeFile(transcript, claudeLine(1, 5)));
+      const retired = ["pi", "muse", "cursor", "opencode", "antigravity"].filter(missingReader);
+      const service = yield* UsageService.make.pipe(
+        Effect.provide(
+          layerService({
+            prefix: "usage-unregistered",
+            home,
+            settings: withDefaultInstances(settings, ...retired),
+          }),
+        ),
+      );
+      const summary = yield* service.readSummary(WINDOW);
+      assert.strictEqual(totalOutputTokens(summary), 5);
+      for (const source of summary.sources)
+        assert.isFalse(retired.includes(source.fingerprint.provider));
+    }),
+  );
+
   it.effect(
     "reads Pi per-model usage and auxiliary costs once across forks and repeated entries",
     () =>
@@ -929,6 +956,7 @@ describe("UsageService", () => {
           ),
         );
       }),
+    { skip: missingReader("pi") },
   );
 
   it.effect(
@@ -1149,9 +1177,11 @@ describe("UsageService", () => {
           ),
         );
       }),
+    { skip: missingReader("muse") },
   );
 
-  it.effect("returns other providers' usage while Muse home discovery is still pending", () =>
+  const museTest = it.effect.skipIf(missingReader("muse"));
+  museTest("returns other providers' usage while Muse home discovery is still pending", () =>
     Effect.gen(function* () {
       const { transcript, settings, home } = yield* setup;
       yield* Effect.promise(() => NodeFSP.writeFile(transcript, claudeLine(1, 5)));
@@ -1259,9 +1289,11 @@ describe("UsageService", () => {
           ),
         );
       }),
+    { skip: missingReader("cursor") },
   );
 
-  it.effect("reads the Cursor account of an API key or T3 sign-in instead of a CLI login", () =>
+  const cursorTest = it.effect.skipIf(missingReader("cursor"));
+  cursorTest("reads the Cursor account of an API key or T3 sign-in instead of a CLI login", () =>
     Effect.gen(function* () {
       const { settings, home } = yield* setup;
       const signIn = new TextEncoder().encode(
@@ -1374,6 +1406,7 @@ describe("UsageService", () => {
         );
         assert.isFalse(restored.buckets.some((bucket) => bucket.provider === "cursor"));
       }),
+    { skip: missingReader("cursor") },
   );
 
   it.effect(
@@ -1437,9 +1470,11 @@ describe("UsageService", () => {
           1,
         );
       }),
+    { skip: missingReader("opencode") || missingReader("cursor") },
   );
 
-  it.effect("reads Antigravity history from the default instance's T3-managed profile", () =>
+  const antigravityTest = it.effect.skipIf(missingReader("antigravity"));
+  antigravityTest("reads Antigravity history from the default instance's T3-managed profile", () =>
     Effect.gen(function* () {
       const { settings, home } = yield* setup;
       const prefix = "usage-service-antigravity-default-profile-test";
@@ -2957,22 +2992,22 @@ describe("UsageService", () => {
         yield* TestClock.setTime(Date.parse("2026-08-02T15:00:00Z"));
         const { transcript, settings, home } = yield* setup;
         const sharedDir = NodePath.join(home, "claude", "projects");
-        const piTranscript = NodePath.join(sharedDir, "proj", "pi-session.jsonl");
+        const sessions = NodePath.join(home, "codex", "sessions");
         yield* Effect.promise(async () => {
           await NodeFSP.writeFile(transcript, claudeLine(1, 5));
+          await NodeFSP.mkdir(NodePath.dirname(sessions), { recursive: true });
+          await NodeFSP.symlink(sharedDir, sessions, "junction");
           await NodeFSP.writeFile(
-            piTranscript,
+            NodePath.join(sharedDir, "proj", "rollout.jsonl"),
             [
-              { type: "session", id: "pi-session" },
+              { type: "session_meta", payload: { id: "shared-session" } },
+              { type: "turn_context", payload: { model: "gpt-5.6-sol" } },
               {
-                type: "message",
-                id: "pi-msg-1",
+                type: "event_msg",
                 timestamp: "2026-08-01T10:00:00Z",
-                message: {
-                  role: "assistant",
-                  provider: "anthropic",
-                  model: "claude-fable-5",
-                  usage: { input: 10, output: 11 },
+                payload: {
+                  type: "token_count",
+                  info: { last_token_usage: { input_tokens: 10, output_tokens: 11 } },
                 },
               },
             ]
@@ -2980,25 +3015,12 @@ describe("UsageService", () => {
               .join("\n") + "\n",
           );
         });
-        const sharedSettings = {
-          ...withDefaultInstances(settings, "pi"),
-          providerInstances: {
-            ...withDefaultInstances(settings, "pi").providerInstances,
-            [ProviderInstanceId.make("pi")]: {
-              driver: ProviderDriverKind.make("pi"),
-              enabled: true,
-              environment: [
-                { name: "PI_CODING_AGENT_SESSION_DIR", value: sharedDir, sensitive: false },
-              ],
-            },
-          },
-        };
         const service = yield* UsageService.make.pipe(
           Effect.provide(
             layerService({
               prefix: "usage-service-max-stale-shared-dir",
               home,
-              settings: sharedSettings,
+              settings,
             }),
           ),
         );
@@ -3022,11 +3044,11 @@ describe("UsageService", () => {
         assert.strictEqual(totalOutputTokens(strict), 25);
         assert.isTrue(
           strict.buckets.some((bucket) => bucket.provider === "claude"),
-          "Claude usage must remain present when sharing a directory with Pi",
+          "Claude usage must remain present when sharing a directory with Codex",
         );
         assert.isTrue(
-          strict.buckets.some((bucket) => bucket.provider === "pi"),
-          "Pi usage must remain present when sharing a directory with Claude",
+          strict.buckets.some((bucket) => bucket.provider === "codex"),
+          "Codex usage must remain present when sharing a directory with Claude",
         );
       }),
   );
