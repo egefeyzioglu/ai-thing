@@ -1653,11 +1653,11 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "image-provider-keys",
-    title: msg("Image generation API keys"),
+    title: msg("Image generation"),
     to: "/settings/secrets",
     searchTerms: [
       msg(
-        "media images Gemini OpenAI ModelArk BytePlus Seedream ARK_API_KEY GEMINI_API_KEY OPENAI_API_KEY",
+        "credits sign in account API keys media images Gemini OpenAI ModelArk BytePlus Seedream ARK_API_KEY GEMINI_API_KEY OPENAI_API_KEY",
       ),
     ],
   },

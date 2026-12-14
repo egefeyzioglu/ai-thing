@@ -141,6 +141,14 @@ const isPreviewDependencyPath = (filePath: string, path: Path.Path, modelEntry?:
       ? isModelFile(filePath)
       : isModelDependency(filePath));
 
+class BlenderPreviewError extends Schema.TaggedError<BlenderPreviewError>()("BlenderPreviewError", {
+  cause: Schema.Defect(),
+}) {
+  override get message() {
+    return "Blender preview failed";
+  }
+}
+
 const AssetClaimsSchema = Schema.Union([
   Schema.Struct({
     version: Schema.Literal(1),
@@ -1213,14 +1221,16 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
     const mode = claims.blenderPreview;
     if (mode) {
       if (!exactWorkspaceFile || !/\.blend$/i.test(exactWorkspaceFile)) return null;
-      const output = yield* Effect.tryPromise((signal) =>
-        blenderPreview({
-          path: exactWorkspaceFile,
-          workspaceRoot: claims.workspaceRoot,
-          mode,
-          signal,
-        }),
-      ).pipe(
+      const output = yield* Effect.tryPromise({
+        try: (signal) =>
+          blenderPreview({
+            path: exactWorkspaceFile,
+            workspaceRoot: claims.workspaceRoot,
+            mode,
+            signal,
+          }),
+        catch: (cause) => new BlenderPreviewError({ cause }),
+      }).pipe(
         Effect.tapError((cause) => Effect.logWarning("Blender preview failed", { cause })),
         Effect.orElseSucceed(() => null),
       );

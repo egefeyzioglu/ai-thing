@@ -351,6 +351,8 @@ export default defineConfig({
   },
   fmt: {
     ignorePatterns: [
+      // Preserve vendored license notices verbatim.
+      "apps/server/third-party-notices/**",
       ".repos/**",
       "infra/task-cache/vendor/**",
       // Macroscope requires one glob per line; Markdown formatting corrupts it.

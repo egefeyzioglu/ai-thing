@@ -42,7 +42,7 @@ vi.mock(import("~/state/server"), async (original) => {
     { key: "ctrl+e", command: "thread.next", when: "!terminalFocus" },
     { key: "ctrl+q", command: "thread.previous", when: "!terminalFocus" },
   ]);
-  return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
+  return { ...actual, primaryServerKeybindingsAtom: Atom.make([...keybindings]) };
 });
 
 it("keeps custom thread shortcuts working after the composer takes focus", async () => {

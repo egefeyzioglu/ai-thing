@@ -14621,7 +14621,11 @@
       "count",
       "plural",
       {
-        "few": ["AI Thing usunęło ", ["count"], " ukryte znaki. Przeczytaj prompt przed wysłaniem."],
+        "few": [
+          "AI Thing usunęło ",
+          ["count"],
+          " ukryte znaki. Przeczytaj prompt przed wysłaniem."
+        ],
         "many": [
           "AI Thing usunęło ",
           ["count"],

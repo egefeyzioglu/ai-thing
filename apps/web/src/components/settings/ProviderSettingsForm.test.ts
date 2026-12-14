@@ -36,10 +36,8 @@ describe("ProviderSettingsForm helpers", () => {
   });
 
   it("preserves unknown config keys while omitting empty configurable fields", () => {
-    const opencode = providerClients.get(ProviderDriverKind.make("opencode"));
-    expect(opencode).toBeDefined();
-
-    const serverUrl = deriveProviderSettingsFields(opencode!).find(
+    const settingsSchema = makeProviderSettingsSchema({ serverUrl: TrimmedString });
+    const serverUrl = deriveProviderSettingsFields({ settingsSchema }).find(
       (field) => field.key === "serverUrl",
     );
     expect(serverUrl).toBeDefined();

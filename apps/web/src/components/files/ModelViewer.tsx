@@ -1,3 +1,5 @@
+import { Button } from "~/components/ui/button";
+import { Tooltip, TooltipTrigger, TooltipPopup } from "~/components/ui/tooltip";
 import {
   ExpandIcon,
   LayersIcon,
@@ -8,7 +10,7 @@ import {
   Settings2Icon,
 } from "lucide-react";
 import { T, useGT } from "gt-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { disposeModel, loadModel, type ModelSource } from "./modelLoader";
 import { mountModel } from "./modelScene";
 
@@ -41,17 +43,15 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
   const [clip, setClip] = useState(0);
   const [camera, setCamera] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
-  const resolver = useRef(resolveAsset);
-  useEffect(() => {
-    resolver.current = resolveAsset;
-  }, [resolveAsset]);
+  const getResolver = useEffectEvent(() => resolveAsset);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Owns the WebGL scene and fullscreen listeners for this canvas until unmount.
   useEffect(() => {
     const controller = new AbortController();
     const element = canvas.current;
     if (!element) return;
     let mounted: Scene | undefined;
     let model: Awaited<ReturnType<typeof loadModel>> | undefined;
-    const asset = resolver.current;
+    const asset = getResolver();
     const fail = () => {
       if (controller.signal.aborted) return;
       controller.abort();
@@ -89,8 +89,6 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
     };
   }, [src, name]);
   const animation = scene?.clips[clip];
-  const button =
-    "inline-flex size-7 shrink-0 items-center justify-center rounded hover:bg-accent aria-pressed:bg-accent";
   const select = "min-w-0 max-w-full rounded border bg-background px-1 py-1";
   return (
     <div
@@ -110,18 +108,25 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
         <>
           {scene && (
             <div className="flex flex-wrap items-center gap-1 border-b p-1">
-              <button
-                type="button"
-                title={gt`Fit model`}
-                aria-label={gt`Fit model`}
-                className={button}
-                onClick={() => {
-                  scene.fit();
-                  setCamera(0);
-                }}
-              >
-                <ExpandIcon size={15} />
-              </button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      aria-label={gt`Fit model`}
+                      onClick={() => {
+                        scene.fit();
+                        setCamera(0);
+                      }}
+                    >
+                      <ExpandIcon size={15} />
+                    </Button>
+                  }
+                />
+                <TooltipPopup>{gt`Fit model`}</TooltipPopup>
+              </Tooltip>
               <select
                 aria-label={gt`Shading`}
                 className={select}
@@ -131,52 +136,77 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
                 <option>{gt`Solid`}</option>
                 <option>{gt`Wireframe`}</option>
               </select>
-              <button
-                type="button"
-                className={button}
-                title={gt`Scene hierarchy`}
-                aria-label={gt`Scene hierarchy`}
-                aria-pressed={panel === "scene"}
-                onClick={() => setPanel(panel === "scene" ? null : "scene")}
-              >
-                <LayersIcon size={15} />
-              </button>
-              <button
-                type="button"
-                className={button}
-                title={gt`View settings`}
-                aria-label={gt`View settings`}
-                aria-pressed={panel === "settings"}
-                onClick={() => setPanel(panel === "settings" ? null : "settings")}
-              >
-                <Settings2Icon size={15} />
-              </button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      aria-label={gt`Scene hierarchy`}
+                      aria-pressed={panel === "scene"}
+                      onClick={() => setPanel(panel === "scene" ? null : "scene")}
+                    >
+                      <LayersIcon size={15} />
+                    </Button>
+                  }
+                />
+                <TooltipPopup>{gt`Scene hierarchy`}</TooltipPopup>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      aria-label={gt`View settings`}
+                      aria-pressed={panel === "settings"}
+                      onClick={() => setPanel(panel === "settings" ? null : "settings")}
+                    >
+                      <Settings2Icon size={15} />
+                    </Button>
+                  }
+                />
+                <TooltipPopup>{gt`View settings`}</TooltipPopup>
+              </Tooltip>
               {document.fullscreenEnabled && (
-                <button
-                  type="button"
-                  className={button + " ml-auto"}
-                  aria-label={fullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}
-                  title={fullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}
-                  onClick={() => {
-                    void (
-                      fullscreen
-                        ? document.exitFullscreen()
-                        : container.current?.requestFullscreen()
-                    )?.catch(() => undefined);
-                  }}
-                >
-                  {fullscreen ? <MinimizeIcon size={15} /> : <MaximizeIcon size={15} />}
-                </button>
+                <div className="ml-auto">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          type="button"
+                          aria-label={fullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}
+                          onClick={() => {
+                            void (
+                              fullscreen
+                                ? document.exitFullscreen()
+                                : container.current?.requestFullscreen()
+                            )?.catch(() => undefined);
+                          }}
+                        >
+                          {fullscreen ? <MinimizeIcon size={15} /> : <MaximizeIcon size={15} />}
+                        </Button>
+                      }
+                    />
+                    <TooltipPopup>{fullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}</TooltipPopup>
+                  </Tooltip>
+                </div>
               )}
             </div>
           )}
           <div className="relative min-h-0 flex-1">
-            <canvas
-              ref={canvas}
-              aria-label={name}
-              title={gt`Drag to orbit · Right-drag to pan · Scroll to zoom`}
-              className="absolute inset-0 size-full"
-            />
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <canvas ref={canvas} aria-label={name} className="absolute inset-0 size-full" />
+                }
+              />
+              <TooltipPopup>{gt`Drag to orbit · Right-drag to pan · Scroll to zoom`}</TooltipPopup>
+            </Tooltip>
             {!scene && (
               <div role="status" className="absolute inset-0 grid place-items-center">
                 <T>Loading model…</T>
@@ -257,9 +287,10 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
           </div>
           {scene && animation && (
             <div className="flex flex-wrap items-center gap-2 border-t p-1">
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className={button}
                 aria-label={playing ? gt`Pause` : gt`Play`}
                 onClick={() => {
                   scene.play(!playing);
@@ -267,7 +298,7 @@ function Viewer({ src, name, resolveAsset, onRetry, blender }: ModelViewerProps)
                 }}
               >
                 {playing ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
-              </button>
+              </Button>
               <select
                 aria-label={gt`Animation`}
                 className={select + " w-24"}

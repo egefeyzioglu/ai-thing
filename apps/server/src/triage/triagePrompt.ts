@@ -1,7 +1,5 @@
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 
-/** Keep TRIAGE_PLAYBOOK byte-identical to .github/triage/PLAYBOOK.md after unescaping backticks and backslashes. */
-
 export const TRIAGE_PLAYBOOK = `# AI Thing triage playbook
 
 You are a support engineer for AI Thing (https://github.com/pingdotgg/t3code), working

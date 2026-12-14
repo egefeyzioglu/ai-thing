@@ -10,6 +10,12 @@ const dependencies = [McpInvocationContext.McpInvocationContext, ImageStore];
 const PATH_HELP =
   "Project-relative (resolved against the project root, then this thread's image folder) or absolute. Append @N to address version N.";
 
+const InvocationId = Schema.optional(
+  Schema.String.annotate({
+    description:
+      "For hosted generation, choose a unique ID per request. Reuse it only to retry a lost reply and recover the saved result without another charge.",
+  }),
+);
 const ImagePath = Schema.String.annotate({ description: PATH_HELP });
 const ModelId = Schema.optional(
   Schema.String.annotate({
@@ -53,6 +59,7 @@ export const GenerateImageTool = writingTool(
     description:
       "Generate an image from a prompt and save it as a versioned file in this thread's image folder. Returns the saved path and a preview; look at the preview and iterate with edit_image. Pass reference_images for style or content references, or output to save the result as the next version of an existing image.",
     parameters: Schema.Struct({
+      invocation_id: InvocationId,
       prompt: Schema.String.annotate({
         description:
           "What to generate. Be concrete about subject, style, lighting and composition.",
@@ -93,6 +100,7 @@ export const EditImageTool = writingTool(
     description:
       "Change an existing image with a prompt, keeping its aspect ratio. By default the result becomes the next version of the same path (the old bytes stay in history). Pass output to branch into another file, or variants to save several alternatives as sibling files next to the source. Every result is linked to the source version.",
     parameters: Schema.Struct({
+      invocation_id: InvocationId,
       path: ImagePath,
       prompt: Schema.String.annotate({
         description: "The change to make. Say what should stay the same.",

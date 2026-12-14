@@ -33,6 +33,7 @@ export const ImageVersionSource = Schema.Struct({
   references: Schema.optionalKey(Schema.Array(Schema.String)),
   durationMs: Schema.optionalKey(Schema.Number),
   /** Estimated provider cost of this generation, USD. */
+  credits: Schema.optionalKey(Schema.Number),
   estimatedCostUsd: Schema.optionalKey(Schema.Number),
   /** `restore`: the version number that was restored. */
   restoredFrom: Schema.optionalKey(Schema.Int),
@@ -215,7 +216,27 @@ export const ImageCommitResult = Schema.Struct({
 export type ImageCommitResult = typeof ImageCommitResult.Type;
 
 /** Manual rerun from the side panel: no agent involved. */
+const ImageBilling = Schema.Literals(["personal", "hosted"]);
+export const ImagesAccountInput = Schema.Struct({
+  action: Schema.Literals(["start", "confirm", "disconnect", "personal", "hosted"]),
+});
+export type ImagesAccountInput = typeof ImagesAccountInput.Type;
+export const ImagesAccountResult = Schema.Struct({
+  url: Schema.optionalKey(Schema.String),
+  code: Schema.optionalKey(Schema.String),
+});
+export type ImagesAccountResult = typeof ImagesAccountResult.Type;
+export const HostedImageAccount = Schema.Struct({
+  accountId: TrimmedNonEmptyString,
+  remaining: Schema.Number,
+  limit: Schema.Number,
+  reset: Schema.String,
+  prices: Schema.Record(Schema.String, Schema.Number),
+});
 export const ImagesGenerateInput = Schema.Struct({
+  invocationId: Schema.optionalKey(TrimmedNonEmptyString),
+  billing: Schema.optionalKey(ImageBilling),
+  quotedCredits: Schema.optionalKey(Schema.Number),
   cwd: Cwd,
   threadId: Schema.optionalKey(ThreadId),
   prompt: TrimmedNonEmptyString,
@@ -245,7 +266,12 @@ export const ImagesSetProviderKeyInput = Schema.Struct({
 export type ImagesSetProviderKeyInput = typeof ImagesSetProviderKeyInput.Type;
 
 export const ImagesListModelsResult = Schema.Struct({
+  billing: Schema.optionalKey(ImageBilling),
+  connected: Schema.optionalKey(Schema.Boolean),
+  originChanged: Schema.optionalKey(Schema.Boolean),
+  account: Schema.optionalKey(HostedImageAccount),
   models: Schema.Array(ImageModelInfo),
+  personalKeys: Schema.optionalKey(Schema.Array(ImageProviderKey)),
   savedKeys: Schema.optionalKey(Schema.Array(ImageProviderKey)),
 });
 export type ImagesListModelsResult = typeof ImagesListModelsResult.Type;

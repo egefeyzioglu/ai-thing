@@ -305,6 +305,7 @@ export function materializeReplayTranscriptRuntimeInstructions(
           notes: recordedNotes !== undefined || resend ? expected : undefined,
           compactionsAtSend: compactionCounts.get(promptSessionId) ?? 0,
         };
+        // Recorded notes may include workspace and feedback instructions absent from the harness defaults.
         if (!resend) return entry;
         return {
           ...entry,

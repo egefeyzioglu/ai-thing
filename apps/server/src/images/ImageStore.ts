@@ -13,6 +13,8 @@ import {
   type ImageProviderKey,
   type ImageResolution,
   type ImagesGenerateInput,
+  type ImagesAccountInput,
+  type ImagesAccountResult,
   type ImagesListModelsResult,
   IMAGE_PROVIDER_KEYS,
   type ImagesSetProviderKeyInput,
@@ -38,11 +40,15 @@ import * as DateTime from "effect/DateTime";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../project/ProjectService.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
+import * as HostedImages from "./HostedImages.ts";
 import * as ImageProviders from "./ImageProviders.ts";
 import * as VersionStore from "./VersionStore.ts";
 
 /** `ImagesGenerateInput` plus the knobs the MCP tools need. */
 export interface GenerateRequest extends ImagesGenerateInput {
+  readonly viaRpc?: boolean;
+  /** The next free filename can change after a sibling finishes. The batch position stays fixed. */
+  readonly variantIndex?: number;
   /** Recorded source kind; `edit_image` records `edit`. */
   readonly kind?: "generate" | "edit";
   /** Exact project-relative path for a new file. Wins over `outputDir`. */
@@ -108,6 +114,9 @@ export class ImageStore extends Context.Service<
       opts?: CommitOptions,
     ) => Effect.Effect<ImageVersion | null, ImagesError>;
     readonly listModels: () => Effect.Effect<ImagesListModelsResult, ImagesError>;
+    readonly account: (
+      input: ImagesAccountInput,
+    ) => Effect.Effect<ImagesAccountResult, ImagesError>;
     readonly setProviderKey: (input: ImagesSetProviderKeyInput) => Effect.Effect<void, ImagesError>;
     /** Env files consulted for provider keys, for the models tool's hint. */
     readonly providerEnvFiles: ReadonlyArray<string>;
@@ -638,148 +647,238 @@ const make = Effect.gen(function* () {
     return { env, savedKeys };
   });
 
-  const listModels: ImageStore["Service"]["listModels"] = () =>
-    Effect.map(providerEnv, ({ env, savedKeys }) => ({
-      models: ImageProviders.listModels(env),
-      savedKeys,
-    }));
+  const hosted = yield* HostedImages.make;
+  const listModels: ImageStore["Service"]["listModels"] = Effect.fn("ImageStore.listModels")(
+    function* () {
+      const { env, savedKeys } = yield* providerEnv;
+      const { billing, token, originChanged } = yield* hosted.read;
+      const account = token
+        ? yield* hosted.balance(token).pipe(Effect.orElseSucceed(() => undefined))
+        : undefined;
+      const models = ImageProviders.listModels(env);
+      return {
+        personalKeys: IMAGE_PROVIDER_KEYS.filter((key) => !!env[key]),
+        models:
+          billing === "personal"
+            ? models
+            : models.map((m) => ({
+                ...m,
+                available:
+                  !!account &&
+                  Object.keys(account.prices).some((key) => key.startsWith(m.id + "/")),
+                estimatedCostUsd: {},
+              })),
+        savedKeys,
+        billing,
+        connected: !!token,
+        originChanged,
+        ...(account ? { account } : {}),
+      };
+    },
+  );
 
-  const generate: ImageStore["Service"]["generate"] = Effect.fn("ImageStore.generate")(
-    function* (input) {
-      const root = yield* normalize(input.cwd);
-      const fail = (message: string, path?: string) =>
-        Effect.fail(new ImagesError({ message, cwd: root, ...(path ? { path } : {}) }));
-      const model = input.model ?? ImageProviders.DEFAULT_MODEL;
-      const spec = ImageProviders.MODELS[model];
-      if (!spec) {
+  const generate: ImageStore["Service"]["generate"] = Effect.fn("ImageStore.generate")(function* (
+    input,
+  ) {
+    const root = yield* normalize(input.cwd);
+    const fail = (message: string, path?: string) =>
+      Effect.fail(new ImagesError({ message, cwd: root, ...(path ? { path } : {}) }));
+    const { billing, token } = yield* hosted.read;
+    if (input.billing && input.billing !== billing)
+      return yield* fail("Image billing changed. Refresh before generating.");
+    if (billing === "hosted" && !token)
+      return yield* fail("Connect AI Thing or select personal API keys in Settings → Secrets.");
+    if (
+      billing === "hosted" &&
+      input.viaRpc &&
+      (input.billing !== "hosted" || input.quotedCredits === undefined || !input.invocationId)
+    )
+      return yield* fail("Refresh the image panel to confirm the current credit quote.");
+    const accountInfo = billing === "hosted" && token ? yield* hosted.balance(token) : undefined;
+    const invocation =
+      accountInfo && input.invocationId
+        ? yield* hosted.invocation(accountInfo.accountId, root, input.invocationId)
+        : undefined;
+    if (invocation?.saved) {
+      const saved = invocation.saved;
+      const version = yield* attempt(root, saved.path, () =>
+        VersionStore.readManifestSafe(root, saved.path)?.versions.find(
+          (v) => v.n === saved.n && v.sha256 === saved.sha256,
+        ),
+      );
+      if (!version)
         return yield* fail(
-          `Unknown model "${model}". Known: ${Object.keys(ImageProviders.MODELS).join(", ")}`,
+          "The previously saved image is no longer available. Start a new generation.",
+        );
+      return { path: saved.path, version, created: saved.created };
+    }
+    const model = input.model ?? ImageProviders.DEFAULT_MODEL;
+    const spec = ImageProviders.MODELS[model];
+    if (!spec) {
+      return yield* fail(
+        `Unknown model "${model}". Known: ${Object.keys(ImageProviders.MODELS).join(", ")}`,
+      );
+    }
+
+    // References: pin project files to an immutable ref so lineage never moves.
+    const refs: ImageProviders.Reference[] = [];
+    const pinned: string[] = [];
+    const labels: string[] = [];
+    for (const ref of input.references ?? []) {
+      const located = yield* attempt(root, ref, () => VersionStore.resolveVersionPath(root, ref));
+      const inside =
+        located.version !== undefined || VersionStore.toRel(root, located.abs) !== null;
+      let label = ref;
+      if (inside) {
+        const version = yield* attempt(root, located.rel, () => {
+          if (located.version !== undefined) return located.version;
+          VersionStore.syncExternal(root, located.rel);
+          return (
+            VersionStore.readManifest(root, located.rel) ?? VersionStore.adopt(root, located.rel)
+          )?.current;
+        });
+        if (version !== undefined) {
+          label = imageVersionRef(located.rel, version);
+          pinned.push(label);
+        }
+      }
+      const bytes = yield* attempt(root, ref, () => NodeFS.readFileSync(located.abs));
+      refs.push({ path: located.abs, bytes, mimeType: ImageProviders.mimeFor(located.abs) });
+      labels.push(label);
+    }
+
+    const resolution: ImageResolution =
+      input.resolution ?? (spec.resolutions.includes("1K") ? "1K" : spec.resolutions[0]!);
+    let aspectRatio = input.aspectRatio;
+    if (!aspectRatio && refs[0]) {
+      const dims = yield* Effect.promise(() => ImageProviders.dimensions(refs[0]!.bytes));
+      if (dims) aspectRatio = ImageProviders.closestAspectRatio(spec, dims.width, dims.height);
+    }
+    aspectRatio ??= spec.aspectRatios.includes("1:1") ? "1:1" : spec.aspectRatios[0]!;
+
+    // Destination: next version of `output`, or a new file.
+    let outRel: string;
+    let outputParent: string | undefined;
+    if (input.output) {
+      const rel = VersionStore.toRel(root, NodePath.resolve(root, input.output));
+      if (rel === null || !VersionStore.isImagePath(rel)) {
+        return yield* fail(
+          `Output must be an image inside the project: ${input.output}`,
+          input.output,
         );
       }
-
-      // References: pin project files to an immutable ref so lineage never moves.
-      const refs: ImageProviders.Reference[] = [];
-      const pinned: string[] = [];
-      const labels: string[] = [];
-      for (const ref of input.references ?? []) {
-        const located = yield* attempt(root, ref, () => VersionStore.resolveVersionPath(root, ref));
-        const inside =
-          located.version !== undefined || VersionStore.toRel(root, located.abs) !== null;
-        let label = ref;
-        if (inside) {
-          const version = yield* attempt(root, located.rel, () => {
-            if (located.version !== undefined) return located.version;
-            VersionStore.syncExternal(root, located.rel);
-            return (
-              VersionStore.readManifest(root, located.rel) ?? VersionStore.adopt(root, located.rel)
-            )?.current;
-          });
-          if (version !== undefined) {
-            label = imageVersionRef(located.rel, version);
-            pinned.push(label);
-          }
-        }
-        const bytes = yield* attempt(root, ref, () => NodeFS.readFileSync(located.abs));
-        refs.push({ path: located.abs, bytes, mimeType: ImageProviders.mimeFor(located.abs) });
-        labels.push(label);
+      if (!NodeFS.existsSync(NodePath.resolve(root, rel))) {
+        return yield* fail(`Output image does not exist: ${rel}`, rel);
       }
-
-      const resolution: ImageResolution =
-        input.resolution ?? (spec.resolutions.includes("1K") ? "1K" : spec.resolutions[0]!);
-      let aspectRatio = input.aspectRatio;
-      if (!aspectRatio && refs[0]) {
-        const dims = yield* Effect.promise(() => ImageProviders.dimensions(refs[0]!.bytes));
-        if (dims) aspectRatio = ImageProviders.closestAspectRatio(spec, dims.width, dims.height);
-      }
-      aspectRatio ??= spec.aspectRatios.includes("1:1") ? "1:1" : spec.aspectRatios[0]!;
-
-      // Destination: next version of `output`, or a new file.
-      let outRel: string;
-      let outputParent: string | undefined;
-      if (input.output) {
-        const rel = VersionStore.toRel(root, NodePath.resolve(root, input.output));
-        if (rel === null || !VersionStore.isImagePath(rel)) {
-          return yield* fail(
-            `Output must be an image inside the project: ${input.output}`,
-            input.output,
-          );
-        }
-        if (!NodeFS.existsSync(NodePath.resolve(root, rel))) {
-          return yield* fail(`Output image does not exist: ${rel}`, rel);
-        }
-        const manifest = yield* trackedManifest(root, rel);
-        outRel = rel;
-        outputParent = imageVersionRef(rel, manifest.current);
+      const manifest = yield* trackedManifest(root, rel);
+      outRel = rel;
+      outputParent = imageVersionRef(rel, manifest.current);
+    } else {
+      let candidate: string;
+      if (input.newPath) {
+        candidate = input.newPath;
       } else {
-        let candidate: string;
-        if (input.newPath) {
-          candidate = input.newPath;
-        } else {
-          const dir =
-            input.outputDir ??
-            (input.threadId ? yield* threadOutputFolder(input.threadId) : "generated");
-          const name =
-            input.filename ??
-            `${slugify(input.prompt, 40) || "image"}-${(yield* Clock.currentTimeMillis).toString(36)}.png`;
-          candidate = NodePath.join(dir, name);
-        }
-        if (!VersionStore.isImagePath(candidate)) candidate += ".png";
-        const rel = VersionStore.toRel(root, NodePath.resolve(root, candidate));
-        if (rel === null || NodePath.isAbsolute(candidate)) {
-          return yield* fail(`New image must be inside the project: ${candidate}`, candidate);
-        }
-        outRel = uniquePath(root, rel);
+        const dir =
+          input.outputDir ??
+          (input.threadId ? yield* threadOutputFolder(input.threadId) : "generated");
+        const name =
+          input.filename ??
+          `${slugify(input.prompt, 40) || "image"}-${(yield* Clock.currentTimeMillis).toString(36)}.png`;
+        candidate = NodePath.join(dir, name);
       }
+      if (!VersionStore.isImagePath(candidate)) candidate += ".png";
+      const rel = VersionStore.toRel(root, NodePath.resolve(root, candidate));
+      if (rel === null || NodePath.isAbsolute(candidate)) {
+        return yield* fail(`New image must be inside the project: ${candidate}`, candidate);
+      }
+      outRel = rel;
+    }
 
-      const { env } = yield* providerEnv;
-      const startedAt = yield* Clock.currentTimeMillis;
-      const generated = yield* Effect.tryPromise({
-        try: () =>
-          ImageProviders.generate({
-            model,
-            prompt: input.prompt,
-            aspectRatio,
-            resolution,
-            refs,
-            env,
-          }),
-        catch: toImagesError(root),
-      });
-      const durationMs = (yield* Clock.currentTimeMillis) - startedAt;
-      const bytes = yield* Effect.tryPromise({
-        try: () => ImageProviders.encodeFor(outRel, generated.bytes),
-        catch: toImagesError(root, outRel),
-      });
-      const dims = yield* Effect.promise(() => ImageProviders.dimensions(bytes));
-      const estimatedCostUsd = ImageProviders.estimateCost(model, resolution);
-      const parents = [...pinned];
-      if (outputParent && !pinned.some((p) => parseImageVersionRef(p).path === outRel)) {
-        parents.push(outputParent);
-      }
-      const source: ImageVersionSource = {
-        kind: input.kind ?? "generate",
-        prompt: input.prompt,
-        model,
-        provider: spec.provider,
-        providerModel: generated.providerModel,
-        providerRequestId: generated.providerRequestId,
-        aspectRatio,
-        resolution,
-        references: labels,
-        durationMs,
-        ...(estimatedCostUsd !== undefined ? { estimatedCostUsd } : {}),
-      };
-      const result = yield* attempt(root, outRel, () =>
-        VersionStore.commitVersion(root, outRel, bytes, source, {
+    const startedAt = yield* Clock.currentTimeMillis;
+    const args = { model, prompt: input.prompt, aspectRatio, resolution, refs };
+    const generated =
+      accountInfo && token
+        ? yield* hosted.generate(
+            args,
+            token,
+            accountInfo,
+            [
+              root,
+              input.threadId ?? "",
+              input.output ?? "",
+              ...(input.variantIndex === undefined
+                ? [input.newPath ?? ""]
+                : ["edit-variant", input.invocationId ?? "", String(input.variantIndex)]),
+              input.outputDir ?? "",
+              input.filename ?? "",
+              ...labels,
+            ],
+            outRel,
+            input.quotedCredits,
+          )
+        : yield* providerEnv.pipe(
+            Effect.flatMap(({ env }) =>
+              Effect.tryPromise({
+                try: () => ImageProviders.generate({ ...args, env }),
+                catch: toImagesError(root),
+              }),
+            ),
+          );
+    if ("destination" in generated && !input.output) {
+      const destination = VersionStore.toRel(root, NodePath.resolve(root, generated.destination));
+      if (!destination || !VersionStore.isImagePath(destination))
+        return yield* fail("Invalid image destination.");
+      outRel = destination;
+    }
+    const durationMs = (yield* Clock.currentTimeMillis) - startedAt;
+    const bytes = yield* Effect.tryPromise({
+      try: () => ImageProviders.encodeFor(outRel, generated.bytes),
+      catch: toImagesError(root, outRel),
+    });
+    const dims = yield* Effect.promise(() => ImageProviders.dimensions(bytes));
+    const estimatedCostUsd =
+      billing === "personal" ? ImageProviders.estimateCost(model, resolution) : undefined;
+    const parents = [...pinned];
+    if (outputParent && !pinned.some((p) => parseImageVersionRef(p).path === outRel)) {
+      parents.push(outputParent);
+    }
+    const source: ImageVersionSource = {
+      kind: input.kind ?? "generate",
+      prompt: input.prompt,
+      model,
+      provider: spec.provider,
+      providerModel: generated.providerModel,
+      providerRequestId: generated.providerRequestId,
+      aspectRatio,
+      resolution,
+      references: labels,
+      durationMs,
+      ...("credits" in generated ? { credits: generated.credits } : {}),
+      ...(estimatedCostUsd !== undefined ? { estimatedCostUsd } : {}),
+    };
+    const result = yield* attempt(root, outRel, () => {
+      // Select and write synchronously so concurrent encoders cannot claim the same new file.
+      const path = input.output ? outRel : uniquePath(root, outRel);
+      return {
+        path,
+        ...VersionStore.commitVersion(root, path, bytes, source, {
           ...(dims ? { width: dims.width, height: dims.height } : {}),
           ...(input.threadId ? { threadId: input.threadId } : {}),
           parents,
         }),
-      );
-      yield* publish(root);
-      return { path: outRel, ...result };
-    },
-  );
+      };
+    }).pipe(
+      Effect.tap(({ path, version, created }) =>
+        invocation
+          ? invocation.record({ path, n: version.n, sha256: version.sha256, created })
+          : Effect.void,
+      ),
+      Effect.uninterruptible,
+    );
+    yield* publish(root);
+    if ("ack" in generated) yield* generated.ack;
+    return result;
+  }, Effect.scoped);
 
   return ImageStore.of({
     index,
@@ -794,6 +893,7 @@ const make = Effect.gen(function* () {
     generate,
     commit,
     syncExternal,
+    account: hosted.account,
     setProviderKey,
     listModels,
     providerEnvFiles,

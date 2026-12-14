@@ -197,6 +197,7 @@ export const RPC_REQUIRED_SCOPES = {
   // These reads adopt untracked files into the store, so they need the operate scope.
   [WS_METHODS.imagesVersions]: AuthOrchestrationOperateScope,
   [WS_METHODS.imagesFamily]: AuthOrchestrationOperateScope,
+  [WS_METHODS.imagesAccount]: AuthProvidersManageScope,
   [WS_METHODS.imagesSetProviderKey]: AuthProvidersManageScope,
   [WS_METHODS.imagesListModels]: AuthOrchestrationReadScope,
   [WS_METHODS.subscribeImages]: AuthOrchestrationOperateScope,

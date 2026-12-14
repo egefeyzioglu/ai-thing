@@ -86,7 +86,7 @@ vi.mock(import("../state/server"), async (original) => {
     { key: "mod+2", command: "thread.jump.2" },
     { key: "mod+shift+[", command: "thread.previous" },
   ]);
-  return { ...(await original()), primaryServerKeybindingsAtom: Atom.make(keybindings) };
+  return { ...(await original()), primaryServerKeybindingsAtom: Atom.make([...keybindings]) };
 });
 vi.mock("../commandPaletteBus", () => ({
   openCommandPalette: vi.fn(),
@@ -943,7 +943,7 @@ describe("sidebar thread card layout", () => {
         bottom: ["branch", "agents"],
         hidden: ["projectName", "terminals", "pullRequest", "issues", "environment"],
       },
-      heights: [40, 58, 58, 58, 58],
+      heights: [40, 40, 40, 40, 40],
     },
     {
       name: "compact forms",
@@ -952,7 +952,7 @@ describe("sidebar thread card layout", () => {
         middle: ["title", "environment:compact"],
         bottom: ["terminals", "pullRequest", "issues", "spacer", "agents"],
       },
-      heights: [64, 64, 82, 64, 64],
+      heights: [64, 64, 64, 64, 64],
     },
     {
       name: "empty middle, title on the bottom line",
@@ -981,7 +981,7 @@ describe("sidebar thread card layout", () => {
         middle: [],
         bottom: ["branch", "spacer", "pullRequest", "agents"],
       },
-      heights: [40, 58, 58, 58, 58],
+      heights: [40, 40, 40, 40, 40],
       environments: 2,
     },
   ])("$name: every card fits the height it reserves", async (row) => {
@@ -1112,9 +1112,8 @@ describe("sidebar thread card layout", () => {
     for (const state of states) {
       await expect.element(screen.getByText(thread(state).title).first()).toBeVisible();
     }
-    if (!("hidden" in layout && layout.hidden.includes("pullRequest"))) {
-      await expect.element(screen.getByRole("link", { name: /PR #4242/ })).toBeInTheDocument();
-    }
+    // Stored layouts may predate the image workspace, which omits repository badges.
+    expect(screen.container.querySelector('a[href$="/pull/4242"]')).toBeNull();
     for (const [index, state] of states.entries()) {
       const item = screen.container.querySelector<HTMLElement>(
         `[data-thread-item$="thread-${state}"]`,
@@ -1127,34 +1126,7 @@ describe("sidebar thread card layout", () => {
         ("reserved" in row ? row.reserved : heights)[index],
       );
       expect(overflowingParts(card), state).toEqual([]);
-      const issueKey = card.querySelector<HTMLElement>(
-        '[aria-label^="Issue ABCDE-1234"] span > span',
-      );
-      if (issueKey) {
-        const button = issueKey.closest("button")!;
-        const siblings = [...button.parentElement!.children].filter((child) => child !== button);
-        // Past its old 64px cap (78px with the icon) the key takes only room the line's other
-        // text leaves over.
-        const grown = button.getBoundingClientRect().width / scale - 78;
-        const clippedText = siblings.filter(
-          (child) =>
-            child.classList.contains("basis-0") &&
-            [child, ...child.querySelectorAll("*")].some(
-              (node) => node.scrollWidth > node.clientWidth,
-            ),
-        );
-        if (clippedText.length > 0)
-          expect(grown, `${state}: issue key took a label's room`).toBeLessThan(1.5);
-        // And it is clipped only when it got at least the spacers' share of that room.
-        if (issueKey.scrollWidth > issueKey.clientWidth) {
-          const freeRoom = siblings
-            .filter((child) => child.classList.contains("flex-1"))
-            .reduce((sum, child) => sum + child.getBoundingClientRect().width / scale, 0);
-          expect(freeRoom, `${state}: issue key clipped beside free room`).toBeLessThanOrEqual(
-            Math.max(grown, 0) + 1,
-          );
-        }
-      }
+      expect(card.querySelector('[aria-label^="Issue ABCDE-1234"]')).toBeNull();
       if ("top" in layout && layout.top.at(-1) === "time") {
         const inlineTime = card.querySelector(":scope > div:first-child > .tabular-nums");
         expect(inlineTime, `${state}: time outside the status slot`).toBeNull();

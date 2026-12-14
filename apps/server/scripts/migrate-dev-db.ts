@@ -790,7 +790,9 @@ export const migrateDevDbCommand = Command.make(
     ),
     baseDir: Flag.String("base-dir").pipe(
       Flag.optional,
-      Flag.withDescription("Isolated .ai-thing directory. Defaults to the current worktree's .ai-thing."),
+      Flag.withDescription(
+        "Isolated .ai-thing directory. Defaults to the current worktree's .ai-thing.",
+      ),
     ),
     source: Flag.String("source").pipe(
       Flag.optional,

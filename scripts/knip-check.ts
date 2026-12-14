@@ -119,6 +119,7 @@ const fingerprint = Effect.fn("knipCheck.fingerprint")(function* (
 
 export const knipCheck = Effect.fn("knipCheck")(function* (input: {
   readonly cwd: Option.Option<string>;
+  readonly report?: Option.Option<string>;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -162,6 +163,9 @@ export const knipCheck = Effect.fn("knipCheck")(function* (input: {
             "files,dependencies",
             "--exports",
             "--no-config-hints",
+            ...(input.report && Option.isSome(input.report)
+              ? ["--reporter", "json", "--output-file", input.report.value]
+              : []),
             "--preprocessor",
             preprocessor,
             "--preprocessor-options",
@@ -180,6 +184,10 @@ export const knipCheck = Effect.fn("knipCheck")(function* (input: {
 const command = Command.make(
   "knip-check",
   {
+    report: Flag.String("report").pipe(
+      Flag.withDescription("Write machine-readable findings for comparison in CI."),
+      Flag.optional,
+    ),
     cwd: Flag.String("cwd").pipe(
       Flag.withDescription("Project to check instead of this repository."),
       Flag.optional,

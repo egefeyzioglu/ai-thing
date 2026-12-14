@@ -32,9 +32,15 @@ Install and sign in to at least one provider first:
 - Codex: install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`
 - Claude: install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`
 
-## Provider keys for image generation
+## Image generation
 
-Open **Settings → Secrets → Image generation API keys** to add, replace, or remove
+Open **Settings → Secrets → Image generation** and sign in to use your AI Thing
+web credits. The selected environment and its agents can spend credits. Hosted
+requests send the prompt and reference images through AI Thing. Results and
+history stay in the project. Switch to personal keys for direct provider requests.
+AI Thing never switches billing methods automatically.
+
+Open **Settings → Secrets → Image generation** to add, replace, or remove
 keys for Gemini, OpenAI, and BytePlus ModelArk (Seedream). Saved keys apply to
 image tools and the Images panel across the selected environment. Status shows
 whether a key is present. The provider checks it when you generate an image.
