@@ -432,3 +432,23 @@ export type GenerationUsage = typeof generationUsage.$inferSelect;
 export type GenerationCostEvent = typeof generationCostEvents.$inferSelect;
 export type WorkshopMessage = typeof workshopMessages.$inferSelect;
 export type WorkshopThread = typeof workshopThreads.$inferSelect;
+
+export const imageDevices = createTable("image_device", d => ({
+  digest: d.text("digest").primaryKey(),
+  code: d.text("code").unique(),
+  userId: d.text("user_id"),
+  expires: d.timestamp("expires", {withTimezone:true}).notNull(),
+})).enableRLS();
+
+export const imageJobs = createTable("image_job", d => ({
+  id: d.uuid("id").primaryKey(),
+  userId: d.text("user_id").notNull(),
+  usageId: d.text("usage_id").notNull().references(()=>generationUsage.id),
+  fingerprint: d.text("fingerprint").notNull(),
+  status: d.text("status").$type<"queued"|"running"|"completed"|"failed"|"cancelled">().notNull().default("queued"),
+  payload: d.jsonb("payload").$type<{prompt:string; references:string[]}>(),
+  key: d.text("key"),
+  providerModel: d.text("provider_model"),
+  created: d.timestamp("created", {withTimezone:true}).defaultNow().notNull(),
+  updated: d.timestamp("updated", {withTimezone:true}).defaultNow().notNull(),
+}),t=>[index("image_job_user_created").on(t.userId,t.created),index("image_job_status_updated").on(t.status,t.updated)]).enableRLS();

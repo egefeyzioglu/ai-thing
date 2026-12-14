@@ -368,13 +368,6 @@ export const promptRouter = createTRPCRouter({
       return db.transaction(async (tx) => {
         await lockUserUsage(tx, ctx.user);
         const usedCredits = await getUsedCredits(tx, ctx.user);
-        if (!shouldBypassMonthlyQuota && usedCredits >= MONTHLY_CREDIT_LIMIT) {
-          throw new TRPCError({
-            code: "TOO_MANY_REQUESTS",
-            message: "Monthly credit limit reached",
-          });
-        }
-
         const isVideo = input.mode === "video";
         const persistedResolution = isVideo
           ? input.videoResolution
@@ -429,8 +422,7 @@ export const promptRouter = createTRPCRouter({
           .values(mediaValues)
           .returning();
 
-        await tx.insert(generationUsage).values(
-          mediaRows.map((mediaRow) => ({
+        const reservations = mediaRows.map((mediaRow) => ({
             id: crypto.randomUUID(),
             userId: ctx.user,
             mediaId: mediaRow.id,
@@ -460,9 +452,15 @@ export const promptRouter = createTRPCRouter({
               ? ("video_generation" as const)
               : ("image_generation" as const),
             status: "reserved" as const,
-          })),
-        );
+          }));
+        if (!shouldBypassMonthlyQuota && usedCredits + reservations.reduce((sum, row) => sum + row.credits, 0) > MONTHLY_CREDIT_LIMIT) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: "Monthly credit limit reached",
+          });
+        }
 
+        await tx.insert(generationUsage).values(reservations);
         return { ...promptRow, media: mediaRows };
       });
     }),
