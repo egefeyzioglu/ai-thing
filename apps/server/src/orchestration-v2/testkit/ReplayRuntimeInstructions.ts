@@ -305,14 +305,13 @@ export function materializeReplayTranscriptRuntimeInstructions(
           notes: recordedNotes !== undefined || resend ? expected : undefined,
           compactionsAtSend: compactionCounts.get(promptSessionId) ?? 0,
         };
-        // Model-switch recordings include an older copy of the generated runtime instructions.
-        if (!resend && recordedNotes === undefined) return entry;
-        const content = recordedNotes === undefined ? prompt : prompt.slice(0, -1);
+        // Recorded notes may include workspace and feedback instructions absent from the harness defaults.
+        if (!resend) return entry;
         return {
           ...entry,
           frame: {
             ...frame,
-            params: { ...frame.params, prompt: [...content, { type: "text", text: expected }] },
+            params: { ...frame.params, prompt: [...prompt, { type: "text", text: expected }] },
           },
         };
       }
