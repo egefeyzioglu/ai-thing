@@ -20,6 +20,15 @@ class ReleaseError extends Schema.TaggedError<ReleaseError>()("ReleaseError", {
   message: Schema.String,
 }) {}
 
+class ManifestParseError extends Schema.TaggedError<ManifestParseError>()("ManifestParseError", {
+  path: Schema.String,
+  cause: Schema.Defect(),
+}) {
+  override get message(): string {
+    return `Could not parse the macOS update manifest at ${this.path}.`;
+  }
+}
+
 const execute = Effect.fn("desktopRelease.execute")(function* (
   command: string,
   args: string[],
@@ -55,7 +64,7 @@ export const releaseAssets = Effect.fn("desktopRelease.releaseAssets")(function*
   const raw = yield* fs.readFileString(manifest);
   const update = yield* Effect.try({
     try: () => parseUpdateManifest(raw, manifest, "macOS"),
-    catch: (cause) => new ReleaseError({ message: String(cause) }),
+    catch: (cause) => new ManifestParseError({ path: manifest, cause }),
   });
   const base = `AI-Thing-${version}-arm64`;
   const zip = path.join(directory, base + ".zip");
@@ -120,6 +129,38 @@ const verifyApp = Effect.fn("desktopRelease.verifyApp")(function* (zip: string) 
   }
 }, Effect.scoped);
 
+const checkRelease = Effect.fn("desktopRelease.checkRelease")(function* (
+  version: string,
+  tag: string,
+) {
+  // An interrupted upload can leave a draft without a Git ref.
+  const releases = yield* output(
+    "gh",
+    "api",
+    `repos/${repository}/releases`,
+    "--paginate",
+    "--jq",
+    `.[] | select(.tag_name == "${tag}" or (.draft == false and .prerelease == false)) | .tag_name`,
+  );
+  for (const previous of releases.split("\n").filter(Boolean)) {
+    if (previous === tag)
+      return yield* new ReleaseError({
+        message: `Release or draft ${tag} already exists. Inspect it before retrying.`,
+      });
+    if (compareSemverVersions(version, previous) <= 0)
+      return yield* new ReleaseError({ message: `Already released ${previous}` });
+  }
+  const tags = yield* output(
+    "gh",
+    "api",
+    `repos/${repository}/git/matching-refs/tags/${tag}`,
+    "--jq",
+    ".[].ref",
+  );
+  if (tags.split("\n").includes("refs/tags/" + tag))
+    return yield* new ReleaseError({ message: `Tag ${tag} already exists` });
+});
+
 const command = Command.make(
   "release-desktop",
   {
@@ -143,32 +184,7 @@ const command = Command.make(
     const tag = "v" + version;
     if (publish) {
       yield* checkSource(commit);
-      const latest = yield* output(
-        "gh",
-        "release",
-        "list",
-        "--repo",
-        repository,
-        "--exclude-drafts",
-        "--exclude-pre-releases",
-        "--json",
-        "tagName",
-        "--jq",
-        ".[].tagName",
-      );
-      for (const previous of latest.split("\n").filter(Boolean)) {
-        if (compareSemverVersions(version, previous) <= 0)
-          return yield* new ReleaseError({ message: `Already released ${previous}` });
-      }
-      const tags = yield* output(
-        "gh",
-        "api",
-        `repos/${repository}/git/matching-refs/tags/${tag}`,
-        "--jq",
-        ".[].ref",
-      );
-      if (tags.split("\n").includes("refs/tags/" + tag))
-        return yield* new ReleaseError({ message: `Tag ${tag} already exists` });
+      yield* checkRelease(version, tag);
     }
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -205,7 +221,8 @@ const command = Command.make(
     yield* Console.log(`Verified ${tag} in ${directory}`);
     if (!publish) return;
     yield* checkSource(commit);
-    // Keep the feed unchanged until all assets have uploaded successfully.
+    yield* checkRelease(version, tag);
+    // With assets, gh creates a draft, uploads, then publishes that same release by ID.
     yield* run(
       "gh",
       "release",
@@ -218,10 +235,9 @@ const command = Command.make(
       "--title",
       `AI Thing ${version}`,
       "--generate-notes",
-      "--draft",
+      "--latest",
       ...assets,
     );
-    yield* run("gh", "release", "edit", tag, "--repo", repository, "--draft=false", "--latest");
   }),
 );
 

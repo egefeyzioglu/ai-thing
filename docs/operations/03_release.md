@@ -12,7 +12,7 @@ APPLE_KEYCHAIN_PROFILE=ai-thing vp run release:desktop 0.1.17
 APPLE_KEYCHAIN_PROFILE=ai-thing vp run release:desktop 0.1.17 --publish
 ```
 
-The publish command creates the tag and GitHub release. Leave the tag uncreated. The command uploads the DMG, update ZIP, blockmaps and `latest-mac.yml` to a draft before making it public. If an upload fails, inspect the draft before retrying. The version applies to the bundled app and server without editing the checkout.
+The publish command creates the tag and GitHub release. Leave the tag uncreated. The command uploads the DMG, update ZIP, blockmaps and `latest-mac.yml` to a draft before making it public. A retry stops if the tag or a matching draft already exists. Inspect any incomplete draft and remove it before rebuilding. The version applies to the bundled app and server without editing the checkout.
 
 Install the first signed DMG manually on Macs without a configured feed. For the first upgrade test, keep that build in Applications, publish a higher version, then use Check for Updates, download and install. Confirm the app reopens at the new version with existing projects and threads intact.
 
