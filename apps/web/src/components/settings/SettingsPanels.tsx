@@ -129,6 +129,8 @@ import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { PullRequestLinksOpenInAppSetting } from "./IntegrationsSettings";
 import { StorageCleanupSections } from "./StorageSettings";
+import { UpdateTrackSwitchDialog } from "./UpdateTrackSwitchDialog";
+import { useUpdateEverythingRun } from "../sidebar/updateEverythingRun";
 import { useCheckProviderUpdates } from "../ProviderUpdatesAction";
 import { downloadLocalUpdate } from "../sidebar/SidebarUpdatePill";
 
@@ -176,6 +178,8 @@ function AboutVersionSection() {
   const checkProviderUpdates = useCheckProviderUpdates();
 
   const hasDesktopBridge = typeof window !== "undefined" && Boolean(window.desktopBridge);
+  const [switching, setSwitching] = useState(false);
+  const updateRun = useUpdateEverythingRun();
   const selectedUpdateChannel = updateState?.channel ?? "latest";
   // The desktop updates this machine, whose policy the primary environment reports.
   const primaryPolicy = usePrimaryManagedPolicy();
@@ -338,7 +342,8 @@ function AboutVersionSection() {
         }
       />
       {/* Existing nightly installs still need a way back to Stable. */}
-      {hasDesktopBridge && selectedUpdateChannel === "nightly" ? (
+      {hasDesktopBridge &&
+      (selectedUpdateChannel === "nightly" || desktopUpdateChannelOf(APP_VERSION) === "nightly") ? (
         <SettingsRow
           {...setting("update-track")}
           description={gt`AI Thing publishes stable desktop releases.`}
@@ -346,8 +351,14 @@ function AboutVersionSection() {
           control={
             <Button
               size="sm"
-              disabled={isUpdateActionPending}
+              disabled={isUpdateActionPending || switching || updateRun !== null}
               onClick={async () => {
+                // Only a running Nightly needs a guarded reinstall. A Stable build can
+                // simply reset a saved Nightly preference without a registry lookup.
+                if (desktopUpdateChannelOf(APP_VERSION) === "nightly") {
+                  setSwitching(true);
+                  return;
+                }
                 setIsUpdateActionPending(true);
                 try {
                   await window.desktopBridge?.setUpdateChannel("latest");
@@ -362,9 +373,8 @@ function AboutVersionSection() {
                           : gt`The update track did not change.`,
                     }),
                   );
-                } finally {
-                  setIsUpdateActionPending(false);
                 }
+                setIsUpdateActionPending(false);
               }}
             >
               <T>Switch to Stable</T>
@@ -401,6 +411,9 @@ function AboutVersionSection() {
         />
       ) : null}
       {hasDesktopBridge ? <CliCommandSettingsRow /> : null}
+      {switching ? (
+        <UpdateTrackSwitchDialog channel="latest" onClose={() => setSwitching(false)} />
+      ) : null}
     </>
   );
 }

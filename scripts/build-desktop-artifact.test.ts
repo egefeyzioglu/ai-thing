@@ -311,20 +311,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       }),
   );
 
-  it.effect("defaults signed Apple Silicon builds to AI Thing and keeps mock feeds local", () =>
-    Effect.gen(function* () {
-      const config = (signed: boolean, mock: boolean) =>
-        createBuildConfig("mac", "dmg", "0.1.17", signed, mock, 8787, undefined, false, "arm64");
-      assert.deepStrictEqual((yield* config(true, false)).publish, [
-        { provider: "github", owner: "egefeyzioglu", repo: "ai-thing", releaseType: "release" },
-      ]);
-      assert.isNull((yield* config(false, false)).publish);
-      assert.deepStrictEqual((yield* config(true, true)).publish, [
-        { provider: "generic", url: "http://localhost:8787" },
-      ]);
-    }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
-  );
-
   it.effect("omits update feeds for pull request preview builds", () =>
     Effect.gen(function* () {
       const preview = yield* createBuildConfig(

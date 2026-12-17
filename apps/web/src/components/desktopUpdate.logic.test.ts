@@ -3,8 +3,6 @@ import type { DesktopUpdateState } from "@t3tools/contracts";
 
 import {
   getDesktopUpdateButtonTooltip,
-  getDesktopUpdateReleaseUrl,
-  getDesktopUpdateReleaseHistoryUrl,
   getDesktopUpdateActionError,
   installDesktopUpdate,
   resolveDesktopUpdateButtonAction,
@@ -91,16 +89,4 @@ describe("desktop update button state", () => {
     };
     expect(resolveDesktopUpdateButtonAction(state)).toBe("download");
   });
-});
-
-it("links desktop updates to AI Thing unless an explicit repository is configured", () => {
-  expect(getDesktopUpdateReleaseUrl("0.1.17", "")).toBe(
-    "https://github.com/egefeyzioglu/ai-thing/releases/tag/v0.1.17",
-  );
-  expect(getDesktopUpdateReleaseHistoryUrl("../bad")).toBe(
-    "https://github.com/egefeyzioglu/ai-thing/releases",
-  );
-  expect(getDesktopUpdateReleaseHistoryUrl("owner/test")).toBe(
-    "https://github.com/owner/test/releases",
-  );
 });

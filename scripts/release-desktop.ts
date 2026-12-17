@@ -1,188 +1,233 @@
-// oxlint-disable effecttsgo/node-builtin-import -- Local release CLI streams large artifacts and runs macOS signing tools.
-import * as NodeChildProcess from "node:child_process";
+#!/usr/bin/env node
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect Digest requires the whole ZIP in memory. Node supports incremental SHA-512.
 import * as NodeCrypto from "node:crypto";
-import * as NodeFS from "node:fs";
-import * as NodePath from "node:path";
-import * as NodeUtil from "node:util";
-
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { DESKTOP_RELEASE_REPOSITORY as repository } from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
+import * as Console from "effect/Console";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import { Argument, Command, Flag } from "effect/cli";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { parseUpdateManifest } from "./lib/update-manifest.ts";
 
-export function stableVersion(input: string | undefined) {
-  if (
-    !input ||
-    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(input) ||
-    !input.split(".").every((part) => Number.isSafeInteger(Number(part)))
-  ) {
-    throw new Error("Expected a stable version, e.g. 0.1.17");
-  }
-  return input;
-}
+class ReleaseError extends Schema.TaggedError<ReleaseError>()("ReleaseError", {
+  message: Schema.String,
+}) {}
 
-export async function releaseAssets(directory: string, version: string) {
-  const manifest = NodePath.join(directory, "latest-mac.yml");
-  const update = parseUpdateManifest(NodeFS.readFileSync(manifest, "utf8"), manifest, "macOS");
+const execute = Effect.fn("desktopRelease.execute")(function* (
+  command: string,
+  args: string[],
+  capture = false,
+  env: Record<string, string> = {},
+) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const handle = yield* spawner.spawn(
+    ChildProcess.make(command, args, {
+      env,
+      extendEnv: true,
+      stdout: capture ? "pipe" : "inherit",
+      stderr: "inherit",
+    }),
+  );
+  const stdout = capture ? yield* Stream.mkString(Stream.decodeText(handle.stdout)) : "";
+  const code = yield* handle.exitCode;
+  if (code !== 0)
+    return yield* new ReleaseError({ message: `${command} failed with exit code ${code}` });
+  return stdout.trim();
+}, Effect.scoped);
+
+const output = (command: string, ...args: string[]) => execute(command, args, true);
+const run = (command: string, ...args: string[]) => execute(command, args);
+
+export const releaseAssets = Effect.fn("desktopRelease.releaseAssets")(function* (
+  directory: string,
+  version: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const manifest = path.join(directory, "latest-mac.yml");
+  const raw = yield* fs.readFileString(manifest);
+  const update = yield* Effect.try({
+    try: () => parseUpdateManifest(raw, manifest, "macOS"),
+    catch: (cause) => new ReleaseError({ message: String(cause) }),
+  });
   const base = `AI-Thing-${version}-arm64`;
-  const zip = NodePath.join(directory, base + ".zip");
-  const dmg = NodePath.join(directory, base + ".dmg");
+  const zip = path.join(directory, base + ".zip");
+  const dmg = path.join(directory, base + ".dmg");
   if (
     update.version !== version ||
     update.files.length !== 2 ||
     !["zip", "dmg"].every((ext) => update.files.some((file) => file.url === base + "." + ext))
   ) {
-    throw new Error("Expected the requested arm64 ZIP and DMG in latest-mac.yml");
+    return yield* new ReleaseError({
+      message: "Expected the requested arm64 ZIP and DMG in latest-mac.yml",
+    });
   }
   for (const file of update.files) {
-    const path = NodePath.join(directory, file.url);
+    const artifact = path.join(directory, file.url);
     const hash = NodeCrypto.createHash("sha512");
-    for await (const chunk of NodeFS.createReadStream(path)) hash.update(chunk);
+    yield* Stream.runForEach(fs.stream(artifact), (chunk) => Effect.sync(() => hash.update(chunk)));
     if (
       !file.size ||
-      NodeFS.statSync(path).size !== file.size ||
+      Number((yield* fs.stat(artifact)).size) !== file.size ||
       hash.digest("base64") !== file.sha512
     ) {
-      throw new Error(`Size or SHA-512 mismatch for ${file.url}`);
+      return yield* new ReleaseError({ message: `Size or SHA-512 mismatch for ${file.url}` });
     }
   }
-  const maps = [zip, dmg]
-    .map((file) => file + ".blockmap")
-    .filter((file) => NodeFS.existsSync(file));
+  const maps = yield* Effect.filter([zip + ".blockmap", dmg + ".blockmap"], (file) =>
+    fs.exists(file),
+  );
   return { zip, assets: [manifest, zip, dmg, ...maps] };
-}
+});
 
-function run(command: string, ...args: string[]) {
-  NodeChildProcess.execFileSync(command, args, { stdio: "inherit" });
-}
-
-function output(command: string, ...args: string[]) {
-  return NodeChildProcess.execFileSync(command, args, { encoding: "utf8" }).trim();
-}
-
-function checkSource(commit: string) {
-  if (output("git", "status", "--porcelain") || output("git", "rev-parse", "HEAD") !== commit) {
-    throw new Error("Publishing requires a clean checkout at the commit being built.");
-  }
-  if (output("gh", "api", `repos/${repository}/commits/main`, "--jq", ".sha") !== commit) {
-    throw new Error(`Publish from the current main commit on ${repository}.`);
-  }
-}
-
-function verifyApp(zip: string) {
-  const temp = NodeFS.mkdtempSync(NodePath.join(NodePath.resolve("release"), "verify-"));
-  try {
-    run("ditto", "-x", "-k", zip, temp);
-    const app = NodePath.join(temp, "AI Thing.app");
-    run("codesign", "--verify", "--deep", "--strict", app);
-    run("xcrun", "stapler", "validate", app);
-    run("spctl", "--assess", "--type", "execute", "--verbose", app);
-    const feed = NodeFS.readFileSync(
-      NodePath.join(app, "Contents/Resources/app-update.yml"),
-      "utf8",
-    );
-    const [owner, repo] = repository.split("/");
-    for (const line of ["provider: github", `owner: ${owner}`, `repo: ${repo}`]) {
-      if (!feed.split(/\r?\n/).includes(line))
-        throw new Error(`Unexpected update feed, missing ${line}`);
-    }
-  } finally {
-    NodeFS.rmSync(temp, { recursive: true, force: true });
-  }
-}
-
-async function main() {
-  const { values, positionals } = NodeUtil.parseArgs({
-    options: { publish: { type: "boolean" } },
-    allowPositionals: true,
-  });
-  const version = stableVersion(positionals.length === 1 ? positionals[0] : undefined);
+const checkSource = Effect.fn("desktopRelease.checkSource")(function* (commit: string) {
   if (
-    HostProcess.Platform.defaultValue() !== "darwin" ||
-    HostProcess.Architecture.defaultValue() !== "arm64"
+    (yield* output("git", "status", "--porcelain")) ||
+    (yield* output("git", "rev-parse", "HEAD")) !== commit
   ) {
-    throw new Error("Run this release on an Apple Silicon Mac.");
+    return yield* new ReleaseError({
+      message: "Publishing requires a clean checkout at the commit being built.",
+    });
   }
-  const commit = output("git", "rev-parse", "HEAD");
-  const tag = "v" + version;
-  if (values.publish) {
-    checkSource(commit);
-    const latest = output(
-      "gh",
-      "release",
-      "list",
-      "--repo",
-      repository,
-      "--exclude-drafts",
-      "--exclude-pre-releases",
-      "--json",
-      "tagName",
-      "--jq",
-      ".[].tagName",
-    );
-    for (const previous of latest.split("\n").filter(Boolean)) {
-      if (compareSemverVersions(version, previous) <= 0)
-        throw new Error(`Already released ${previous}`);
+  if ((yield* output("gh", "api", `repos/${repository}/commits/main`, "--jq", ".sha")) !== commit) {
+    return yield* new ReleaseError({
+      message: `Publish from the current main commit on ${repository}.`,
+    });
+  }
+});
+
+const verifyApp = Effect.fn("desktopRelease.verifyApp")(function* (zip: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const temp = yield* fs.makeTempDirectoryScoped({ prefix: "verify-" });
+  yield* run("ditto", "-x", "-k", zip, temp);
+  const app = path.join(temp, "AI Thing.app");
+  yield* run("codesign", "--verify", "--deep", "--strict", app);
+  yield* run("xcrun", "stapler", "validate", app);
+  yield* run("spctl", "--assess", "--type", "execute", "--verbose", app);
+  const feed = yield* fs.readFileString(path.join(app, "Contents/Resources/app-update.yml"));
+  const [owner, repo] = repository.split("/");
+  for (const line of ["provider: github", `owner: ${owner}`, `repo: ${repo}`]) {
+    if (!feed.split(/\r?\n/).includes(line))
+      return yield* new ReleaseError({ message: `Unexpected update feed, missing ${line}` });
+  }
+}, Effect.scoped);
+
+const command = Command.make(
+  "release-desktop",
+  {
+    version: Argument.String("version"),
+    publish: Flag.Boolean("publish").pipe(Flag.withDefault(false)),
+  },
+  Effect.fn("desktopRelease.main")(function* ({ version, publish }) {
+    if (
+      !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
+      !version.split(".").every((part) => Number.isSafeInteger(Number(part)))
+    ) {
+      return yield* new ReleaseError({ message: "Expected a stable version, e.g. 0.1.17" });
     }
-    const tags = output(
-      "gh",
-      "api",
-      `repos/${repository}/git/matching-refs/tags/${tag}`,
-      "--jq",
-      ".[].ref",
-    );
-    if (tags.split("\n").includes("refs/tags/" + tag)) throw new Error(`Tag ${tag} already exists`);
-  }
-  NodeFS.mkdirSync("release", { recursive: true });
-  const directory = NodeFS.mkdtempSync(NodePath.resolve("release", tag + "-"));
-  NodeChildProcess.execFileSync(
-    process.execPath,
-    [
-      "scripts/build-desktop-artifact.ts",
-      "--platform",
-      "mac",
-      "--target",
-      "dmg",
-      "--arch",
-      "arm64",
-      "--signed",
-      "--build-version",
-      version,
-      "--output-dir",
-      directory,
-    ],
-    {
-      stdio: "inherit",
-      env: {
-        ...process.env,
+    if (
+      (yield* HostProcess.Platform) !== "darwin" ||
+      (yield* HostProcess.Architecture) !== "arm64"
+    ) {
+      return yield* new ReleaseError({ message: "Run this release on an Apple Silicon Mac." });
+    }
+    const commit = yield* output("git", "rev-parse", "HEAD");
+    const tag = "v" + version;
+    if (publish) {
+      yield* checkSource(commit);
+      const latest = yield* output(
+        "gh",
+        "release",
+        "list",
+        "--repo",
+        repository,
+        "--exclude-drafts",
+        "--exclude-pre-releases",
+        "--json",
+        "tagName",
+        "--jq",
+        ".[].tagName",
+      );
+      for (const previous of latest.split("\n").filter(Boolean)) {
+        if (compareSemverVersions(version, previous) <= 0)
+          return yield* new ReleaseError({ message: `Already released ${previous}` });
+      }
+      const tags = yield* output(
+        "gh",
+        "api",
+        `repos/${repository}/git/matching-refs/tags/${tag}`,
+        "--jq",
+        ".[].ref",
+      );
+      if (tags.split("\n").includes("refs/tags/" + tag))
+        return yield* new ReleaseError({ message: `Tag ${tag} already exists` });
+    }
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    yield* fs.makeDirectory("release", { recursive: true });
+    const directory = yield* fs.makeTempDirectory({
+      directory: path.resolve("release"),
+      prefix: tag + "-",
+    });
+    yield* execute(
+      "node",
+      [
+        "scripts/build-desktop-artifact.ts",
+        "--platform",
+        "mac",
+        "--target",
+        "dmg",
+        "--arch",
+        "arm64",
+        "--signed",
+        "--build-version",
+        version,
+        "--output-dir",
+        directory,
+      ],
+      false,
+      {
         T3CODE_DESKTOP_UPDATE_REPOSITORY: repository,
         T3CODE_DESKTOP_SKIP_BUILD: "false",
         T3CODE_DESKTOP_MOCK_UPDATES: "false",
       },
-    },
-  );
-  const { zip, assets } = await releaseAssets(directory, version);
-  verifyApp(zip);
-  console.log(`Verified ${tag} in ${directory}`);
-  if (!values.publish) return;
-  checkSource(commit);
-  // Keep the feed unchanged until all assets have uploaded successfully.
-  run(
-    "gh",
-    "release",
-    "create",
-    tag,
-    "--repo",
-    repository,
-    "--target",
-    commit,
-    "--title",
-    `AI Thing ${version}`,
-    "--generate-notes",
-    "--draft",
-    ...assets,
-  );
-  run("gh", "release", "edit", tag, "--repo", repository, "--draft=false", "--latest");
-}
+    );
+    const { zip, assets } = yield* releaseAssets(directory, version);
+    yield* verifyApp(zip);
+    yield* Console.log(`Verified ${tag} in ${directory}`);
+    if (!publish) return;
+    yield* checkSource(commit);
+    // Keep the feed unchanged until all assets have uploaded successfully.
+    yield* run(
+      "gh",
+      "release",
+      "create",
+      tag,
+      "--repo",
+      repository,
+      "--target",
+      commit,
+      "--title",
+      `AI Thing ${version}`,
+      "--generate-notes",
+      "--draft",
+      ...assets,
+    );
+    yield* run("gh", "release", "edit", tag, "--repo", repository, "--draft=false", "--latest");
+  }),
+);
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  Command.run(command, { version: "0.0.0" }).pipe(
+    Effect.provide(NodeServices.layer),
+    NodeRuntime.runMain,
+  );
+}
