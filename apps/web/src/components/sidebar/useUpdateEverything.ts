@@ -86,7 +86,8 @@ export function useUpdateEverything(
   // ahead of it. Preview builds have no registry track. A managed fleet can install from an update
   // mirror that trails the registry, so it keeps the version this app found.
   const registry = useAtomValue(
-    lookUpNewest &&
+    !isElectron &&
+      lookUpNewest &&
       localUpdateVersion !== null &&
       cliReleaseChannelOf(APP_VERSION) !== "preview" &&
       machines.every((machine) => machine.serverConfig?.managedPolicy === undefined)
@@ -97,9 +98,13 @@ export function useUpdateEverything(
     localUpdateVersion ?? APP_VERSION,
     AsyncResult.isSuccess(registry) ? (registry.value?.version ?? null) : null,
   );
+  // Desktop releases bundle the local server. Remote CLI archives have a separate feed.
+  const serverCandidates = isElectron
+    ? machines.filter((machine) => machine.hostedByThisApp)
+    : machines;
   const { targets: servers, skipped } = channelSwitch
-    ? collectChannelSwitchTargets(machines, channelSwitch, resolve)
-    : collectServerUpdateTargets(machines, targetVersion, resolve);
+    ? collectChannelSwitchTargets(serverCandidates, channelSwitch, resolve)
+    : collectServerUpdateTargets(serverCandidates, targetVersion, resolve);
   // Track-only hosts save a setting and restart nothing, so they are neither listed nor counted.
   const moving = servers.filter((server) => server.trackOnly !== true);
   const restarts = collectRestartingMachines(machines, moving, localUpdateVersion !== null);

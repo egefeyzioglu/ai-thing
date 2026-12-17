@@ -1,8 +1,26 @@
 # Release Runbook
 
-Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
+## Publish AI Thing for Apple Silicon
 
-## Channels and triggers
+Build locally on an Apple Silicon Mac with the [signing credentials](#apple-signing-and-notarization-macos) configured, workspace dependencies installed with `vp i --frozen-lockfile`, and GitHub CLI authenticated with release access to `egefeyzioglu/ai-thing`. Choose a stable version higher than the installed version and all previous releases.
+
+```sh
+# Build, notarize and verify locally. This leaves the artifacts under release/.
+APPLE_KEYCHAIN_PROFILE=ai-thing vp run release:desktop 0.1.17
+
+# Rebuild from a clean checkout of the current GitHub main commit and publish.
+APPLE_KEYCHAIN_PROFILE=ai-thing vp run release:desktop 0.1.17 --publish
+```
+
+The publish command creates the tag and GitHub release. Leave the tag uncreated. The command uploads the DMG, update ZIP, blockmaps and `latest-mac.yml` to a draft before making it public. A retry stops if the tag or a matching draft already exists. Inspect any incomplete draft and remove it before rebuilding. The version applies to the bundled app and server without editing the checkout.
+
+Install the first signed DMG manually on Macs without a configured feed. For the first upgrade test, keep that build in Applications, publish a higher version, then use Check for Updates, download and install. Confirm the app reopens at the new version with existing projects and threads intact.
+
+## Historical upstream workflow
+
+The automation described below is absent from AI Thing. Use the local command above for desktop releases.
+
+### Channels and triggers
 
 - **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the commit from the **highest published nightly version** using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`.
 - **Nightly (scheduled every 30 min when new commits exist and >=6 h elapsed, or manual `channel=nightly` on `main`):** Publishes a GitHub prerelease, `nightly` desktop updater channel, `nightly` npm dist-tag, hosted `nightly` web alias, and marketing site. Does not bump versions on `main`.
