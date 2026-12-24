@@ -171,11 +171,7 @@ function isT3RuntimeBlock(text: string): boolean {
     "</image_tools>",
   );
   if (afterImages === null) return false;
-  const rest = skipSection(
-    afterImages,
-    "<pull_request_linking>",
-    "</pull_request_linking>",
-  );
+  const rest = skipSection(afterImages, "<pull_request_linking>", "</pull_request_linking>");
   if (rest === null) return false;
   const feedback = FEEDBACK_LINES.find((line) => rest.startsWith(line)) ?? "";
   return (
