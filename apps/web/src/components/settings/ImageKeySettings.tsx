@@ -1,13 +1,13 @@
 import { useAtomRefresh } from "@effect/atom-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { ensureLocalApi } from "../../localApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   IMAGE_PROVIDER_KEYS,
   type ImagesAccountInput,
   type ImagesAccountResult,
-  type EnvironmentId,
   type ImageProviderKey,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/images";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 

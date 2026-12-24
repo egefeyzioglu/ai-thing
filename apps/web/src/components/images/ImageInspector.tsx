@@ -1,11 +1,10 @@
 import { useGT, T } from "gt-react";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  ThreadId,
   parseImageVersionRef,
-  type EnvironmentId,
   type ImageIndexEntry,
   type ImageVersion,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/images";
 import {
   AtSign,
   Check,
@@ -25,7 +24,7 @@ import { useComposerDraftStore, type ComposerThreadTarget } from "~/composerDraf
 import { cn } from "~/lib/utils";
 import { imagesEnvironment } from "~/state/images";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { RelativeTime } from "../RelativeTime";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "~/components/ui/collapsible";
@@ -303,7 +302,12 @@ export function ImageInspector({
               {!isCurrent ? gt` (current v${{ value1: current }})` : ""}
               {width && height ? ` · ${width} × ${height}` : ""}
               {version ? ` · ${formatImageBytes(version.size)}` : ""}
-              {version ? ` · ${formatRelativeTimeLabel(version.createdAt)}` : ""}
+              {version ? (
+                <>
+                  {" · "}
+                  <RelativeTime timestamp={version.createdAt} />
+                </>
+              ) : null}
               {version?.rejected ? gt` · dropped` : ""}
             </div>
           </div>

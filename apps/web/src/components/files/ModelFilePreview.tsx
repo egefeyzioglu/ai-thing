@@ -1,9 +1,7 @@
-import {
-  AuthTerminalOperateScope,
-  type AssetResource,
-  type EnvironmentId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { AssetResource } from "@t3tools/contracts/assets";
+import { AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { workspaceRelativeFilePath } from "@t3tools/shared/path";
 import { T, useGT } from "gt-react";
 import { lazy, Suspense, useState } from "react";

@@ -8,16 +8,16 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   type ImageFamilyGraph,
   type ImageManifest,
   type ImageVersion,
   ImagesError,
-  type McpCapabilityUnavailableError,
-  type ThreadId,
   imageVersionRef,
   parseImageVersionRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/images";
+import type { McpCapabilityUnavailableError } from "@t3tools/contracts/previewAutomation";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 

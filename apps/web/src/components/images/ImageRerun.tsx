@@ -2,13 +2,8 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import { useAtomRefresh } from "@effect/atom-react";
 import { useGT, T } from "gt-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import {
-  ThreadId,
-  type EnvironmentId,
-  type ImageModelInfo,
-  type ImageResolution,
-  type ImageVersion,
-} from "@t3tools/contracts";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ImageModelInfo, ImageResolution, ImageVersion } from "@t3tools/contracts/images";
 import { Play } from "lucide-react";
 import { useRef, useState } from "react";
 

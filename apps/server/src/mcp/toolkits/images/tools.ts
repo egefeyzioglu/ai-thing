@@ -1,4 +1,4 @@
-import { ImageResolution } from "@t3tools/contracts";
+import { ImageResolution } from "@t3tools/contracts/images";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool } from "effect/ai";
 

@@ -1,5 +1,5 @@
 import { T, useGT } from "gt-react";
-import { ThreadId, type EnvironmentId } from "@t3tools/contracts";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   Check,
   ChevronLeftIcon,

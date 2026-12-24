@@ -1,17 +1,16 @@
 import { useGT, T } from "gt-react";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  ThreadId,
   parseImageVersionRef,
-  type EnvironmentId,
   type ImageFamilyGraph,
   type ImageFamilyNode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/images";
 import { ImageOff, Star, Unlink } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { imagesEnvironment } from "~/state/images";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { RelativeTime } from "../RelativeTime";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 
@@ -117,7 +116,7 @@ function LineageRow({
         <span className="block truncate text-2xs text-muted-foreground">
           {node.kind}
           {node.rejected ? gt` · dropped` : ""}
-          {node.inferred ? gt` · guessed` : ""} · {formatRelativeTimeLabel(node.createdAt)}
+          {node.inferred ? gt` · guessed` : ""} · <RelativeTime timestamp={node.createdAt} />
         </span>
       </button>
       {node.inferred ? (

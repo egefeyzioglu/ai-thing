@@ -16,7 +16,7 @@ import {
   type ImageVersionSource,
   imageVersionRef,
   parseImageVersionRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/images";
 
 const SCHEMA_VERSION = 1;
 

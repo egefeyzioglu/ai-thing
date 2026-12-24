@@ -1,5 +1,6 @@
 import { useGT, T } from "gt-react";
-import type { EnvironmentId, ImageIndexEntry } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ImageIndexEntry } from "@t3tools/contracts/images";
 import { Check, GitBranch, ImageOff, Star, X } from "lucide-react";
 import { memo } from "react";
 
