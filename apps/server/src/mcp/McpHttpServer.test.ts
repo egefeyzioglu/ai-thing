@@ -1377,7 +1377,9 @@ it.effect("offers agent feedback tools only while the setting is on, to every cl
         capabilities: new Set(["orchestration"]),
         issuedAt: 1,
       };
-      const settingsContext = yield* Layer.build(ServerSettings.layerTest());
+      const settingsContext = yield* Layer.build(
+        ServerSettings.layerTest({ agentFeedback: { mode: "on-request" } }),
+      );
       const settings = Context.get(settingsContext, ServerSettings.ServerSettingsService);
       const serverLayer = McpHttpServer.layerMcpTransport(
         Layer.mergeAll(
