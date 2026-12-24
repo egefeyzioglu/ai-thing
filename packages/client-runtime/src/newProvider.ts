@@ -831,7 +831,7 @@ function newProviderSources(
 }
 
 /** Whether closing the form would lose something: a chosen environment or anything entered. */
-export const hasNewProviderInput = (
+const hasNewProviderInput = (
   form: NewProviderForm,
   environments: ReadonlyArray<ProvidersEnvironment>,
 ): boolean =>

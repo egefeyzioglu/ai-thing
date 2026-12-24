@@ -116,7 +116,11 @@
       // UI component modules are copied and adapted as cohesive sets. Keep their
       // named subcomponents even before they have callers; the file audit still
       // reports an entire component module when nothing imports it.
-      "ignoreIssues": { "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"] },
+      // DiffStatLabel's extra export serves the Git panels AI Thing keeps but does not mount.
+      "ignoreIssues": {
+        "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"],
+        "src/components/chat/DiffStatLabel.tsx": ["exports"],
+      },
     },
     "apps/docs": {
       // The blume CLI loads its config and component overrides by file name.
