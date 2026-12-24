@@ -165,8 +165,14 @@ const skipSection = (text: string, open: string, close: string): string | null =
 function isT3RuntimeBlock(text: string): boolean {
   const infoEnd = text.indexOf("</runtime_info>");
   if (infoEnd === -1 || /[\r\n]/.test(text.slice(0, infoEnd))) return false;
-  const rest = skipSection(
+  const afterImages = skipSection(
     text.slice(infoEnd + "</runtime_info>".length).trimStart(),
+    "<image_tools>",
+    "</image_tools>",
+  );
+  if (afterImages === null) return false;
+  const rest = skipSection(
+    afterImages,
     "<pull_request_linking>",
     "</pull_request_linking>",
   );
