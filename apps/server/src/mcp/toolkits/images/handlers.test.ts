@@ -18,6 +18,7 @@ import * as VersionStore from "../../../images/VersionStore.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import { type ImagesToolHandlers, make as makeHandlers } from "./handlers.ts";
 
+const isJson = Schema.is(Schema.Json);
 const OUTPUT_FOLDER = "threads/2026-09-30-poster-drafts-spring-launch";
 
 const invocation = (
@@ -213,7 +214,7 @@ describe("image tool handlers", () => {
       expect(restored.text).toMatch(/^Restored hero.png@1 as version 3\. Saved /);
       expect(restored.structured).toMatchObject({ version: 3, ref: "hero.png@3" });
       // An uploaded version has no model, credits or cost; MCP rejects them as `undefined`.
-      expect(Schema.is(Schema.Json)(restored.structured)).toBe(true);
+      expect(isJson(restored.structured)).toBe(true);
       expect(VersionStore.readManifest(root, "hero.png")?.versions[2]).toMatchObject({
         threadId: THREAD_ID,
         parents: ["hero.png@1"],
