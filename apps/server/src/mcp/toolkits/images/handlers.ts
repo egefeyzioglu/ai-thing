@@ -167,11 +167,13 @@ export const make = Effect.gen(function* () {
         relativePath: path,
         ref: imageVersionRef(path, version.n),
         version: version.n,
-        width: version.width,
-        height: version.height,
-        model: version.source.model,
-        credits: version.source.credits,
-        estimatedCostUsd: version.source.estimatedCostUsd,
+        ...(version.width === undefined ? {} : { width: version.width }),
+        ...(version.height === undefined ? {} : { height: version.height }),
+        ...(version.source.model === undefined ? {} : { model: version.source.model }),
+        ...(version.source.credits === undefined ? {} : { credits: version.source.credits }),
+        ...(version.source.estimatedCostUsd === undefined
+          ? {}
+          : { estimatedCostUsd: version.source.estimatedCostUsd }),
       },
     } satisfies ImagesToolOutput;
   });
@@ -345,7 +347,7 @@ export const make = Effect.gen(function* () {
       );
       const lines: string[] = [];
       const images: Array<{ data: string; mimeType: string }> = [];
-      const saved: Array<Record<string, unknown>> = [];
+      const saved: Array<{ path: string; ref: string }> = [];
       const failures: string[] = [];
       for (const [i, outcome] of outcomes.entries()) {
         if (Result.isSuccess(outcome)) {

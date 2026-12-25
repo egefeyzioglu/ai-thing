@@ -177,5 +177,6 @@ export type ViewImageInput = Tool.Parameters<typeof ViewImageTool>;
 export interface ImagesToolOutput {
   readonly text: string;
   readonly images: ReadonlyArray<{ readonly data: string; readonly mimeType: string }>;
-  readonly structured?: Record<string, unknown>;
+  /** Strict JSON: one `undefined` value makes the whole reply fail to encode, after the image was paid for. */
+  readonly structured?: { readonly [key: string]: Schema.Json };
 }
