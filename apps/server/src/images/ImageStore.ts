@@ -5,6 +5,7 @@ import * as Clock from "effect/Clock";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   type ImageCommitResult,
   type ImageFamilyGraph,
@@ -21,10 +22,9 @@ import {
   type ImageVersion,
   type ImageVersionSource,
   ImagesError,
-  type ThreadId,
   imageVersionRef,
   parseImageVersionRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/images";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

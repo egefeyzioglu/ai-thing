@@ -1,16 +1,17 @@
 import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
+import type { AssetResource } from "@t3tools/contracts/assets";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   IMAGE_STORE_DIR,
   parseImageVersionRef,
-  type AssetResource,
-  type EnvironmentId,
   type ImageIndex,
   type ImageIndexEntry,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/images";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
-import { AsyncResult, type Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
 
 import { useAssetUrlState, type AssetUrlState } from "~/assets/assetUrls";
 import { imagesEnvironment } from "~/state/images";

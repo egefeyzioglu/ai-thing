@@ -4,8 +4,10 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 import sharp from "sharp";
 import { vi } from "vite-plus/test";
 import * as Deferred from "effect/Deferred";
@@ -16,6 +18,7 @@ import * as VersionStore from "../../../images/VersionStore.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import { type ImagesToolHandlers, make as makeHandlers } from "./handlers.ts";
 
+const isJson = Schema.is(Schema.Json);
 const OUTPUT_FOLDER = "threads/2026-09-30-poster-drafts-spring-launch";
 
 const invocation = (
@@ -210,6 +213,8 @@ describe("image tool handlers", () => {
       const restored = yield* call("restore_image_version", { path: "hero.png", version: 1 });
       expect(restored.text).toMatch(/^Restored hero.png@1 as version 3\. Saved /);
       expect(restored.structured).toMatchObject({ version: 3, ref: "hero.png@3" });
+      // An uploaded version has no model, credits or cost; MCP rejects them as `undefined`.
+      expect(isJson(restored.structured)).toBe(true);
       expect(VersionStore.readManifest(root, "hero.png")?.versions[2]).toMatchObject({
         threadId: THREAD_ID,
         parents: ["hero.png@1"],

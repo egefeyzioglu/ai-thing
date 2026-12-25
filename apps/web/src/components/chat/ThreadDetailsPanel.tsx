@@ -1,4 +1,6 @@
-import { AuthOrchestrationOperateScope, type ProjectScript } from "@t3tools/contracts";
+import type { ProjectScript } from "@t3tools/contracts/project";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { useRemoteOpenResolution } from "~/remoteOpen";
 import { useEnvironmentScope } from "~/state/session";
 import { shellEnvironment } from "~/state/shell";
@@ -6,7 +8,6 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { getLocalFileManagerName } from "~/lib/utils";
 import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
 import ProjectScriptsControl, { type ProjectScriptActionResult } from "../ProjectScriptsControl";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 
 import type { DraftId } from "../../composerDraftStore";
 import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
@@ -62,6 +63,7 @@ interface ThreadDetailsPanelProps extends Pick<
   onUpdateProjectScript: ComponentProps<typeof ProjectScriptsControl>["onUpdateScript"];
   onDeleteProjectScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
   envLocked: boolean;
+  machineLocked?: boolean;
   availableEnvironments: readonly EnvironmentOption[];
   autoEnvironmentLabel?: string | undefined;
   onAutoEnvironment?: (() => void) | undefined;
@@ -110,6 +112,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       ? { onActiveThreadBranchOverrideChange: props.onActiveThreadBranchOverrideChange }
       : {}),
     envLocked: props.envLocked,
+    machineLocked: props.machineLocked ?? props.envLocked,
     forceNewWorktree: props.forceNewWorktree ?? false,
     onComposerFocusRequest: props.onComposerFocusRequest,
     ...(props.onCheckoutPullRequestRequest
@@ -150,7 +153,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             density === "full" && visible.environment ? (
               <BranchToolbar
                 layout="panel"
-                panelSection="workspace"
+                panelSection="machine"
                 availableEnvironments={props.availableEnvironments}
                 {...(props.onEnvironmentChange
                   ? { onEnvironmentChange: props.onEnvironmentChange }
@@ -160,6 +163,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 {...branchToolbarProps}
               />
             ) : null,
+          workspace: null,
           openIn:
             density !== "essential" &&
             visible.openIn &&
@@ -223,7 +227,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               <ThreadDetailsTasks plan={props.taskList} compact={density !== "full"} />
             ) : null,
           usage: visible.usage ? (
-            <ThreadDetailsUsage {...props.usage} environmentId={props.environmentId} />
+            <ThreadDetailsUsage
+              {...props.usage}
+              environmentId={props.environmentId}
+              cwd={props.gitCwd}
+            />
           ) : null,
           context:
             visible.context && props.usage.contextWindow ? (
@@ -236,10 +244,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         return (
           <>
             <div className="group/details-items">
-              <ThreadDetailsBlocks order={order} blocks={blocks} density={density} />
+              <ThreadDetailsBlocks order={order} blocks={blocks} />
 
-              {/* Shown only when no section above has content, so an emptied card can be refilled. */}
-              <div className="p-2 group-has-[[data-thread-details-block]:not(:empty)]/details-items:hidden">
+              {/* Shown only when no section above has content, so an emptied card can be refilled.
+                  `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon. */}
+              <div className="p-2 group-has-[[data-thread-details-block]>*]/details-items:hidden">
                 <ThreadDetailsControl
                   size="xs"
                   variant="ghost"

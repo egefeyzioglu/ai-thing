@@ -1,6 +1,7 @@
-import { ImageResolution } from "@t3tools/contracts";
+import { ImageResolution } from "@t3tools/contracts/images";
 import * as Schema from "effect/Schema";
-import { McpSchema, Tool } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import { ImageStore } from "../../../images/ImageStore.ts";
@@ -176,5 +177,6 @@ export type ViewImageInput = Tool.Parameters<typeof ViewImageTool>;
 export interface ImagesToolOutput {
   readonly text: string;
   readonly images: ReadonlyArray<{ readonly data: string; readonly mimeType: string }>;
-  readonly structured?: Record<string, unknown>;
+  /** Strict JSON: one `undefined` value makes the whole reply fail to encode, after the image was paid for. */
+  readonly structured?: { readonly [key: string]: Schema.Json };
 }

@@ -1,5 +1,6 @@
 import { msg, useGT, T, useMessages } from "gt-react";
-import type { EnvironmentId, ImageIndex, ImageIndexEntry } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ImageIndex, ImageIndexEntry } from "@t3tools/contracts/images";
 import { FileText } from "lucide-react";
 import { useState } from "react";
 

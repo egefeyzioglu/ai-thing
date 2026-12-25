@@ -3,7 +3,7 @@ import {
   ImagesError,
   type ImagesAccountInput,
   type ImagesAccountResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/images";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

@@ -3,7 +3,8 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import { IMAGE_STORE_DIR, type OrchestrationV2DomainEvent } from "@t3tools/contracts";
+import { IMAGE_STORE_DIR } from "@t3tools/contracts/images";
+import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";

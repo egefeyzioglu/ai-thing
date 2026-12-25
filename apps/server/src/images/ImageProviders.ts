@@ -6,7 +6,7 @@ import * as Data from "effect/Data";
 import sharp from "sharp";
 import * as NodePath from "node:path";
 
-import type { ImageModelInfo, ImageProviderKey, ImageResolution } from "@t3tools/contracts";
+import type { ImageModelInfo, ImageProviderKey, ImageResolution } from "@t3tools/contracts/images";
 
 export type Provider = "openai" | "gemini" | "modelark";
 

@@ -1,5 +1,5 @@
 import { useGT, T } from "gt-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 
