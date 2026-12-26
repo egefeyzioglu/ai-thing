@@ -32,16 +32,12 @@ jobs:
       - name: Ensure Electron runtime is installed
         run: vp run --filter @t3tools/desktop ensure:electron
 
-      - name: Check unused code
-        if: github.event_name != 'pull_request'
-        run: vp run knip:check
-
       # The fork retains unused upstream code. Fail on any new finding, even if
-      # removing an import makes a file outside the diff unused.
+      # removing an import makes a file outside the diff unused. A push to main
+      # is compared with the commit main pointed at before it.
       - name: Check for new unused code
-        if: github.event_name == 'pull_request'
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           scan() {
             node scripts/knip-check.ts --cwd "$1" --report "$2" || {
