@@ -18,6 +18,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "stories/**/*.story.ts", "benchmarks/**/*.test.ts"],
+    // The benchmarks do seconds of real work on a virtual clock, which a loaded CI runner can double.
+    testTimeout: 30_000,
     setupFiles: [
       "../shared/src/testing/i18n.ts",
       "../shared/src/testing/longTempDir.ts",
