@@ -103,7 +103,6 @@
     "./paletteSearch": "./src/paletteSearch.ts",
     "./threadPullRequests": "./src/threadPullRequests.ts",
     "./composerTrigger": "./src/composerTrigger.ts",
-    "./triagePrompt": "./src/triagePrompt.ts",
     "./pullRequestComposerTrigger": "./src/pullRequestComposerTrigger.ts",
     "./composerInlineTokens": "./src/composerInlineTokens.ts",
     "./assistantCitations": "./src/assistantCitations.ts",

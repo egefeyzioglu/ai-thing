@@ -18,7 +18,6 @@ import {
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
 } from "@t3tools/client-runtime/state/thread-search";
-import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
@@ -67,7 +66,7 @@ import {
   openTabDetail,
 } from "../../navigation/rootNavigation.ts";
 import { environmentPresentations } from "../../state/environments.ts";
-import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
+import { beginNewChat, selectNewChatProject } from "../../state/newChat.ts";
 import { readNewThreadProject } from "../../state/newThreadProject.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -87,7 +86,6 @@ import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { useCanMoveThreadWorkspace } from "../thread/useThreadWorkspace.ts";
-import { startTriage } from "../triage/useStartTriage.ts";
 import {
   type CommandPaletteItem,
   type CommandPaletteResult,
@@ -126,7 +124,6 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   scheduledTasks: "clock",
   usage: "chart.bar.xaxis",
   archive: "archivebox",
-  triage: "stethoscope",
   agents: "person.2",
   files: "doc.text",
   terminal: "terminal",
@@ -309,7 +306,6 @@ function OpenCommandPaletteContent() {
   const presentations = useMemo(() => [...presentationById.values()], [presentationById]);
   const projects = useAtomValue(environmentProjects.projectsAtom);
   const threads = useAtomValue(paletteThreadShellsAtom);
-  const draft = useAtomValue(newChatDraftAtom);
   const boringSidebarEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.boringSidebarEnabled);
 
   const selection = useAtomValue(selectionAtom);
@@ -362,22 +358,6 @@ function OpenCommandPaletteContent() {
     environmentLabels ? { environmentLabels } : {},
   );
 
-  const draftEnvironmentId = activeRoute.name === "NewChat" ? (draft?.environmentId ?? null) : null;
-  const triageEnvironmentId = pickTriageEnvironment({
-    onScreen: activeThreadRef?.environmentId ?? draftEnvironmentId,
-    connected: searchEnvironmentIds,
-    supportsTriage: (environmentId) =>
-      appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId))?.environment
-        .capabilities.triage === true,
-  });
-  const triagePermitted = useAtomValue(
-    serverEnvironment.prepareTriage.permissionAtom(triageEnvironmentId),
-  );
-  const triageCapable =
-    triageEnvironmentId !== null &&
-    appAtomRegistry.get(serverEnvironment.configValueAtom(triageEnvironmentId))?.environment
-      .capabilities.triage === true;
-  const canTriage = triagePermitted && triageCapable;
   const guestSharePermitted = useAtomValue(
     serverEnvironment.createGuestShare.permissionAtom(activeThreadRef?.environmentId ?? null),
   );
@@ -523,18 +503,6 @@ function OpenCommandPaletteContent() {
       run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
     });
 
-    if (canTriage && triageEnvironmentId !== null) {
-      const label = labelByEnvironmentId.get(triageEnvironmentId);
-      actions.push({
-        key: "triage",
-        kind: "action",
-        title: m(msg("Triage an issue")),
-        detail: label ? m(msg`On ${{ environment: label }}`) : m(msg("On this machine")),
-        searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
-        run: () => void startTriage(triageEnvironmentId),
-      });
-    }
-
     const projectByKey = new Map(
       projects.map((project) => [scopedKey(project.environmentId, project.id), project] as const),
     );
@@ -664,14 +632,12 @@ function OpenCommandPaletteContent() {
     boringSidebarEnabled,
     canMoveWorkspace,
     shareWithGuestAllowed,
-    canTriage,
     labelByEnvironmentId,
     m,
     presentations.length,
     projectOrder,
     projects,
     threads,
-    triageEnvironmentId,
   ]);
 
   const rankedMessageKeys = useMemo(() => {

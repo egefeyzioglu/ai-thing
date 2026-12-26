@@ -55,7 +55,6 @@ import {
   useQuietThreadShell,
 } from "../../state/entities";
 import { readNewThreadProject } from "../../state/new-thread-project";
-import { environmentPresentations } from "../../state/presentation";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useThreadSearch } from "../../state/queries";
 import { requestThreadMessageJump } from "../threads/threadMessageJump";
@@ -67,16 +66,12 @@ import {
   threadCanStartHandoff,
 } from "@t3tools/client-runtime/state/peerLinks";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
-import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { serverEnvironment } from "../../state/server";
 import { useWorkspaceEnvironments } from "../../state/workspace";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { ThreadSearchMatchExcerpt } from "../threads/thread-search-match";
-import { useStartTriage } from "../triage/useStartTriage";
-import { useActiveNewTaskEnvironmentId } from "../../state/active-new-task";
 import {
   filterCommandPaletteItems,
   nextPaletteIndex,
@@ -305,21 +300,6 @@ export function CommandPalette(props: {
     query.startsWith(">") ? "" : query,
     environmentLabels === undefined ? {} : { environmentLabels },
   );
-  // Without providers, so a provider status push leaves the palette alone.
-  const serverConfigs = useAtomValue(environmentPresentations.serverConfigsAtom);
-  const startTriage = useStartTriage();
-  const draftEnvironmentId = useActiveNewTaskEnvironmentId();
-  const triageEnvironmentId = pickTriageEnvironment({
-    // The route names the machine even before the thread shell loads.
-    onScreen: activeThreadRef?.environmentId ?? draftEnvironmentId,
-    connected: searchEnvironmentIds,
-    supportsTriage: (environmentId) =>
-      serverConfigs.get(environmentId)?.environment.capabilities.triage === true,
-  });
-  const canTriage =
-    useAtomValue(serverEnvironment.prepareTriage.permissionAtom(triageEnvironmentId)) &&
-    triageEnvironmentId !== null &&
-    serverConfigs.get(triageEnvironmentId)?.environment.capabilities.triage === true;
   const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
@@ -427,21 +407,6 @@ export function CommandPalette(props: {
           gt`Boring sidebar (group by project)`,
         ],
         run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
-      });
-    }
-    if (canTriage) {
-      const triageEnvironmentLabel = savedConnectionsById[triageEnvironmentId]?.environmentLabel;
-      actions.push({
-        key: "triage",
-        kind: "action",
-        title: gt`Triage an issue`,
-        // Mobile has no triage hero, so name the machine before it starts.
-        detail:
-          triageEnvironmentLabel !== undefined
-            ? gt`On ${{ environment: triageEnvironmentLabel }}`
-            : gt`On this machine`,
-        searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
-        run: () => void startTriage(triageEnvironmentId),
       });
     }
     const projectByKey = new Map(
@@ -597,7 +562,6 @@ export function CommandPalette(props: {
     boringSidebarEnabled,
     savePreferences,
     environments.length,
-    canTriage,
     canShareWithGuest,
     canMoveThreads,
     canMoveWorkspace,
@@ -607,9 +571,7 @@ export function CommandPalette(props: {
     runCommand,
     savedConnectionsById,
     selectDetail,
-    startTriage,
     threads,
-    triageEnvironmentId,
     gt,
   ]);
   const rankedMessageKeys = useMemo(() => {

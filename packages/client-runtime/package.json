@@ -207,7 +207,6 @@
     "./state/thread-search": "./src/state/threadSearch.ts",
     "./state/thread-alert-kinds": "./src/state/threadAlertKinds.ts",
     "./state/thread-visits": "./src/state/threadVisits.ts",
-    "./state/triage-target": "./src/state/triageTarget.ts",
     "./state/turn-item-presentation": "./src/state/turnItemPresentation.ts",
     "./state/vcs": "./src/state/vcs.ts",
     "./work-log/user-input": "./src/work-log/userInput.ts",

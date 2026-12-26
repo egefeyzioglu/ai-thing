@@ -1,4 +1,4 @@
-import { ActiveNewTaskContext, ActiveNewTaskEnvironmentContext } from "../../state/active-new-task";
+import { ActiveNewTaskContext } from "../../state/active-new-task";
 import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { mSource, msg, useMessages } from "gt-react-native";
@@ -20,7 +20,6 @@ import {
 } from "@t3tools/contracts/providerPolicy";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { threadContextsOutsideEnvironment } from "@t3tools/shared/composerContextReferences";
-import { isTriagePrompt, replaceTriagePlaybookLink } from "@t3tools/shared/triagePrompt";
 import * as Arr from "effect/Array";
 import * as Function from "effect/Function";
 
@@ -109,7 +108,6 @@ import {
   stampedEnvironmentProjectsLoading,
   updateNewTaskFlowState,
 } from "./new-task-flow-state";
-import { usePrepareTriage } from "../triage/usePrepareTriage";
 import { useEnvironmentShellReadiness } from "../../state/shell";
 import { useWorktreeRepositoryChoices } from "../../state/use-worktree-repository-choices";
 import {
@@ -672,7 +670,6 @@ export function NewTaskFlowProvider(
   };
 
   const openScratch = useAtomCommand(projectEnvironment.openScratch, { reportFailure: false });
-  const prepareTriage = usePrepareTriage();
   const [switchingToEnvironmentId, setSwitchingToEnvironmentId] = useState<EnvironmentId | null>(
     null,
   );
@@ -690,27 +687,14 @@ export function NewTaskFlowProvider(
     const request = {};
     latestSwitchRef.current = request;
     setSwitchingToEnvironmentId(environmentId);
-    // A triage draft takes its session along: the playbook and context files
-    // exist only on the machine that prepared them.
-    const { draftKey, projectKey } = readFlow();
-    const triage =
-      draftKey !== null && isTriagePrompt(getComposerDraftSnapshot(draftKey).text)
-        ? await prepareTriage(environmentId)
-        : null;
-    const result =
-      triage?._tag === "Failure" ? triage : await openScratch({ environmentId, input: {} });
+    const { projectKey } = readFlow();
+    const result = await openScratch({ environmentId, input: {} });
     if (latestSwitchRef.current !== request) return false;
     latestSwitchRef.current = null;
     setSwitchingToEnvironmentId(null);
     // A project picked while this waited stands.
     if (readFlow().projectKey !== projectKey) return false;
     if (result._tag === "Success") {
-      if (triage?._tag === "Success" && draftKey !== null && readFlow().draftKey === draftKey) {
-        // Read now, so text typed while the machine prepared the session is kept.
-        const text = getComposerDraftSnapshot(draftKey).text;
-        const nextText = replaceTriagePlaybookLink(text, triage.value.prompt);
-        if (nextText !== text) setComposerDraftText(draftKey, nextText);
-      }
       setProject(result.value);
       return true;
     }
@@ -719,9 +703,7 @@ export function NewTaskFlowProvider(
       Dialog.alert(
         messages(msg("Could not switch machine")),
         errorDisplayMessage(error, messages) ??
-          (triage?._tag === "Failure"
-            ? messages(msg("The server could not prepare triage."))
-            : messages(msg("The folder for threads without a project could not be created."))),
+          messages(msg("The folder for threads without a project could not be created.")),
       );
     }
     return false;
@@ -1063,11 +1045,7 @@ export function NewTaskFlowProvider(
 
   return (
     <ActiveNewTaskContext value={activeNewTask}>
-      <ActiveNewTaskEnvironmentContext
-        value={activeNewTask === null ? null : (selectedProject?.environmentId ?? null)}
-      >
-        <NewTaskFlowContext.Provider value={value}>{props.children}</NewTaskFlowContext.Provider>
-      </ActiveNewTaskEnvironmentContext>
+      <NewTaskFlowContext.Provider value={value}>{props.children}</NewTaskFlowContext.Provider>
     </ActiveNewTaskContext>
   );
 }
