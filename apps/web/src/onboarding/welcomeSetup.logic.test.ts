@@ -250,10 +250,10 @@ describe("agentSetupSteps", () => {
       },
     });
     expect(steps("signIn", device)).toEqual({
-      kinds: ["install", "copyCode", "enterCode"],
+      kinds: ["install", "enterCode"],
       current: 1,
     });
-    expect(steps("signIn", device, { copied: true }).current).toBe(2);
+    expect(steps("signIn", device, { opened: true }).current).toBe(1);
   });
 
   it("fills in a form with no page, such as an API key", () => {

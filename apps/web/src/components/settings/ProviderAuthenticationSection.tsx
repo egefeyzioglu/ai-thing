@@ -29,6 +29,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { SettingsRow } from "./settingsLayout";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { DeviceCodeButton, SignInDeadline, SignInFailure } from "./ProviderSignIn";
 import { readProviderAuthCallbackMode } from "./providerSignInRouting";
 
 const ProviderAuthTerminal = lazy(() => import("./ProviderAuthTerminal"));
@@ -106,7 +107,6 @@ export function ProviderAuthenticationSection({
           : usesCredentials
             ? gt`Connect on ${{ environment: environmentLabel }} to load models.`
             : gt`Sign in on ${{ environment: environmentLabel }}.`;
-  const statusMessage = auth?.phase === "failed" ? auth.message : null;
   const disabled = readOnly || pending || query.error !== null || isDiscovering;
   const draftId = `${auth?.flowId ?? ""}:${interaction?.id ?? ""}`;
   const values = draft.id === draftId ? draft.values : {};
@@ -201,10 +201,10 @@ export function ProviderAuthenticationSection({
         )
       }
       status={
-        statusMessage ? (
-          <p role="status" className="[overflow-wrap:anywhere]">
-            {statusMessage}
-          </p>
+        auth?.phase === "failed" ? (
+          <SignInFailure message={auth.message} />
+        ) : auth?.phase === "waiting" ? (
+          <SignInDeadline auth={auth} />
         ) : undefined
       }
       control={
@@ -235,14 +235,24 @@ export function ProviderAuthenticationSection({
           ) : null}
           {url ? (
             <>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={disabled}
-                onClick={() => void openBrowser()}
-              >
-                <T>Open browser</T>
-              </Button>
+              {interaction?.type === "deviceCode" ? (
+                <DeviceCodeButton
+                  key={draftId}
+                  code={interaction.userCode}
+                  disabled={disabled}
+                  size="sm"
+                  onOpen={() => void openBrowser()}
+                />
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={disabled}
+                  onClick={() => void openBrowser()}
+                >
+                  <T>Open browser</T>
+                </Button>
+              )}
               <SharedTooltipTrigger
                 render={
                   <Button

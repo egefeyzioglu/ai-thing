@@ -7,7 +7,7 @@ AI Thing runs OpenAI's Codex CLI on your environment and uses the CLI's own sign
 Click **Set up** next to Codex on the Welcome page, or **Add provider → Codex → Sign in to Codex** in **Settings → Providers**. AI Thing installs the Codex CLI if it is missing, then signs you in.
 
 - **Same computer**: OpenAI's sign-in page opens in your browser. Sign in with your ChatGPT account and AI Thing updates.
-- **Another device**: AI Thing shows a code. Open the link, enter the code, and sign in. The first time, turn on device code sign-in in your ChatGPT security settings.
+- **On another device**, turn on device code sign-in in your ChatGPT security settings the first time. Select **Copy code and open browser**, then paste the code on the sign-in page. If the code expires, restart sign-in in AI Thing to get a new one.
 - **API key**: Pick **API key** as the sign-in method and paste your key.
 - **Your own login**: You can also run `codex login` on the environment's machine. To use a custom binary or `CODEX_HOME`, add a Codex instance with **Configure manually**. See [provider setup](./install.md#providers).
 

@@ -34,6 +34,7 @@ import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { T, useGT, useMessages } from "gt-react";
 
+import { SignInDeadline, SignInFailure } from "./ProviderSignIn";
 import { ensureLocalApi } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
@@ -489,7 +490,9 @@ function ManagedCodexSetup({
     gt`Finishing sign-in...`
   ) : installActive ? (
     managedCodexStatus(installation, megabytes, resolveMessage)
-  ) : authActive || auth?.phase === "failed" || auth?.phase === "cancelled" ? (
+  ) : auth?.phase === "failed" ? (
+    <SignInFailure message={auth.message} />
+  ) : authActive || auth?.phase === "cancelled" ? (
     signInHint !== null ? (
       resolveMessage(signInHint)
     ) : (
@@ -676,6 +679,7 @@ function ManagedCodexSetup({
       <SettingsRow
         title={gt`ChatGPT account`}
         description={accountDescription}
+        status={auth?.phase === "waiting" ? <SignInDeadline auth={auth} /> : undefined}
         control={
           <div className="flex max-w-88 flex-wrap items-center justify-end gap-2">
             {authActive ? (
@@ -764,7 +768,9 @@ function ManagedCodexSetup({
                     ? gt`Setting up...`
                     : hasSavedAccount
                       ? gt`Reconnect account`
-                      : gt`Continue with ChatGPT`}
+                      : auth?.phase === "failed"
+                        ? gt`Retry sign-in`
+                        : gt`Continue with ChatGPT`}
                 </ChatGptConnectionButton>
                 {hasSavedAccount ? (
                   <Button

@@ -439,6 +439,34 @@ it("offers a copyable sign-in link when the browser blocks the pop-up", async ()
   expect(pageText()).not.toContain("claude.ai opened");
 });
 
+it("shows the sign-in deadline and replaces an expired Claude code form with a retry", async () => {
+  setup([agent("claudeAgent", "Claude Code", signedOut), agent("codex", "Codex")]);
+  signInsStartWith({
+    claudeAgent: { ...claudeBrowser(true), expiresAt: "2030-01-01T12:00:00.000Z" },
+  });
+  await using _screen = await mountWelcome();
+
+  await click("Set up Claude Code");
+  await vi.waitFor(() => expect(pageText()).toContain("Sign-in expires at"));
+  await click("Open claude.ai");
+  await vi.waitFor(() => screenInput("Code from claude.ai"));
+  await act(async () =>
+    setAuth(
+      "claudeAgent",
+      signIn("claudeAgent", {
+        phase: "failed",
+        message: "Sign-in timed out. Close the old sign-in tab and start again to get a new link.",
+      }),
+    ),
+  );
+  await vi.waitFor(() => expect(pageText()).toContain("Sign-in timed out"));
+  expect(document.querySelector('input[aria-label="Code from claude.ai"]')).toBeNull();
+  expect(pageText()).not.toContain("Sign-in expires at");
+  await click("Start again");
+  await vi.waitFor(() => expect(state.startProviderAuth).toHaveBeenCalledTimes(2));
+  expect(pageText()).not.toContain("Sign-in timed out");
+});
+
 it("opens the next agent once one is ready: a device code for Codex", async () => {
   setup([
     agent("claudeAgent", "Claude Code", signedOut),
@@ -463,14 +491,14 @@ it("opens the next agent once one is ready: a device code for Codex", async () =
   });
   await vi.waitFor(() => expect(state.startProviderAuth).toHaveBeenCalledTimes(2));
   await vi.waitFor(() => expect(pageText()).toContain("K7QF-2MXD"));
-  expect(pageText()).toContain("Copy your code");
-  await click("Copy code");
-  expect(pageText()).toContain("Enter it at auth.openai.com");
+  expect(pageText()).toContain("Enter this code at auth.openai.com");
   expect(pageText()).toContain(
     "First time? Turn on device code sign-in in ChatGPT security settings.",
   );
   expect(state.openExternal).not.toHaveBeenCalled();
-  await click("Open auth.openai.com");
+  using copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+  await click("Copy code and open browser");
+  expect(copy).toHaveBeenCalledWith("K7QF-2MXD");
   expect(state.openExternal).toHaveBeenCalledWith("https://auth.openai.com/codex/device");
   expect(pageText()).toContain("This page updates when you are done.");
   expect(pageText()).not.toMatch(NO_CHATGPT_CONNECTION);

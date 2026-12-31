@@ -16,6 +16,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ProviderAuthFlow from "./providerAuthFlow.ts";
 
@@ -90,6 +91,39 @@ it.effect("requires owner consent and provider verification before success", () 
     yield* phase("verifying");
     yield* Deferred.succeed(verified, undefined);
     assert.strictEqual((yield* phase("succeeded")).phase, "succeeded");
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+it.effect("retires a timed-out browser link and allows a fresh sign-in", () =>
+  Effect.gen(function* () {
+    const { controller, phase, started } = yield* makeHarness;
+    const initial = yield* controller.start("owner");
+    yield* Deferred.await(started);
+    yield* TestClock.adjust("5 minutes");
+    const failed = yield* phase("failed");
+    assert.include(failed.message, "new link");
+    assert.isNull(failed.interaction);
+    assert.isNull(failed.authorizationUrl);
+    assert.isNull(failed.expiresAt);
+    const retry = yield* controller.start("owner");
+    assert.notStrictEqual(retry.flowId, initial.flowId);
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+it.effect("distinguishes a verification timeout from an expired sign-in link", () =>
+  Effect.gen(function* () {
+    const { controller, phase, started } = yield* makeHarness;
+    const state = yield* controller.start("owner");
+    yield* Deferred.await(started);
+    yield* controller.respond!("owner", {
+      instanceId,
+      flowId: state.flowId!,
+      interactionId: "consent",
+      response: { type: "browser", action: "accept" },
+    });
+    yield* phase("verifying");
+    yield* TestClock.adjust("5 minutes");
+    assert.include((yield* phase("failed")).message, "verify your account");
   }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
@@ -228,7 +262,7 @@ it.effect("shows a device code only to its owner without treating it as authenti
           .pipe(Effect.andThen(Effect.never)),
       logout: Effect.void,
     });
-    const start = yield* controller.start("owner");
+    yield* controller.start("owner");
     const waiting = yield* controller.subscribe("owner").pipe(
       Stream.filter((state) => state.phase === "waiting"),
       Stream.runHead,
@@ -241,7 +275,14 @@ it.effect("shows a device code only to its owner without treating it as authenti
       .pipe(Stream.runHead, Effect.map(Option.getOrThrow));
     assert.isNull(other.interaction);
     assert.isNull(other.authorizationUrl);
-    yield* controller.cancel("owner", start.flowId!);
+    yield* TestClock.adjust("5 minutes");
+    const failed = yield* controller.subscribe("owner").pipe(
+      Stream.filter((state) => state.phase === "failed"),
+      Stream.runHead,
+      Effect.map(Option.getOrThrow),
+    );
+    assert.include(failed.message, "new device code");
+    assert.notInclude(JSON.stringify(failed), "ABCD-EFGH");
   }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 

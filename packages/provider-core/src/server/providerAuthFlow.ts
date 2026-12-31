@@ -23,6 +23,20 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import type * as ProviderAuth from "./auth.ts";
 
+function signInTimeoutMessage(state: ProviderAuthState) {
+  if (state.phase === "starting") return "The provider took too long to start sign-in. Try again.";
+  if (state.phase === "verifying") {
+    return "The provider took too long to verify your account. Check your sign-in status before trying again.";
+  }
+  if (state.interaction?.type === "deviceCode") {
+    return "Sign-in timed out. Start again to get a new device code.";
+  }
+  if (state.interaction?.type === "browser") {
+    return "Sign-in timed out. Close the old sign-in tab and start again to get a new link.";
+  }
+  return "Sign-in timed out. Start again.";
+}
+
 export interface ProviderAuthFlowContext {
   readonly flowId: string;
   readonly expiresAt: number;
@@ -362,7 +376,7 @@ export const make = Effect.fn("ProviderAuthFlow.make")(function* (options: {
                   new ProviderSetupError({
                     instanceId: options.instanceId,
                     operation: "start",
-                    detail: "Sign-in expired. Start again.",
+                    detail: signInTimeoutMessage(snapshot.value.state),
                   }),
                 ),
             }),

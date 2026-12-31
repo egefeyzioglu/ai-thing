@@ -25,7 +25,7 @@ const isAlive = (pid: number) => {
 };
 
 const makeHarness = Effect.fn("CodexCliAuth.test.makeHarness")(function* (
-  scenario: "complete" | "hang" | "deviceCodeDisabled" | "rejectApiKey",
+  scenario: "complete" | "expired" | "denied" | "hang" | "deviceCodeDisabled" | "rejectApiKey",
   options: { readonly missingBinary?: boolean } = {},
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -139,6 +139,19 @@ it.live.each([
       assert.isFalse(isAlive(pid));
       assert.strictEqual(h.changed(), 0);
     }).pipe(Effect.scoped, provide),
+);
+
+it.live.each([
+  ["expired", "sign-in timed out"],
+  ["denied", "denied access"],
+] as const)("explains %s logins without disclosing the device code", ([scenario, reason]) =>
+  Effect.gen(function* () {
+    const h = yield* makeHarness(scenario);
+    yield* h.controller.start("owner", undefined, "chatgpt", undefined, "client");
+    const failed = yield* h.phase("failed");
+    assert.include(failed.message, reason);
+    assert.notInclude(JSON.stringify(failed), "ABCD-1234");
+  }).pipe(Effect.scoped, provide),
 );
 
 it.live("explains how to enable device code sign-in when ChatGPT refuses it", () =>
