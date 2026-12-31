@@ -2,22 +2,35 @@ import type { ProviderAuthState } from "@t3tools/contracts/providerSetup";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { useClientSettings } from "../../hooks/useSettings";
+import { textDirection } from "../../textDirection";
+import { formatShortTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 
 export function SignInDeadline({ auth }: { auth: ProviderAuthState | null }) {
   const gt = useGT();
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   if (auth?.phase !== "waiting" || !auth.expiresAt) return null;
-  const time = new Date(auth.expiresAt).toLocaleTimeString(undefined, { timeStyle: "short" });
+  const time = formatShortTimestamp(auth.expiresAt, timestampFormat);
+  if (!time) return null;
+  const text = gt`Sign-in expires at ${{ time }}.`;
   return (
-    <span className="text-xs text-muted-foreground">{gt`Sign-in expires at ${{ time }}.`}</span>
+    <span dir={textDirection(text)} className="text-xs text-muted-foreground">
+      {text}
+    </span>
   );
 }
 
 export function SignInFailure({ message }: { message: string | null }) {
   const gt = useGT();
+  const text = message?.trim() || gt`Sign-in failed. Try again.`;
   return (
-    <span role="alert" className="text-destructive [overflow-wrap:anywhere]">
-      {message?.trim() || gt`Sign-in failed. Try again.`}
+    <span
+      role="alert"
+      dir={textDirection(text)}
+      className="text-destructive [overflow-wrap:anywhere]"
+    >
+      {text}
     </span>
   );
 }
@@ -33,11 +46,13 @@ export function DeviceCodeButton({
   onOpen: () => void;
   size: "xs" | "sm";
 }) {
+  const gt = useGT();
   const [failed, setFailed] = useState(false);
   const { copyToClipboard } = useCopyToClipboard({
     onError: () => setFailed(true),
     onCopy: () => setFailed(false),
   });
+  const copyError = failed ? gt`Couldn’t copy the code. Enter it manually in your browser.` : null;
   return (
     <>
       <Button
@@ -51,9 +66,9 @@ export function DeviceCodeButton({
       >
         <T>Copy code and open browser</T>
       </Button>
-      {failed ? (
-        <span role="alert" className="text-xs text-destructive">
-          <T>Couldn’t copy the code. Enter it manually in your browser.</T>
+      {copyError ? (
+        <span role="alert" dir={textDirection(copyError)} className="text-xs text-destructive">
+          {copyError}
         </span>
       ) : null}
     </>
