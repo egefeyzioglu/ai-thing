@@ -39,14 +39,9 @@ const DOC_RULES = [
   },
   {
     files: "docs/internals/06_t3-connect.md",
-<<<<<<< HEAD
-    applyTo: "{infra/relay/src,apps/server/src/cloud}/**/*.ts",
+    applyTo: "apps/server/src/cloud/**/*.ts",
     instructions:
       "Hold relay and self-hosted connection changes to docs/internals/06_t3-connect.md.",
-=======
-    applyTo: "apps/server/src/cloud/**/*.ts",
-    instructions: "Hold relay and T3 Connect changes to docs/internals/06_t3-connect.md.",
->>>>>>> chore/remove-mobile-relay
   },
   {
     files: "SECURITY.md",

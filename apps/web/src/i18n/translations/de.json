@@ -2392,7 +2392,11 @@
   ],
   "cee760b7b971a842": [["status", "select", { "completed": "Nachricht gesendet", "declined": "Senden einer Nachricht abgelehnt", "failed": "Nachricht konnte nicht gesendet werden", "inProgress": "Nachricht wird gesendet", "other": "Nachricht wird gesendet", "stopped": "Senden einer Nachricht abgebrochen" }]],
   "27b97de63174ef20": [
-    ["status", "select", { "completed": "AI Thing-Feedback verfasst", "declined": "Verfassen von AI Thing-Feedback abgelehnt", "failed": "AI Thing-Feedback konnte nicht verfasst werden", "inProgress": "AI Thing-Feedback wird verfasst", "other": "AI Thing-Feedback wird verfasst", "stopped": "Verfassen von AI Thing-Feedback abgebrochen" }]
+    [
+      "status",
+      "select",
+      { "completed": "AI Thing-Feedback verfasst", "declined": "Verfassen von AI Thing-Feedback abgelehnt", "failed": "AI Thing-Feedback konnte nicht verfasst werden", "inProgress": "AI Thing-Feedback wird verfasst", "other": "AI Thing-Feedback wird verfasst", "stopped": "Verfassen von AI Thing-Feedback abgebrochen" }
+    ]
   ],
   "c073e1d01de97509": [
     [
