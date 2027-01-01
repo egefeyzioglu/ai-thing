@@ -19,8 +19,9 @@ import { mSource, msg, type M } from "gt-i18n";
 
 import { sourceControlInstallHintText } from "./contractLabels.ts";
 
+/** @public */
+export { isMonochromeSourceControlIcon } from "@t3tools/source-control-core/shared/definition";
 export {
-  isMonochromeSourceControlIcon,
   UNKNOWN_SOURCE_CONTROL_CLIENT,
   type ChangeRequestLink,
   type ChangeRequestTerminology,
@@ -92,10 +93,11 @@ export function appSignInTargetForRemote(remoteUrl: string): {
   };
 }
 
+/** @public */
 export const sourceControlProviderReady = (item: SourceControlProviderDiscoveryItem) =>
   item.status === "available" && item.auth.status === "authenticated";
 
-/** The line under a provider's name: whether it works on this server, and what to do if not. */
+/** @public The line under a provider's name: whether it works on this server, and what to do if not. */
 export function sourceControlProviderSummary(
   item: SourceControlProviderDiscoveryItem,
   resolve: M = mSource,
@@ -127,7 +129,7 @@ export function sourceControlProviderSummary(
 
 export type SourceControlHostSettings = NonNullable<SourceControlDefinition["settings"]>;
 
-/** The fields a host declares, in its own order, with what its schema says about each. */
+/** @public The fields a host declares, in its own order, with what its schema says about each. */
 export function sourceControlHostSettingsFields(settings: SourceControlHostSettings) {
   const order = Schema.resolveAnnotations(settings)?.providerSettingsFormSchema?.order ?? [];
   const position = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);

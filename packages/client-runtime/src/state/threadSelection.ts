@@ -12,14 +12,17 @@ export type ThreadSelectionState =
       readonly selectedKeys: ReadonlySet<string>;
     };
 
+/** @public */
 export const IDLE_THREAD_SELECTION: ThreadSelectionState = { active: false };
 
+/** @public */
 export function threadSelectionKey(
   thread: Pick<EnvironmentThreadShell, "environmentId" | "id">,
 ): string {
   return `${thread.environmentId}:${thread.id}`;
 }
 
+/** @public */
 export function enterThreadSelection(initialKey?: string): ThreadSelectionState {
   return {
     active: true,
@@ -28,15 +31,18 @@ export function enterThreadSelection(initialKey?: string): ThreadSelectionState 
   };
 }
 
+/** @public */
 export function exitThreadSelection(): ThreadSelectionState {
   return IDLE_THREAD_SELECTION;
 }
 
+/** @public */
 export function beginThreadSelectionDelete(state: ThreadSelectionState): ThreadSelectionState {
   if (!state.active || state.phase === "deleting") return state;
   return { active: true, phase: "deleting", selectedKeys: state.selectedKeys };
 }
 
+/** @public */
 export function finishThreadSelectionDelete(
   state: ThreadSelectionState,
   deletedKeys: ReadonlySet<string>,
@@ -59,6 +65,7 @@ export function finishThreadSelectionDelete(
     : { active: true, phase: "selecting", selectedKeys: remaining };
 }
 
+/** @public */
 export function toggleThreadSelection(
   state: ThreadSelectionState,
   key: string,
@@ -70,6 +77,7 @@ export function toggleThreadSelection(
   return { active: true, phase: "selecting", selectedKeys: next };
 }
 
+/** @public */
 export function areAllVisibleThreadsSelected(
   state: ThreadSelectionState,
   visibleKeys: ReadonlyArray<string>,
@@ -81,6 +89,7 @@ export function areAllVisibleThreadsSelected(
   );
 }
 
+/** @public */
 export function toggleSelectAllThreads(
   state: ThreadSelectionState,
   visibleKeys: ReadonlyArray<string>,
@@ -92,6 +101,7 @@ export function toggleSelectAllThreads(
   return { active: true, phase: "selecting", selectedKeys: new Set(visibleKeys) };
 }
 
+/** @public */
 export function pruneThreadSelection(
   state: ThreadSelectionState,
   availableKeys: ReadonlySet<string>,
@@ -143,6 +153,7 @@ export function canMarkThreadUnread(
   );
 }
 
+/** @public */
 export function resolveBulkThreadActions(input: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly now: string;

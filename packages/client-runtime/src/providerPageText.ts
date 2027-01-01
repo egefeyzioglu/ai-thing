@@ -12,7 +12,7 @@ import { providerVersionState } from "./providerUpdate.ts";
  * title. What is longer goes behind a tap.
  */
 
-/** Enough of a long message for one line. The whole of it belongs behind a tap. */
+/** @public Enough of a long message for one line. The whole of it belongs behind a tap. */
 export const firstSentence = (text: string): string =>
   text
     .trim()
@@ -27,7 +27,7 @@ export interface ProviderPageStatus {
   readonly full: string | null;
 }
 
-/** How a provider is doing, in a word or two. */
+/** @public How a provider is doing, in a word or two. */
 export function providerPageStatus(
   provider: ServerProvider | undefined,
   enablement: ProviderInstanceEnablement,

@@ -23,7 +23,7 @@ export interface CheckpointDiffTarget {
   readonly cacheScope?: string | null;
 }
 
-/** A from-zero range reads the whole thread's diff; any other range reads one span of turns. */
+/** @public A from-zero range reads the whole thread's diff; any other range reads one span of turns. */
 export function buildCheckpointDiffTargets(target: CheckpointDiffTarget) {
   if (
     target.environmentId === null ||

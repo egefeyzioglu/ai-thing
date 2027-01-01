@@ -19,7 +19,7 @@ const autolinkParser = unified()
   .use(remarkKeepWindowsProsePaths)
   .use(remarkEndAutolinksAtScriptPunctuation);
 
-/** Ending URLs at CJK punctuation rewrites the tree, so such text needs `markdownWithNativeAutolinks`' own parse. */
+/** @public Ending URLs at CJK punctuation rewrites the tree, so such text needs `markdownWithNativeAutolinks`' own parse. */
 export const needsOwnAutolinkParse = (markdown: string): boolean =>
   SCRIPT_PUNCTUATION.test(markdown);
 
@@ -47,7 +47,7 @@ function holdsNativeMath(text: string): boolean {
   return false;
 }
 
-/** md4c may read math in this block when math rendering is on, and a URL inside math is not a link. */
+/** @public md4c may read math in this block when math rendering is on, and a URL inside math is not a link. */
 export function mayHoldNativeMath(node: Root | RootContent, source: string): boolean {
   return (
     (node.type === "paragraph" || node.type === "heading" || node.type === "tableCell") &&
@@ -64,13 +64,14 @@ function inUnfinishedHtmlTag(source: string, start: number): boolean {
 /**
  * Whether a URL in `later` may be such an attribute of a tag that `earlier`, a block before it,
  * leaves open. Text prepared in blocks then has to be rewritten whole.
+ * @public
  */
 export const mayShareUnfinishedHtmlTag = {
   earlier: (block: string): boolean => /<[a-z][^<>]*$/i.test(block),
   later: (block: string): boolean => /^[^<>]*=["']?https?:\/\//i.test(block),
 };
 
-/** The `<url>` edit for a bare `http(s)` URL GFM linked, given the node after it, or null. */
+/** @public The `<url>` edit for a bare `http(s)` URL GFM linked, given the node after it, or null. */
 export function nativeAutolinkEdit(
   link: Link,
   next: RootContent | undefined,

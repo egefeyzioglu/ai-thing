@@ -448,6 +448,7 @@ export function requiresDefaultBranchConfirmation(
   );
 }
 
+/** @public */
 export function resolveDefaultBranchActionDialogCopy(
   input: {
     action: DefaultBranchConfirmableAction;

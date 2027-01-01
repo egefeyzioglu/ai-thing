@@ -73,7 +73,7 @@ export function resolveRelativeArtifactLink(href: string, artifactUrl: string | 
   }
 }
 
-/** Native image loaders have no document scheme to inherit, so `//host/path` needs one spelled out. */
+/** @public Native image loaders have no document scheme to inherit, so `//host/path` needs one spelled out. */
 export function withHttpsScheme(url: string): string {
   return /^\/\/(?![/\\])/u.test(url) ? `https:${url}` : url;
 }

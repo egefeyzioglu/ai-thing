@@ -277,6 +277,7 @@ export interface EnvironmentConnectionSummary {
   readonly awaitingApproval?: true;
 }
 
+/** @public */
 export function projectEnvironmentConnectionSummary(
   environmentId: EnvironmentId,
   environment: EnvironmentPresentation,

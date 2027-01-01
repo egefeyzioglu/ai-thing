@@ -46,7 +46,7 @@ const downloadPercent = ({
     ? Math.min(100, Math.round((downloadedBytes / totalBytes) * 100))
     : null;
 
-/** Whether signing in waits for the provider's program, which AI Thing can install there. */
+/** @public Whether signing in waits for the provider's program, which AI Thing can install there. */
 export const providerNeedsInstall = (
   provider: Pick<ServerProvider, "enabled" | "installed" | "setup">,
 ): boolean => provider.enabled && !provider.installed && provider.setup?.canInstall === true;
@@ -247,7 +247,7 @@ export function managedCodexStatus(
   );
 }
 
-/** Whether a provider's page has anything to say about a program AI Thing downloads for it. */
+/** @public Whether a provider's page has anything to say about a program AI Thing downloads for it. */
 export const hasManagedProgram = (
   provider: Pick<ServerProvider, "driver" | "setup"> | undefined,
   config: unknown,

@@ -9,6 +9,7 @@ import {
 
 export { normalizeProjectPathForComparison };
 
+/** @public */
 export const isWindowsPlatform = (platform: string): boolean => {
   return /^win(dows)?/i.test(platform);
 };

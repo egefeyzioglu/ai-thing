@@ -7,6 +7,7 @@ import { sourceControlClients } from "../sourceControlClients.ts";
  * Signed URLs change on each mint and reconnect, so a URL-keyed cache misses every time.
  * Content that cannot change caches under its identity, and host files under the revision the
  * server read. Anything else stays keyed by URL.
+ * @public
  */
 export function assetImageCacheKey(
   environmentId: EnvironmentId,

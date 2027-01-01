@@ -608,7 +608,7 @@ type ProjectGroupOrder = ReadonlyArray<{
   readonly archived: boolean;
 }>;
 
-/** Whether two group orders rank every project the same, for atoms that recompute on each shell update. */
+/** @public Whether two group orders rank every project the same, for atoms that recompute on each shell update. */
 export function sameProjectGroupOrder(previous: ProjectGroupOrder, next: ProjectGroupOrder) {
   return (
     previous.length === next.length &&

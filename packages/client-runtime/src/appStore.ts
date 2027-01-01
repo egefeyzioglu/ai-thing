@@ -66,6 +66,7 @@ export function appStoreUpdate(
 /**
  * Looks the running app up by its own bundle id, so development and preview builds, which have
  * no store listing, are never offered an update.
+ * @public
  */
 export async function fetchAppStoreUpdate(device: {
   readonly bundleId: string;
@@ -81,7 +82,7 @@ export async function fetchAppStoreUpdate(device: {
   return appStoreUpdate(await response.json(), { ...device, now });
 }
 
-/** Wraps `check` so launches and foregrounds can all call it; it runs once an hour, or after a failure. */
+/** @public Wraps `check` so launches and foregrounds can all call it; it runs once an hour, or after a failure. */
 export function createHourlyCheck(check: () => Promise<void>): () => void {
   let checkedAt = Number.NEGATIVE_INFINITY;
   return () => {

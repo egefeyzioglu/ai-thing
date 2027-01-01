@@ -8,7 +8,7 @@ import { quoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
 import { mSource, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 
-/** The saved guide, whether one is being written, and whether it predates the current head. */
+/** @public The saved guide, whether one is being written, and whether it predates the current head. */
 export function reviewGuideState(data: PullRequestReviewGuideResult | null) {
   const guide = data?.guide ?? null;
   return {

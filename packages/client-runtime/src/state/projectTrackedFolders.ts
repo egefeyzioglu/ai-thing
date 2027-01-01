@@ -5,6 +5,7 @@ import type { WorkspaceScannedFolder } from "@t3tools/contracts/workspaceFolders
  * Folders a project's `.code-workspace` file lists that the project does not cover yet. The
  * server finds repositories inside the project folder itself; a listed folder outside it is only
  * offered, since adding it lets agents work somewhere new.
+ * @public
  */
 export function suggestedTrackedFolders(
   tracked: ReadonlyArray<ProjectTrackedFolder>,

@@ -21,6 +21,7 @@ export interface OutdatedServerUpdateTarget {
   readonly fromVersion?: string;
 }
 
+/** @public */
 export function createOutdatedServerDescriptionCommand<E>(
   runtime: Atom.AtomRuntime<
     EnvironmentRegistry.EnvironmentRegistry | ConnectionResolver.ConnectionResolver,

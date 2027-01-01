@@ -315,7 +315,7 @@ const FILE_ICON_BY_EXTENSION: Readonly<Record<string, MarkdownFileIcon>> = {
   zsh: "bash",
 };
 
-/** The icon of a file link or path, by its name and then its longest known extension. */
+/** @public The icon of a file link or path, by its name and then its longest known extension. */
 export function resolveMarkdownFileIcon(value: string): MarkdownFileIcon {
   const basename = fileBasename(value).replace(POSITION_SUFFIX_PATTERN, "").toLowerCase();
   if (videoMimeType({ name: basename, mimeType: "" }) !== null) return "video";

@@ -20,6 +20,7 @@ function menuLine(text: string, width: number, fontSize: number) {
   return text;
 }
 
+/** @public */
 export function iosThreadMenuTitle(
   title: string,
   subtitle: string,

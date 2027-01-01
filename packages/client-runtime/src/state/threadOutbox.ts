@@ -15,12 +15,14 @@ import type { ThreadFamilyRead } from "./threadFamilies.ts";
 
 const THREAD_OUTBOX_MAX_RETRY_DELAY_MS = 16_000;
 
+/** @public */
 export function threadOutboxRetryDelayMs(attempt: number): number {
   return Math.min(1_000 * 2 ** Math.max(0, attempt - 1), THREAD_OUTBOX_MAX_RETRY_DELAY_MS);
 }
 
 export type ThreadOutboxDeliveryAction = "wait" | "remove" | "send";
 
+/** @public */
 export function resolveThreadOutboxDeliveryAction(input: {
   readonly isCreation: boolean;
   readonly threadExists: boolean;
@@ -96,7 +98,7 @@ export interface PendingThreadCreationInput {
   };
 }
 
-/** The thread shell a queued creation lists as until the server reports its own. */
+/** @public The thread shell a queued creation lists as until the server reports its own. */
 export function pendingThreadCreationShell(
   input: PendingThreadCreationInput,
   title: string,

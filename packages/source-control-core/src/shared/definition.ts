@@ -186,7 +186,7 @@ export interface SourceControlIconPath {
   readonly strokeWidth?: number;
 }
 
-/** Whether the mark is drawn in the text colour alone, so a client may tint it. */
+/** @public Whether the mark is drawn in the text colour alone, so a client may tint it. */
 export function isMonochromeSourceControlIcon(icon: SourceControlIcon): boolean {
   return icon.paths.every(
     (path) =>

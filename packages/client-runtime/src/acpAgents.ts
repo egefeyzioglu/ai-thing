@@ -71,7 +71,7 @@ interface AcpAgentSearch {
   readonly cause: Cause.Cause<unknown> | null;
 }
 
-/** Searches the registry on several environments, each of which knows what runs on it. */
+/** @public Searches the registry on several environments, each of which knows what runs on it. */
 export function createAcpAgentSearchAtom(
   search: (target: {
     readonly environmentId: EnvironmentId;
@@ -94,6 +94,7 @@ export function createAcpAgentSearchAtom(
   });
 }
 
+/** @public */
 export const acpAgentSearchKey = (
   environments: ReadonlyArray<Pick<ProvidersEnvironment, "environmentId">>,
   query: string,
@@ -110,7 +111,7 @@ export interface AcpAgentChoice {
 /** How many agents one page lists before it asks for a narrower search. */
 const MAX_CHOICES = 60;
 
-/** One list of what the chosen environments found, each agent once. */
+/** @public One list of what the chosen environments found, each agent once. */
 export function acpAgentChoices(
   searches: ReadonlyArray<AcpAgentSearch>,
   environments: ReadonlyArray<ProvidersEnvironment>,

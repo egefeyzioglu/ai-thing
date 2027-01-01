@@ -14,6 +14,7 @@ export type ReviewDraft = {
   readonly comment: string;
   readonly comments: readonly PendingReviewComment[];
 };
+/** @public */
 export const EMPTY_REVIEW_DRAFT: ReviewDraft = { summary: "", comment: "", comments: [] };
 
 export function reviewDraftReplacement(draft: ReviewDraft, headSha: string | null, id?: string) {
@@ -23,6 +24,7 @@ export function reviewDraftReplacement(draft: ReviewDraft, headSha: string | nul
     : { resetOnReload: { replacingDraftId: undefined } };
 }
 
+/** @public */
 export function pullRequestReviewKey(params: {
   readonly environmentId: string;
   readonly projectId: string;

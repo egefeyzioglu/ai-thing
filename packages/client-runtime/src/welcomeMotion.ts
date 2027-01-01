@@ -14,9 +14,12 @@ const lights = [
   [2, 1.1, 2.05],
   [1, 1.4, 1.28],
 ] as const;
+/** @public */
 export const duration = 2200;
 // Missing artwork must never keep sign-in hidden.
+/** @public */
 export const maxLoadWait = 1000;
+/** @public */
 export const layers = [
   { name: "horizon", width: 640, height: 380 },
   { name: "orbits", width: 640, height: 270 },
@@ -40,17 +43,19 @@ function ease(t: number) {
   return 1 - (1 - t) ** 3;
 }
 
-/** How far the art still is from its slot, measured from where the launch splash drew frame 0. */
+/** @public How far the art still is from its slot, measured from where the launch splash drew frame 0. */
 export function splashLift(ms: number) {
   "worklet";
   return 1 - smooth(step(ms, 0, 800));
 }
 
+/** @public */
 export function contentOpacity(ms: number) {
   "worklet";
   return smooth(step(ms, 240, 440));
 }
 
+/** @public */
 export function motion(layer: Layer, ms: number) {
   "worklet";
   const position = (

@@ -15,7 +15,7 @@ import { combinePullRequestFilters, parsePullRequestQuery } from "./pullRequestQ
 import { SavedViewIdentity } from "./savedViews.ts";
 import { sourceControlClients } from "./sourceControlClients.ts";
 
-/** Newest update first, parsing each row's time once; an unreadable time sorts as 0. */
+/** @public Newest update first, parsing each row's time once; an unreadable time sorts as 0. */
 export function sortByUpdatedAtDesc<T extends Pick<PullRequestListEntry, "updatedAt">>(
   entries: ReadonlyArray<T>,
 ): Array<T> {
@@ -53,6 +53,7 @@ export const DEFAULT_PR_LIST_CONTROLS: PullRequestListControls = {
 
 const parseTimestamp = (value: string) => Date.parse(value) || 0;
 
+/** @public */
 export function withoutScratchProjectScope(
   controls: PullRequestListControls,
   projects: readonly { id: string; environmentId: string; isScratch?: true }[],
@@ -69,6 +70,7 @@ export function withoutScratchProjectScope(
 
 type FilterProject = Parameters<typeof pullRequestFilterProjects>[0][number];
 
+/** @public */
 export function pullRequestProjectChoices<
   Project extends FilterProject & { readonly isScratch?: true },
 >(
@@ -95,6 +97,7 @@ export function pullRequestProjectChoices<
   );
 }
 
+/** @public */
 export function pullRequestListKey(
   item: Pick<PullRequestListEntry, "host" | "repository" | "number">,
 ) {
@@ -107,6 +110,7 @@ const FILTER_CHOICE_LIMIT = 100;
  * A filter picker's rows: what is picked stays in view, then the loaded rows' values that match,
  * then the host's answers, each once. The host matched its own way (an author's display name, say),
  * so its answers are not narrowed again here.
+ * @public
  */
 export function pullRequestFilterChoices(input: {
   readonly selected: readonly string[];
@@ -130,7 +134,7 @@ export function pullRequestFilterChoices(input: {
   ]).slice(0, FILTER_CHOICE_LIMIT);
 }
 
-/** Each value once whatever its case; the first spelling wins. Hosts match labels and logins that way. */
+/** @public Each value once whatever its case; the first spelling wins. Hosts match labels and logins that way. */
 export function distinctIgnoringCase(values: readonly string[]) {
   const seen = new Set<string>();
   return values.filter((value) => {
@@ -141,16 +145,18 @@ export function distinctIgnoringCase(values: readonly string[]) {
   });
 }
 
+/** @public */
 export const includesIgnoringCase = (values: readonly string[], value: string) =>
   values.some((held) => held.toLowerCase() === value.toLowerCase());
 
-/** The labels picked after `label` is tapped: tapping one already picked, in any case, drops it. */
+/** @public The labels picked after `label` is tapped: tapping one already picked, in any case, drops it. */
 export function toggledPullRequestLabels(selected: readonly string[], label: string) {
   return includesIgnoringCase(selected, label)
     ? selected.filter((held) => held.toLowerCase() !== label.toLowerCase())
     : [...selected, label].slice(0, 10);
 }
 
+/** @public */
 export function pullRequestListFacets(entries: readonly PullRequestListEntry[]) {
   return {
     authors: distinctIgnoringCase(
@@ -163,7 +169,7 @@ export function pullRequestListFacets(entries: readonly PullRequestListEntry[]) 
   };
 }
 
-/** Each label's dot color by lowercased name; the first usable color a name carries wins. */
+/** @public Each label's dot color by lowercased name; the first usable color a name carries wins. */
 export function pullRequestLabelColors(
   labels: readonly { readonly name: string; readonly color: string | null }[],
 ): Readonly<Record<string, string>> {
@@ -176,6 +182,7 @@ export function pullRequestLabelColors(
   return colors;
 }
 
+/** @public */
 export function pullRequestLabelColor(color: string | null) {
   const hex = color?.replace(/^#/, "");
   return hex && /^[\da-f]{6}$/i.test(hex) ? `#${hex}` : null;
@@ -192,6 +199,7 @@ export interface PullRequestListAnsweredHead {
  * Canonical repository keys (`host/path`, lowercased) mapped to the lowercased viewer logins that
  * listed them without error on a connected environment, so an offline environment's cached rows do
  * not keep closed or merged pull requests in the list for those repositories.
+ * @public
  */
 export function pullRequestListCoveredRepositories(
   answeredHeads: readonly PullRequestListAnsweredHead[],
@@ -372,6 +380,7 @@ export type PullRequestSavedViewScope = Pick<
   "environmentId" | "controls" | "query"
 >;
 
+/** @public */
 export function pullRequestViewMatches(
   view: PullRequestSavedViewScope,
   scope: PullRequestSavedViewScope,
@@ -397,7 +406,7 @@ export function pullRequestViewMatches(
   return key(view) === key(scope);
 }
 
-/** Whether a list row would draw the same; rows are rebuilt on every answer. */
+/** @public Whether a list row would draw the same; rows are rebuilt on every answer. */
 export function pullRequestListRowsAreEqual(
   previous: PullRequestListEntry & { readonly environmentId?: string },
   next: PullRequestListEntry & { readonly environmentId?: string },

@@ -124,7 +124,7 @@ export const EnvironmentConnectMintCredentialEndpoint = HttpApiEndpoint.post(
   },
 );
 
-/** The client view of those endpoints; servers implement them through `EnvironmentHttpApi`. */
+/** @public The client view of those endpoints; servers implement them through `EnvironmentHttpApi`. */
 export class EnvironmentConnectHttpClientApi extends HttpApi.make("environment").add(
   HttpApiGroup.make("connect")
     .add(EnvironmentConnectHealthEndpoint)

@@ -119,7 +119,7 @@ export function formatCompactRelativeTime(
 /** A sentence around an elapsed time, one message so translators see it whole. */
 export type RelativeTimeSentence = (elapsed: ElapsedUnit) => string | Msg;
 
-/** "" for an unparseable date, so callers can hide the whole sentence. */
+/** @public "" for an unparseable date, so callers can hide the whole sentence. */
 export function formatRelativeTimeSentence(
   isoDate: string,
   sentence: RelativeTimeSentence,
@@ -130,6 +130,7 @@ export function formatRelativeTimeSentence(
   return elapsedMs === null ? "" : resolve(sentence(elapsedUnit(elapsedMs)));
 }
 
+/** @public */
 export const openedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
   msg`Opened ${select(
     { unit },
@@ -141,6 +142,7 @@ export const openedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
     },
   )}`;
 
+/** @public */
 export const closedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
   msg`Closed ${select(
     { unit },
@@ -152,6 +154,7 @@ export const closedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
     },
   )}`;
 
+/** @public */
 export const updatedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
   msg`Updated ${select(
     { unit },
@@ -163,6 +166,7 @@ export const updatedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
     },
   )}`;
 
+/** @public */
 export const requestedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
   msg`Requested ${select(
     { unit },
@@ -174,6 +178,7 @@ export const requestedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
     },
   )}`;
 
+/** @public */
 export const askedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
   msg`asked ${select(
     { unit },
@@ -185,6 +190,7 @@ export const askedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
     },
   )}`;
 
+/** @public */
 export const answeredAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
   msg`answered ${select(
     { unit },
@@ -196,6 +202,7 @@ export const answeredAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
     },
   )}`;
 
+/** @public */
 export const answeredByYouAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
   msg`by you, ${select(
     { unit },
@@ -207,6 +214,7 @@ export const answeredByYouAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
     },
   )}`;
 
+/** @public */
 export const answeredByAgo =
   (who: string): RelativeTimeSentence =>
   ({ unit, count }) =>
@@ -220,6 +228,7 @@ export const answeredByAgo =
       },
     )}`;
 
+/** @public */
 export const workflowStartedAgo =
   (workflow: string): RelativeTimeSentence =>
   ({ unit, count }) =>

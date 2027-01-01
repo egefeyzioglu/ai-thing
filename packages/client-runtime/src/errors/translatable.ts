@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 /** What `msg()` returns: plain text, or an object that carries the text's values or context. */
 export type Marked = string | Msg;
 export const Marked = Schema.Union([Schema.String, Schema.declare(isMsg)]);
+/** @public */
 export const isMarked = Schema.is(Marked);
 
 /**

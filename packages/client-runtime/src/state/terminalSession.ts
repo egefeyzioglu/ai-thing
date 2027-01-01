@@ -14,10 +14,11 @@ import {
   type TerminalOutputState,
 } from "./terminalOutput.ts";
 
+/** @public */
+export { terminalOutputReplay } from "./terminalOutput.ts";
 export {
   INITIAL_TERMINAL_OUTPUT_CURSOR,
   readTerminalOutputUpdate,
-  terminalOutputReplay,
   terminalOutputText,
   type TerminalOutputCursor,
   type TerminalOutputState,

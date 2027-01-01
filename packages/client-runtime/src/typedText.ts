@@ -8,6 +8,7 @@ const SMART_QUOTES: ReadonlyMap<string, string> = new Map([
 /**
  * `next` with the phone keyboard's smart punctuation undone, so `--port` typed into an argument
  * doesn't become a dash. Only a single typed character is changed; pasted text stays as it is.
+ * @public
  */
 export function plainTypedText(previous: string, next: string): string {
   let start = 0;
