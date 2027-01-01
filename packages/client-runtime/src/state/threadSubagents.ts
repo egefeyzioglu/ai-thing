@@ -198,10 +198,8 @@ export interface SubagentThreadTarget {
 }
 
 /**
- * Where an agent's thread opens: here, in the linked environment that runs it when this app is
- * connected there, or read-only through this environment's link. Once the link is gone a saved
- * environment opens in place, where the app can reconnect to it; with neither, the read-only view
- * says what to link again. Null when there is no thread.
+ * Open the thread directly when connected, otherwise use the link for read-only access.
+ * After unlinking, a saved environment can reconnect. Return null if there is no thread.
  * @public
  */
 export function subagentThreadTarget(

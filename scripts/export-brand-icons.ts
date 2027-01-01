@@ -1,21 +1,21 @@
 // oxlint-disable effecttsgo/node-builtin-import -- This build script writes Sharp and ICO buffers.
-import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { dirname } from "node:path";
-import { argv } from "node:process";
+import * as NodeFSP from "node:fs/promises";
+import * as NodePath from "node:path";
+import * as NodeProcess from "node:process";
 import sharp from "sharp";
 import { encodePngIco, WINDOWS_ICON_SIZES } from "./lib/icon-export.ts";
 
-const check = argv.includes("--check");
+const check = NodeProcess.argv.includes("--check");
 async function emit(path: string, data: Buffer) {
   if (check) {
-    if (!(await readFile(path)).equals(data)) throw new Error("Stale icon: " + path);
+    if (!(await NodeFSP.readFile(path)).equals(data)) throw new Error("Stale icon: " + path);
     return;
   }
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, data);
+  await NodeFSP.mkdir(NodePath.dirname(path), { recursive: true });
+  await NodeFSP.writeFile(path, data);
 }
 
-const logo = await readFile("assets/logo.svg", "utf8");
+const logo = await NodeFSP.readFile("assets/logo.svg", "utf8");
 for (const [channel, color] of Object.entries({
   prod: "#17181c",
   dev: "#2449ac",

@@ -219,7 +219,7 @@ describe("findPromptLinkProjects", () => {
         archivedAt: "2026-12-01T00:00:00.000Z",
         repositoryIdentity: identity("github.com/egefeyzioglu/ai-thing"),
       },
-      { id: "recent", repositoryIdentity: identity("github.com/PingDotGG/T3Code") },
+      { id: "recent", repositoryIdentity: identity("github.com/EgeFeyzioglu/AI-Thing") },
       { id: "older", repositoryIdentity: identity("github.com/egefeyzioglu/ai-thing") },
     ];
     const ids = (path: string) =>

@@ -245,7 +245,7 @@ describe("chain selection and badge state", () => {
 describe("threadSearchPullRequests", () => {
   const branchPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "PingDotGG/T3Code",
+    repository: "EgeFeyzioglu/AI-Thing",
     number: 42,
     url: "https://github.com/egefeyzioglu/ai-thing/pull/42",
   };

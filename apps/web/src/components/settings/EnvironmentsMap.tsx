@@ -208,7 +208,7 @@ const ROUTE_STYLES: Record<
 function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
   switch (kind) {
     case "relay":
-      return "Relay";
+      return gt`Relay`;
     case "loopback":
       return gt`This device`;
     case "lan":
