@@ -1511,7 +1511,7 @@ it("folds large logs containing thread links in both focused and redirected past
     const clipboardData = new DataTransfer();
     clipboardData.setData(
       "text/plain",
-      `see http://127.0.0.1:3773/threads/${environment}/${thread.id}\n${log}`,
+      `see aithing://threads/${environment}/${thread.id}\n${log}`,
     );
     target.dispatchEvent(
       new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),

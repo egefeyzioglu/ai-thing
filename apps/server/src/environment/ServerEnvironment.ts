@@ -6,6 +6,7 @@ import {
 } from "@t3tools/contracts/environment";
 import { findVoiceDecoder } from "@t3tools/shared/m4a";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { isHostedAppReachable } from "@t3tools/shared/connectAuth";
 import { MAX_SOCKET_ACK_WINDOW } from "@t3tools/shared/socketFrameParts";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -23,6 +24,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { resolveServerInstallation } from "../cli/invocation.ts";
 import { readAlwaysOn } from "../cloud/alwaysOn.ts";
 import { readAgentActivityPublishingActive } from "../cloud/config.ts";
+import { hostedAppUrlConfig } from "../cloud/publicConfig.ts";
 import { resolveServerSelfUpdateCapability } from "../cloud/selfUpdate.ts";
 import { resolveServiceLauncherMode } from "../cloud/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
@@ -218,6 +220,11 @@ export const make = Effect.gen(function* () {
     serverConfig.desktopAppUpdate === true &&
     serverConfig.desktopTelemetryControlFd !== undefined;
 
+  const hostedApproval = yield* hostedAppUrlConfig.pipe(
+    Effect.map(isHostedAppReachable),
+    Effect.orElseSucceed(() => false),
+  );
+
   const databaseMigration = databaseMigrationHead(serverConfig.dbPath);
   const windowsDrivePaths = yield* opensWindowsDrivePaths();
   const baseDescriptor: Omit<ExecutionEnvironmentDescriptor, "label" | "platform"> = {
@@ -328,7 +335,7 @@ export const make = Effect.gen(function* () {
       runScopedThreadWait: true,
       mcpApprovalCodes: true,
       peerLinkPairingCodes: true,
-      mcpHostedApproval: true,
+      ...(hostedApproval ? { mcpHostedApproval: true } : {}),
       shellThreadFamilies: true,
       shellOlderSettled: true,
       htmlPreviewTheme: true,

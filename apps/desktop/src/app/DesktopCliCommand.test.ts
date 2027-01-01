@@ -231,8 +231,15 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
         "",
       );
 
-      yield* command.installOnFirstLaunch;
+      // While other commands hold the name everywhere, the working `t3` stays.
       const link = path.join(home, ".local", "bin", "ai-thing");
+      const blockers = [link, path.join(home, "bin", "ai-thing")];
+      for (const blocker of blockers) yield* fs.writeFileString(blocker, "another ai-thing\n");
+      yield* command.installOnFirstLaunch;
+      expect(yield* fs.readLink(ours)).toBe(oldLauncher);
+
+      for (const blocker of blockers) yield* fs.remove(blocker);
+      yield* command.installOnFirstLaunch;
       expect((yield* command.state).installedPath).toBe(link);
       expect(yield* fs.exists(ours)).toBe(false);
       expect(yield* fs.readLink(theirs)).toBe(theirLauncher);
@@ -241,6 +248,13 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       yield* command.uninstall;
       yield* command.installOnFirstLaunch;
       expect(yield* fs.exists(link)).toBe(false);
+
+      // Removing it before the swap ever worked sticks too.
+      yield* fs.symlink(oldLauncher, ours);
+      yield* command.uninstall;
+      yield* command.installOnFirstLaunch;
+      expect(yield* fs.exists(link)).toBe(false);
+      expect(yield* fs.readLink(theirs)).toBe(theirLauncher);
     }),
   );
 

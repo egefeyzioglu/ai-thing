@@ -190,7 +190,7 @@ describe("McpAppFrame", () => {
   });
 
   it("opens a same-environment thread link in AI Thing instead of a browser tab", async () => {
-    const target = "http://127.0.0.1:3773/threads/environment/other-thread";
+    const target = "aithing://threads/environment/other-thread";
     setup(
       injectMcpAppDocumentBootstrap(
         `<script>

@@ -123,7 +123,7 @@ describe("thread links", () => {
 
 describe("link round trips", () => {
   it("builds a link that parses back to the same prompt", () => {
-    const link = buildNewThreadLink({
+    const input = {
       prompt: "Swear count & rating?",
       repository: {
         host: "bitbucket.org",
@@ -132,9 +132,13 @@ describe("link round trips", () => {
       },
       provider: "claudeAgent",
       model: "opus",
-    });
-    const path = promptLinkAppPath(link);
-    expect(path).toBe(new URL(link).pathname + new URL(link).search);
+    };
+    const link = buildNewThreadLink(input);
+    expect(link).toMatch(/^aithing:\/\/new\?prompt=/);
+    expect(promptLinkAppPath(link)).toBe(`/new${new URL(link).search}`);
+    expect(buildNewThreadLink({ ...input, origin: "https://app.example.com" })).toBe(
+      `https://app.example.com/new${new URL(link).search}`,
+    );
     expect(new URL(link).searchParams.get("repo")).toBe(
       "https://bitbucket.org/egefeyzioglu/ai-thing",
     );
@@ -162,20 +166,20 @@ describe("link round trips", () => {
   it("maps app scheme and hosted links to in-app paths, and nothing else", () => {
     expect(promptLinkAppPath("aithing://new?prompt=hi")).toBe("/new?prompt=hi");
     expect(promptLinkAppPath("aithing-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
-    expect(promptLinkAppPath("http://127.0.0.1:3773/env-1/thread-1?prompt=go")).toBe(
-      "/env-1/thread-1?prompt=go",
-    );
-    expect(promptLinkAppPath("http://127.0.0.1:3773/threads/env-1/thread-1")).toBe(
-      "/env-1/thread-1",
-    );
-    expect(promptLinkAppPath("http://127.0.0.1:3773/threads/env-1/thread-1?prompt=go")).toBe(
-      "/env-1/thread-1?prompt=go",
-    );
+    const hosted = (path: string) =>
+      promptLinkAppPath(`https://app.example.com${path}`, "https://app.example.com");
+    expect(hosted("/env-1/thread-1?prompt=go")).toBe("/env-1/thread-1?prompt=go");
+    expect(hosted("/threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(hosted("/threads/env-1/thread-1?prompt=go")).toBe("/env-1/thread-1?prompt=go");
     // The web app's own thread route, reloaded, is no link.
-    expect(promptLinkAppPath("http://127.0.0.1:3773/env-1/thread-1")).toBeNull();
-    expect(promptLinkAppPath("http://127.0.0.1:3773/threads/env-1")).toBeNull();
-    expect(promptLinkAppPath("http://127.0.0.1:3773/settings/general")).toBeNull();
-    expect(promptLinkAppPath("https://evil.test/new?prompt=hi")).toBeNull();
+    expect(hosted("/env-1/thread-1")).toBeNull();
+    expect(hosted("/threads/env-1")).toBeNull();
+    expect(hosted("/settings/general")).toBeNull();
+    expect(promptLinkAppPath("https://evil.test/new?prompt=hi", "https://app.example.com")).toBe(
+      null,
+    );
+    // Another app may serve the local port, so its links are not taken over.
+    expect(promptLinkAppPath("http://127.0.0.1:3773/new?prompt=hi")).toBeNull();
     expect(promptLinkAppPath("aithing://app/index.html")).toBeNull();
   });
 
@@ -183,8 +187,9 @@ describe("link round trips", () => {
     const canParse = URL.canParse;
     Reflect.deleteProperty(URL, "canParse");
     try {
-      expect(promptLinkAppPath("http://127.0.0.1:3773/new?prompt=hi")).toBe("/new?prompt=hi");
-      expect(promptLinkAppPath("http://127.0.0.1:3773/")).toBeNull();
+      const hosted = "https://app.example.com";
+      expect(promptLinkAppPath(`${hosted}/new?prompt=hi`, hosted)).toBe("/new?prompt=hi");
+      expect(promptLinkAppPath(`${hosted}/`, hosted)).toBeNull();
       expect(promptLinkAppPath("not a url")).toBeNull();
     } finally {
       URL.canParse = canParse;

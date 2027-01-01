@@ -1,6 +1,6 @@
 {
   "149f6b0317e228d6": "AI Thing kunde inte starta",
-  "0bade5968fe6a2f6": "Den här T3-hemkatalogen är inte tillgänglig",
+  "0bade5968fe6a2f6": "Den här AI Thing-hemkatalogen är inte tillgänglig",
   "a296e790f9a214aa": ["Byt till ", ["requestedApp"], "?"],
   "0ce4afa127b42905": ["Vid bytet stängs ", ["runningApp"], ". Kommandon i lokala terminaler stoppas, och agenter som körs kan avbrytas."],
   "ca6445ddae9080f7": ["Byt till ", ["requestedApp"]],
@@ -37,10 +37,10 @@
     ["flag"],
     "` to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "1cd019bf956ddf56": ["AI Things bakgrundstjänst använder den här T3-hemkatalogen (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stoppa den med `", ["command"], "` och öppnan AI Thing igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."],
-  "56ff8a2954329f70": ["AI Things bakgrundstjänst använder den här T3-hemkatalogen (PID ", ["pid"], ", port ", ["port"], "). Stoppa den med `", ["command"], "` och öppnan AI Thing igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."],
+  "1cd019bf956ddf56": ["AI Things bakgrundstjänst använder den här AI Thing-hemkatalogen (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stoppa den med `", ["command"], "` och öppnan AI Thing igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."],
+  "56ff8a2954329f70": ["AI Things bakgrundstjänst använder den här AI Thing-hemkatalogen (PID ", ["pid"], ", port ", ["port"], "). Stoppa den med `", ["command"], "` och öppnan AI Thing igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."],
   "dfa22ac59aa9b199": [
-    "En annan AI Thing-server (till exempel `ai-thing serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
+    "En annan AI Thing-server (till exempel `ai-thing serve` eller en som startats över SSH) använder den här AI Thing-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -49,7 +49,7 @@
     "). Om en AI Thing-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppnan AI Thing igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
   "a07ebfe9ef813843": [
-    "En annan AI Thing-server (till exempel `ai-thing serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
+    "En annan AI Thing-server (till exempel `ai-thing serve` eller en som startats över SSH) använder den här AI Thing-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],

@@ -3745,7 +3745,7 @@
   "d6e51caf0bf1df54": "Saved",
   "964bf1f1730cb384": [["provider"], " isn't installed"],
   "32fc030f2962f0cf": "Connect to this server to check releases.",
-  "14cba9a2080ebbc9": "This server does not support registry lookups. Update it before switching tracks.",
+  "57043dcb7b3d67f8": "Release lookups are not available on this server.",
   "5d381e48fec89417": "Could not check this environment's npm registry. Check the connection and registry settings.",
   "86fc7cdafcf9b958": "Connect to a server to check releases.",
   "b7aedb07ed89a954": "Could not tell whether this environment runs on this computer.",

@@ -36,13 +36,14 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
 
   it.effect("keeps a user-installed Node reachable when the command runs under sudo", () =>
     Effect.gen(function* () {
+      // npm's `ai-thing` is someone else's package, so a runner's cache path never suggests npx.
       const npx = "/home/theo/.npm/_npx/abc/node_modules/ai-thing/dist/bin.mjs";
       expect(yield* rootCommand({ node: "/usr/bin/node", entry: npx })).toBe(
-        "sudo npx ai-thing browser setup",
+        "sudo ai-thing browser setup",
       );
       expect(
         yield* rootCommand({ node: "/home/theo/.nvm/versions/node/v24/bin/node", entry: npx }),
-      ).toBe('sudo env "PATH=$PATH" npx ai-thing browser setup');
+      ).toBe('sudo env "PATH=$PATH" ai-thing browser setup');
       expect(
         yield* rootCommand({
           node: "/home/theo/.local/node/bin/node",

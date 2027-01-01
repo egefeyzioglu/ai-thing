@@ -671,6 +671,26 @@ export const make = Effect.gen(function* () {
     );
   }).pipe(Effect.withSpan("desktop.cliCommand.install"));
 
+  // v0.1.18 and older linked the command as `t3`, upstream's name. A `t3` that leads anywhere but
+  // this home's launcher is not ours.
+  const oldT3Links = Effect.gen(function* () {
+    const links: string[] = [];
+    if (windows) return links;
+    const oldLauncher = path.join(binDirectory, "t3");
+    for (const directory of knownLocations(environment.homeDirectory, environment.platform)) {
+      const link = path.join(directory, "t3");
+      const target = yield* fs.readLink(link).pipe(Effect.option);
+      if (Option.getOrUndefined(target) === oldLauncher) links.push(link);
+    }
+    return links;
+  });
+  const removeLinks = (links: ReadonlyArray<string>) =>
+    Effect.forEach(
+      links,
+      (link) => fs.remove(link).pipe(Effect.mapError(() => fail(`Could not remove ${link}.`))),
+      { discard: true },
+    );
+
   const uninstall: DesktopCliCommand["Service"]["uninstall"] = Effect.gen(function* () {
     // A first launch put off for the shell PATH must not bring back what the user removed.
     yield* fs.writeFileString(firstLaunchMarker, "").pipe(Effect.ignore);
@@ -688,10 +708,10 @@ export const make = Effect.gen(function* () {
     }
     for (const directory of knownLocations(environment.homeDirectory, environment.platform)) {
       const link = path.join(directory, "ai-thing");
-      if (yield* isOurLink(link)) {
-        yield* fs.remove(link).pipe(Effect.mapError(() => fail(`Could not remove ${link}.`)));
-      }
+      if (yield* isOurLink(link)) yield* removeLinks([link]);
     }
+    // One left behind would bring `ai-thing` back on the next launch.
+    yield* removeLinks(yield* oldT3Links);
     return yield* state;
   }).pipe(Effect.withSpan("desktop.cliCommand.uninstall"));
 
@@ -722,21 +742,13 @@ export const make = Effect.gen(function* () {
     return yield* state;
   }).pipe(addToPathPermit.withPermits(1), Effect.withSpan("desktop.cliCommand.addToPath"));
 
-  // v0.1.18 and older linked the command as `t3`, upstream's name. Swap this home's link for
-  // `ai-thing`; a `t3` that leads anywhere else is not ours.
+  // Installs `ai-thing` first, so a launch that cannot place it keeps the working `t3` and the next
+  // one tries again.
   const replaceT3Link = Effect.gen(function* () {
-    if (windows) return;
-    const oldLauncher = path.join(binDirectory, "t3");
-    let removed = false;
-    for (const directory of knownLocations(environment.homeDirectory, environment.platform)) {
-      const link = path.join(directory, "t3");
-      const target = yield* fs.readLink(link).pipe(Effect.option);
-      if (Option.getOrUndefined(target) !== oldLauncher) continue;
-      yield* fs.remove(link).pipe(Effect.mapError(() => fail(`Could not remove ${link}.`)));
-      removed = true;
-    }
-    if (!removed) return;
+    const oldLinks = yield* oldT3Links;
+    if (oldLinks.length === 0) return;
     const { installedPath } = yield* install;
+    yield* removeLinks(oldLinks);
     yield* logInfo("replaced the t3 command with ai-thing", { installedPath });
   }).pipe(
     Effect.catch((error) =>
