@@ -1,15 +1,21 @@
 import { observeResize } from "~/lib/observeResize";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { articulated, selectionRole } from "./modelSelection";
+import { createModelControls } from "./modelControls";
 
 export function mountModel(
   canvas: HTMLCanvasElement,
   root: THREE.Object3D,
   progress: (time: number) => void,
+  refresh: () => void,
 ) {
   const bounds = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
   if (!Number.isFinite(bounds.radius) || bounds.radius < 0) throw new Error("Empty model");
-  const radius = bounds.radius || 1;
+  let radius = bounds.radius || 1;
   const scene = new THREE.Scene();
   const fill = new THREE.HemisphereLight(0xffffff, 0xb3bfd2, 1.75);
   const key = new THREE.DirectionalLight(0xffffff, 2.1);
@@ -20,18 +26,20 @@ export function mountModel(
   // Imported lights can be many orders of magnitude brighter than the studio rig.
   // A separate layer keeps hierarchy visibility independent of the lighting preset.
   const importedLights: THREE.Light[] = [];
-  const nodes: { object: THREE.Object3D; depth: number }[] = [];
-  function visit(object: THREE.Object3D, depth: number) {
-    nodes.push({ object, depth });
+  const subjects: THREE.Object3D[] = [];
+  let hasRoles = false;
+  function visit(object: THREE.Object3D) {
+    if (selectionRole(object)) hasRoles = true;
+    if (articulated(object)) subjects.push(object);
     if (object instanceof THREE.Light) {
       importedLights.push(object);
       object.layers.set(1);
     }
     if (object instanceof THREE.PerspectiveCamera || object instanceof THREE.OrthographicCamera)
       cameras.push(object);
-    for (const child of object.children) visit(child, depth + 1);
+    for (const child of object.children) visit(child);
   }
-  visit(root, 0);
+  visit(root);
   const solid = new THREE.MeshStandardMaterial({ color: 0xc7ced7, side: THREE.DoubleSide });
   const wire = new THREE.MeshBasicMaterial({ color: 0x5797df, wireframe: true });
   const mixer = new THREE.AnimationMixer(root);
@@ -39,13 +47,37 @@ export function mountModel(
   let action = clips[0] && mixer.clipAction(clips[0]).play();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0x242830);
-  const controls = new OrbitControls(orbit, canvas);
+  scene.background = new THREE.Color(0x242830);
   let camera = orbit as (typeof cameras)[number];
   let frame = 0;
   let playing = false;
   let previous = 0;
   let visible = true;
+  const editor = createModelControls(canvas, root, orbit, radius, invalidate, refresh, () => {
+    playing = false;
+  });
+  const { controls, overlay, history, select } = editor;
+  function createOutline() {
+    const composer = new EffectComposer(renderer);
+    const render = new RenderPass(scene, camera);
+    const outline = new OutlinePass(
+      renderer.getDrawingBufferSize(new THREE.Vector2()),
+      scene,
+      camera,
+    );
+    outline.visibleEdgeColor.set(0x64c5ff);
+    outline.hiddenEdgeColor.set(0x102030);
+    outline.edgeStrength = 4;
+    const output = new OutputPass();
+    composer.addPass(render);
+    composer.addPass(outline);
+    composer.addPass(output);
+    return { composer, render, outline, output };
+  }
+  let selection: ReturnType<typeof createOutline> | undefined;
+  // OutlinePass only draws meshes. Keep point clouds and line models visible too.
+  const fallback = new THREE.Box3Helper(new THREE.Box3(), 0x64c5ff);
+  overlay.add(fallback);
   function draw(now: number) {
     frame = 0;
     if (playing && action && visible) {
@@ -54,21 +86,49 @@ export function mountModel(
       progress(action.time);
       invalidate();
     }
-    renderer.render(scene, camera);
+    const selected = editor.selected;
+    if (!selected) {
+      renderer.render(scene, camera);
+      return;
+    }
+    let hasMesh = false;
+    selected.traverseVisible((node) => {
+      if (node instanceof THREE.Mesh) hasMesh = true;
+    });
+    fallback.visible = !hasMesh;
+    if (hasMesh) {
+      selection ??= createOutline();
+      selection.render.camera = selection.outline.renderCamera = camera;
+      selection.outline.selectedObjects = [selected];
+      selection.composer.render();
+    } else {
+      renderer.render(scene, camera);
+      fallback.box.setFromObject(selected);
+    }
+    // Keep shading overrides off the colored handles.
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(overlay, camera);
+    renderer.autoClear = true;
   }
   function invalidate() {
     if (!frame && visible) frame = requestAnimationFrame(draw);
   }
   function selectCamera(index: number) {
     camera = cameras[index] ?? orbit;
-    controls.enabled = camera === orbit;
+    editor.setCamera(camera);
     resize();
   }
   function fitDistance() {
     const half = THREE.MathUtils.degToRad(orbit.fov / 2);
     return (radius * 1.12) / Math.sin(Math.min(half, Math.atan(Math.tan(half) * orbit.aspect)));
   }
-  function fit() {
+  function fit(focusSubjects = false) {
+    const box = new THREE.Box3();
+    if (focusSubjects) for (const subject of subjects) box.expandByObject(subject);
+    if (box.isEmpty()) box.setFromObject(root);
+    box.getBoundingSphere(bounds);
+    radius = bounds.radius || 1;
     selectCamera(0);
     const distance = fitDistance();
     orbit.near = radius / 1000;
@@ -85,6 +145,7 @@ export function mountModel(
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     renderer.setSize(width, height, false);
+    selection?.composer.setSize(width, height);
     if (camera === orbit) {
       // Keep the same framing when the explorer changes width or fullscreen opens.
       const previousDistance = fitDistance();
@@ -113,11 +174,16 @@ export function mountModel(
     invalidate();
   });
   visibility.observe(canvas);
-  controls.addEventListener("change", invalidate);
-  fit();
+  // Studio backdrops can dwarf the subjects. Fit still reveals the entire set.
+  fit(true);
   return {
+    editor,
+    get playing() {
+      return playing;
+    },
     cameras,
-    nodes,
+    root,
+    hasRoles,
     hasSceneLights: importedLights.length > 0,
     clips,
     fit,
@@ -136,15 +202,24 @@ export function mountModel(
       invalidate();
     },
     background(value: string) {
-      renderer.setClearColor(value);
+      scene.background = new THREE.Color(value);
       invalidate();
     },
     play(enabled: boolean) {
+      if (history.changed || editor.dragging) return;
+      if (enabled) {
+        history.clearHistory();
+        select();
+      }
       playing = enabled;
+      refresh();
       previous = 0;
       invalidate();
     },
     clip(index: number) {
+      if (history.changed || editor.dragging) return;
+      history.clearHistory();
+      select();
       action?.stop();
       const clip = clips[index];
       if (clip) action = mixer.clipAction(clip).reset().play();
@@ -153,7 +228,9 @@ export function mountModel(
       invalidate();
     },
     seek(time: number) {
-      if (!action) return;
+      if (!action || history.changed || editor.dragging) return;
+      history.clearHistory();
+      select();
       action.time = Math.min(time, action.getClip().duration);
       mixer.update(0);
       progress(action.time);
@@ -162,12 +239,16 @@ export function mountModel(
     dispose() {
       stopObserving();
       visibility.disconnect();
-      controls.dispose();
+      editor.dispose();
       cancelAnimationFrame(frame);
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
       solid.dispose();
       wire.dispose();
+      fallback.dispose();
+      selection?.outline.dispose();
+      selection?.output.dispose();
+      selection?.composer.dispose();
       renderer.dispose();
     },
   };

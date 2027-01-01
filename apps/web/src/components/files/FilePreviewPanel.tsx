@@ -2241,10 +2241,12 @@ function FilePreviewPanelContent({
               asset={{ environmentId, attachmentId: attachment.id }}
               htmlRender={attachment.htmlRender === true}
               onAttachFile={onAttachFile}
+              composerDraftTarget={composerDraftTarget}
               threadRef={threadRef}
             />
           ) : isModel && absolutePath ? (
             <WorkspaceModelPreview
+              composerDraftTarget={composerDraftTarget}
               key={JSON.stringify([environmentId, threadRef.threadId, absolutePath])}
               environmentId={environmentId}
               threadRef={threadRef}

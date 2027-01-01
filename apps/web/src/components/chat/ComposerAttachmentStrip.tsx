@@ -23,6 +23,7 @@ import { type ComponentProps, type Ref, useLayoutEffect, useRef } from "react";
 
 import {
   type ComposerFileAttachment,
+  type ComposerThreadTarget,
   type ComposerImageAttachment,
   type DraftId,
   composerFileNeedsReattach,
@@ -610,11 +611,13 @@ export function ComposerAttachmentFileList({
 }
 
 export function ComposerFilePreviewDialog({
+  composerDraftTarget,
   file,
   onRemove,
   onPreviewFileIdChange,
 }: {
   readonly file: ComposerFileAttachment;
+  readonly composerDraftTarget: ComposerThreadTarget;
   readonly onRemove: (fileId: string) => void;
   readonly onPreviewFileIdChange: (fileId: string | null) => void;
 }) {
@@ -634,6 +637,7 @@ export function ComposerFilePreviewDialog({
       >
         <DialogTitle className="sr-only">{file.name}</DialogTitle>
         <AttachmentFilePreview
+          composerDraftTarget={composerDraftTarget}
           key={file.id}
           name={file.name}
           mimeType={file.mimeType}

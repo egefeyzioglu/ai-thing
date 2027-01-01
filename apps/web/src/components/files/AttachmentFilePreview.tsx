@@ -48,6 +48,7 @@ import { toastManager } from "~/components/ui/toast";
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useFileContextMenu } from "~/fileContextMenu";
+import type { ComposerThreadTarget } from "~/composerDraftStore";
 import { cn } from "~/lib/utils";
 
 import type { AttachPreviewFile } from "../media/mediaContent";
@@ -143,6 +144,7 @@ export function AttachmentFilePreview(props: {
   /** Shows the source only, for a host that owns the rendered view and its toggle. */
   sourceOnly?: boolean;
   threadRef?: ScopedThreadRef;
+  composerDraftTarget?: ComposerThreadTarget;
   origin?: string;
   onAttachFile?: AttachPreviewFile | undefined;
   onRemove?: () => void;
@@ -493,6 +495,7 @@ export function AttachmentFilePreview(props: {
     )
   ) : kind === "model" ? (
     <ModelFilePreview
+      composerDraftTarget={props.composerDraftTarget ?? props.threadRef}
       key={revision}
       src={url}
       name={props.name}

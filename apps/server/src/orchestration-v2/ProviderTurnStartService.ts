@@ -100,6 +100,7 @@ import {
   scheduledResponseContext,
   withInlineContext,
 } from "./ContextHandoffDelivery.ts";
+import { blenderReferenceSkill } from "./blenderReferenceSkill.ts";
 import { isProviderCommand, outputInstructions } from "./runOutput.ts";
 import { canSuggestPrompt } from "@t3tools/provider-core/server/promptSuggestion";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -2072,6 +2073,12 @@ export const layer: Layer.Layer<
             compactionMessageIds: compactionMessageIds(),
           });
       const turnContext = [
+        !slashCommand &&
+        !goalCommand &&
+        !compactionMessageIds().has(run.userMessageId) &&
+        (session.driver === "codex" || session.driver === "claudeAgent")
+          ? blenderReferenceSkill(promptText, promptAttachments)
+          : "",
         !compactionMessageIds().has(run.userMessageId) &&
         previousTurnInterruptedOnFailure({ run, runs: projection.runs, providerTurns })
           ? SERVER_FAILURE_INTERRUPT_NOTE
