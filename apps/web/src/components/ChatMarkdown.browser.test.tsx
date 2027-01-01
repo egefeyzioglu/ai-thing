@@ -659,6 +659,18 @@ it("keeps a relative workflow run link in the app instead of opening a new windo
   });
 });
 
+it("opens a prompt link as a draft in the app", async () => {
+  setup();
+  await using screen = await render(
+    <ChatMarkdown cwd={undefined} text="[Try this](aithing://new?prompt=Fix%20it)" />,
+  );
+  await userEvent.click(screen.getByRole("link", { name: "Try this" }));
+  await vi.waitFor(() => {
+    expect(screen.router?.state.location.pathname).toBe("/new");
+    expect(screen.router?.state.location.search).toMatchObject({ prompt: "Fix it" });
+  });
+});
+
 it("reuses the parse of a remounted message that has stable extensions", async () => {
   setup();
   const extensions = { userMessage: true };

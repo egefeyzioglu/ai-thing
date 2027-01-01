@@ -36,6 +36,7 @@ import type { OrchestrationV2MessageMediaSizes } from "@t3tools/contracts/orches
 import type { ServerConfig } from "@t3tools/contracts/server";
 import type { ThreadPullRequestKey } from "@t3tools/contracts/threadPullRequest";
 import { chatMarkdownImageSource } from "@t3tools/shared/markdownHast";
+import { promptLinkAppPath } from "@t3tools/shared/promptLinks";
 import { useAtomValue } from "@effect/atom-react";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
@@ -102,6 +103,7 @@ import { parseWorkflowRunHref } from "@t3tools/shared/workflowRunLinks";
 import { Link } from "@tanstack/react-router";
 import { AssistantCitationEmbed } from "./chat/AssistantCitationChip";
 import { MarkdownThreadLink, threadLinkOrigins } from "./chat/MarkdownThreadLink";
+import { MarkdownPromptLink } from "./promptLinks/MarkdownPromptLink";
 import { artifactTemplateFromHastProperties } from "@t3tools/shared/codexArtifactTemplates";
 import {
   decodeMarkdownLinkEscapes,
@@ -479,6 +481,7 @@ function markdownUrlTransform(href: string) {
   if (parseAssistantCitationHref(href)) return href;
   if (parseComposerContextHref(href)) return href;
   if (parseThreadLinkHref(href)) return href;
+  if (promptLinkAppPath(href) !== null) return href;
   if (isWindowsDrivePathHref(href)) return href;
   if (isLocalEditorFileHref(href)) return href;
   if (parseMarkdownSandboxFileLink(href)) return href;
@@ -1665,6 +1668,14 @@ const CHAT_MARKDOWN_COMPONENTS = {
         />
       ) : (
         <span>{label ?? gt`Thread`}</span>
+      );
+    }
+    const promptPath = href ? promptLinkAppPath(href) : null;
+    if (href && promptPath !== null) {
+      return (
+        <MarkdownPromptLink href={href} appPath={promptPath} className={props.className}>
+          <MarkdownLinkContext value>{children}</MarkdownLinkContext>
+        </MarkdownPromptLink>
       );
     }
     const contextReference = href ? parseComposerContextHref(href) : null;

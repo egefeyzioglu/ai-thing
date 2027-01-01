@@ -1,5 +1,6 @@
 import { isLocalLoopbackHost } from "./hostClassification.ts";
 import { readHashParams } from "./remote.ts";
+import { parseUrl } from "./url.ts";
 
 const CONNECT_AUTH_STATE_PARAM = "state";
 const CONNECT_AUTH_CHALLENGE_PARAM = "challenge";
@@ -9,11 +10,12 @@ const CONNECT_LOOPBACK_CALLBACK_PATH = "/callback";
 const CONNECT_AUTHORIZE_PATH = "/connect";
 
 /** AI Thing runs no hosted app, so links default to the local server. */
-export const DEFAULT_HOSTED_APP_URL = "http://127.0.0.1:3773";
+export const DEFAULT_HOSTED_APP_URL = "http://127.0.0.1:4773";
 
-/** Whether `hostedAppUrl` opens on other devices, unlike the loopback default. */
+/** Whether `hostedAppUrl` opens on other devices, unlike the loopback default or a malformed value. */
 export function isHostedAppReachable(hostedAppUrl: string): boolean {
-  return !isLocalLoopbackHost(new URL(hostedAppUrl).hostname);
+  const url = parseUrl(hostedAppUrl);
+  return url !== null && !isLocalLoopbackHost(url.hostname);
 }
 
 export const CONNECT_OAUTH_SCOPES = ["openid", "profile", "email", "offline_access"] as const;
