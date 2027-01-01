@@ -75,7 +75,19 @@ export const makeCodexCliAuth = Effect.fn("makeCodexCliAuth")(function* (options
   const loginFailure = (message: string | null | undefined, cause: unknown) =>
     message && DEVICE_CODE_DISABLED.test(message)
       ? failure("start", DEVICE_CODE_DISABLED_DETAIL, cause)
-      : failure("start", "Codex could not finish ChatGPT sign-in. Start again.", cause);
+      : message && /\b(?:expired(?:_token)?|timed?[- ]?out)\b/i.test(message)
+        ? failure(
+            "start",
+            "ChatGPT sign-in timed out. Start again to get a new link or code.",
+            cause,
+          )
+        : message && /\baccess_denied\b/i.test(message)
+          ? failure(
+              "start",
+              "ChatGPT denied access. Start again and approve access for Codex.",
+              cause,
+            )
+          : failure("start", "Codex could not finish ChatGPT sign-in. Start again.", cause);
 
   const confirm = Effect.fnUntraced(function* (
     client: CodexClient.CodexAppServerClient["Service"],

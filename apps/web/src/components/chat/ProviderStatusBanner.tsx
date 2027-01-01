@@ -1,3 +1,4 @@
+import { readCodexSetupMode } from "@t3tools/client-runtime/provider-instance-settings";
 import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
 import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -7,20 +8,25 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
-import { memo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { InfoIcon, XIcon } from "lucide-react";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button, InlineButton } from "../ui/button";
+import { useStableCallback } from "../../hooks/useStableCallback";
 import type { MessageResolver } from "../../i18n/messages";
 import { welcomeGuidesInstance } from "../../onboarding/welcomePage.logic";
 import { formatProviderDriverKindLabel } from "../../providerModels";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useEnvironments } from "../../state/environments";
+import { useEnvironmentQueryData } from "../../state/query";
+import { isAuthRunning } from "../../onboarding/welcomeSetup.logic";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+const ChatProviderSignIn = lazy(() => import("./ChatProviderSignIn"));
 
 function getIncompatibleVersion(status: ServerProvider) {
   const compatibility = status.compatibilityAdvisory;
@@ -170,9 +176,9 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
   const canRefresh = useAtomValue(serverEnvironment.refreshProviders.permissionAtom(environmentId));
   // Welcome refuses Set up without this, so the banner offers it only with it.
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
-  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
-    label: "Refresh provider status",
-  });
+  const refreshProviders = useStableCallback(
+    useAtomCommand(serverEnvironment.refreshProviders, { label: "Refresh provider status" }),
+  );
   const refreshingRef = useRef(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -188,12 +194,33 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
     setIsRefreshing(false);
   };
 
+  const setup = canManageProviders && status ? welcomeSetupFor(status) : null;
+  const auth = useEnvironmentQueryData(
+    setup === "signIn" && status && (status.driver === "codex" || status.driver === "claudeAgent")
+      ? serverEnvironment.providerAuthState({
+          environmentId,
+          input: { instanceId: status.instanceId },
+        })
+      : null,
+  );
+
+  const succeededInstance =
+    status?.driver === "codex" && auth?.phase === "succeeded" ? status.instanceId : null;
+  // The inline account control unmounts on success before it can refresh managed Codex.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refresh the provider snapshot after the sign-in subscription reports success
+  useEffect(() => {
+    if (!succeededInstance || !canRefresh) return;
+    const settings = appAtomRegistry.get(serverEnvironment.settingsValueAtom(environmentId));
+    if (readCodexSetupMode(settings?.providerInstances[succeededInstance]?.config) === "managed") {
+      void refreshProviders({ environmentId, input: { instanceId: succeededInstance } });
+    }
+  }, [canRefresh, environmentId, refreshProviders, succeededInstance]);
+
   if (!status || getProviderStatusBannerKey(status) === null) {
     return null;
   }
 
   const providerName = status.displayName?.trim() || formatProviderDriverKindLabel(status.driver);
-  const setup = canManageProviders ? welcomeSetupFor(status) : null;
   // Welcome sets up only its first-class rows; another instance opens its own provider settings.
   const openSetup = () => {
     const policy = appAtomRegistry.get(
@@ -214,6 +241,7 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
     }
   };
   if (setup !== null) {
+    const showSignIn = auth?.phase === "failed" || (auth?.flowId && isAuthRunning(auth));
     const computer =
       environments.find((environment) => environment.environmentId === environmentId)?.label ??
       gt`this computer`;
@@ -227,16 +255,29 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
               : gt`${{ provider: providerName }} is not signed in on ${{ computer }}`}
           </AlertTitle>
           <AlertDescription>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span>
-                {setup === "install"
-                  ? gt`Install it and sign in. It takes about a minute.`
-                  : gt`Sign in to use it here.`}
-              </span>
-              <Button size="xs" onClick={openSetup}>
-                {gt`Set up ${{ provider: providerName }}`}
-              </Button>
-            </div>
+            {showSignIn ? (
+              <div className="max-h-[50vh] max-w-xl overflow-auto">
+                <Suspense fallback={<T>Loading sign-in…</T>}>
+                  <ChatProviderSignIn
+                    key={JSON.stringify([environmentId, status.instanceId])}
+                    provider={status}
+                    environmentId={environmentId}
+                    environmentLabel={computer}
+                  />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>
+                  {setup === "install"
+                    ? gt`Install it and sign in. It takes about a minute.`
+                    : gt`Sign in to use it here.`}
+                </span>
+                <Button size="xs" onClick={openSetup}>
+                  {gt`Set up ${{ provider: providerName }}`}
+                </Button>
+              </div>
+            )}
           </AlertDescription>
           <AlertAction>
             <Button

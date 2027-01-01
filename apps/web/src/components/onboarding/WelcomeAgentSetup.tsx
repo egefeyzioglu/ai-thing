@@ -12,7 +12,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { vendorCliInstallCommand } from "@t3tools/shared/vendorCliInstall";
 import type * as Atom from "effect/reactivity/Atom";
-import { type M, msg, T, useGT, useMessages } from "gt-react";
+import { type M, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -41,6 +41,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { waitForQuerySettled } from "../../state/waitForQuerySettled";
 import { CommandBlock } from "../CommandBlock";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { DeviceCodeButton, SignInDeadline, SignInFailure } from "../settings/ProviderSignIn";
 import { ProviderAuthCredentialsForm } from "../settings/ProviderAuthenticationSection";
 import { readProviderAuthCallbackMode } from "../settings/providerSignInRouting";
 import { Button, InlineButton } from "../ui/button";
@@ -715,6 +716,11 @@ function OpenAgentSetup({
           </Button>
         }
       />
+      {phase === "signIn" ? (
+        <div className="ml-8">
+          <SignInDeadline auth={auth} />
+        </div>
+      ) : null}
       <ol className="mb-3 ml-8 grid gap-3 pt-1">
         {steps.map((step, index) => (
           <StepItem
@@ -1044,9 +1050,9 @@ function StepBody({
         <>
           {title}
           {failed ? (
-            <p role="alert" className="mt-0.5 text-destructive">
-              {startError ?? step.message ?? gt`Could not sign in.`}
-            </p>
+            <div className="mt-0.5">
+              <SignInFailure message={startError ?? step.message} />
+            </div>
           ) : (
             <StepText>
               {step.message ??
@@ -1176,28 +1182,20 @@ function StepBody({
         </>
       );
     }
-    case "copyCode":
-      return (
-        <CopyCodeStep
-          code={step.code}
-          done={done}
-          current={current}
-          onCopied={() => onMark("copied")}
-          otherWays={otherWays}
-          error={errorLine}
-        />
-      );
     case "enterCode": {
       const host = step.host ?? gt`the sign-in page`;
-      const title = <StepTitle done={done}>{gt`Enter it at ${{ host }}`}</StepTitle>;
+      const title = <StepTitle done={done}>{gt`Enter this code at ${{ host }}`}</StepTitle>;
       if (!current) return title;
       return (
         <>
           {title}
+          <code className="mt-1 block font-mono text-2xl tracking-widest text-foreground select-all">
+            {step.code}
+          </code>
           <StepText>
             {marks.opened
               ? gt`Finish at ${{ host }}. This page updates when you are done.`
-              : gt`This opens ${{ host }} in a new tab. Paste your code there.`}
+              : gt`Paste the code at ${{ host }}, then return here.`}
           </StepText>
           {/* The one place the Welcome page names ChatGPT: Codex's device code needs this setting. */}
           {provider.driver === "codex" ? (
@@ -1206,15 +1204,12 @@ function StepBody({
             </p>
           ) : null}
           <StepActions>
-            {marks.opened ? (
-              <InlineButton tone="muted" onClick={() => openPage(step.url)}>
-                <T>Open again</T>
-              </InlineButton>
-            ) : (
-              <Button size="xs" disabled={disabled} onClick={() => openPage(step.url)}>
-                {gt`Open ${{ host }}`}
-              </Button>
-            )}
+            <DeviceCodeButton
+              code={step.code}
+              size="xs"
+              disabled={disabled}
+              onOpen={() => openPage(step.url)}
+            />
             {copyLink}
             {otherWays}
           </StepActions>
@@ -1253,63 +1248,6 @@ function StepBody({
       );
     }
   }
-}
-
-function CopyCodeStep({
-  code,
-  done,
-  current,
-  onCopied,
-  otherWays,
-  error,
-}: {
-  readonly code: string;
-  readonly done: boolean;
-  readonly current: boolean;
-  readonly onCopied: () => void;
-  readonly otherWays: ReactNode;
-  readonly error: ReactNode;
-}) {
-  const gt = useGT();
-  const { copyToClipboard, isCopied } = useCopyToClipboard({
-    timeout: 1500,
-    target: {
-      target: "sign-in code",
-      unavailableMessage: msg("Clipboard API is unavailable while copying the sign-in code."),
-      failureMessage: msg("Failed to copy the sign-in code to the clipboard."),
-    },
-  });
-  if (done) {
-    return (
-      <StepTitle done>
-        {gt`Your code`} <code className="font-mono text-foreground select-all">{code}</code>
-      </StepTitle>
-    );
-  }
-  const title = <StepTitle done={false}>{gt`Copy your code`}</StepTitle>;
-  if (!current) return title;
-  return (
-    <>
-      {title}
-      <code className="mt-1 block font-mono text-2xl tracking-widest text-foreground select-all">
-        {code}
-      </code>
-      {error}
-      <StepActions>
-        <Button
-          size="xs"
-          onClick={() => {
-            copyToClipboard(code, undefined);
-            onCopied();
-          }}
-        >
-          {isCopied ? <CheckIcon /> : <CopyIcon />}
-          <T>Copy code</T>
-        </Button>
-        {otherWays}
-      </StepActions>
-    </>
-  );
 }
 
 /** A pasted sign-in code. Sends the value and nothing else; it is never logged. */

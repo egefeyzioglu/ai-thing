@@ -153,8 +153,12 @@ export type AgentSetupStep =
             readonly fields: CredentialFields;
           };
     }
-  | { readonly kind: "copyCode"; readonly code: string }
-  | { readonly kind: "enterCode"; readonly url: string; readonly host: string | null }
+  | {
+      readonly kind: "enterCode";
+      readonly code: string;
+      readonly url: string;
+      readonly host: string | null;
+    }
   | {
       readonly kind: "credentials";
       readonly interactionId: string;
@@ -164,10 +168,9 @@ export type AgentSetupStep =
 /** What the user did on this sign-in that the server cannot see. */
 export interface AgentSetupMarks {
   readonly opened: boolean;
-  readonly copied: boolean;
 }
 
-export const NO_SETUP_MARKS: AgentSetupMarks = { opened: false, copied: false };
+export const NO_SETUP_MARKS: AgentSetupMarks = { opened: false };
 
 /**
  * An open agent's numbered steps and the index of the current one (`steps.length` once all are
@@ -193,9 +196,7 @@ export function agentSetupSteps(input: {
   if (phase === "done") return { steps, current: steps.length };
   if (installing) return { steps, current: 0 };
   const [first, second] = signIn;
-  const advanced =
-    second !== undefined &&
-    ((first?.kind === "openPage" && marks.opened) || (first?.kind === "copyCode" && marks.copied));
+  const advanced = second !== undefined && first?.kind === "openPage" && marks.opened;
   return { steps, current: advanced ? 2 : 1 };
 }
 
@@ -221,8 +222,12 @@ function signInSteps(auth: ProviderAuthState | null): ReadonlyArray<AgentSetupSt
     }
     case "deviceCode":
       return [
-        { kind: "copyCode", code: interaction.userCode },
-        { kind: "enterCode", url: interaction.url, host: signInHost(interaction.url) },
+        {
+          kind: "enterCode",
+          code: interaction.userCode,
+          url: interaction.url,
+          host: signInHost(interaction.url),
+        },
       ];
     case "credentials": {
       if (auth.authorizationUrl === null) {
