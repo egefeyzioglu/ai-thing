@@ -18,8 +18,7 @@
     "e2e": "0.24.0",
     "effect": "catalog:",
     "playwright-core": "1.64.1",
-    "plist": "catalog:",
-    "sharp": "0.35.5"
+    "plist": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
