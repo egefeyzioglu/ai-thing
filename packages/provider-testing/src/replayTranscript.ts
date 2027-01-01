@@ -52,21 +52,6 @@ export type ProviderReplayTranscriptMetadata = Omit<ProviderReplayTranscript, "e
 const REPLAY_TRANSCRIPT_WORKSPACE_PLACEHOLDER = "<workspace>";
 
 function materializeWorkspacePlaceholder(value: unknown, workspace: string): unknown {
-  // Upstream recordings predate the fork. Adapt the client identity and generated message prefix.
-  if (
-    typeof value === "object" &&
-    value !== null &&
-    "name" in value &&
-    "title" in value &&
-    value.name === "AI Thing" &&
-    value.title === "AI Thing" &&
-    "version" in value
-  ) {
-    return { ...value, name: "AI Thing", title: "AI Thing" };
-  }
-  if (typeof value === "string" && value.startsWith("[AI Thing: the agent in AI Thing thread ")) {
-    return value.replace("[AI Thing:", "[AI Thing:");
-  }
   if (value === REPLAY_TRANSCRIPT_WORKSPACE_PLACEHOLDER) {
     return workspace;
   }
