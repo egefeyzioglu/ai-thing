@@ -617,7 +617,7 @@ export function ComposerFilePreviewDialog({
   onPreviewFileIdChange,
 }: {
   readonly file: ComposerFileAttachment;
-  readonly composerDraftTarget: ComposerThreadTarget;
+  readonly composerDraftTarget: ComposerThreadTarget | undefined;
   readonly onRemove: (fileId: string) => void;
   readonly onPreviewFileIdChange: (fileId: string | null) => void;
 }) {

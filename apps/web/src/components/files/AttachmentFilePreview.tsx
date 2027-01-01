@@ -144,7 +144,7 @@ export function AttachmentFilePreview(props: {
   /** Shows the source only, for a host that owns the rendered view and its toggle. */
   sourceOnly?: boolean;
   threadRef?: ScopedThreadRef;
-  composerDraftTarget?: ComposerThreadTarget;
+  composerDraftTarget?: ComposerThreadTarget | undefined;
   origin?: string;
   onAttachFile?: AttachPreviewFile | undefined;
   onRemove?: () => void;
@@ -495,7 +495,7 @@ export function AttachmentFilePreview(props: {
     )
   ) : kind === "model" ? (
     <ModelFilePreview
-      composerDraftTarget={props.composerDraftTarget ?? props.threadRef}
+      composerDraftTarget={props.composerDraftTarget}
       key={revision}
       src={url}
       name={props.name}

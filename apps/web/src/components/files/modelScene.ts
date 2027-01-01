@@ -45,6 +45,7 @@ export function mountModel(
   const mixer = new THREE.AnimationMixer(root);
   const clips = root.animations.filter((clip) => clip.duration > 0);
   let action = clips[0] && mixer.clipAction(clips[0]).play();
+  if (action) mixer.update(0);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   scene.background = new THREE.Color(0x242830);
@@ -75,6 +76,12 @@ export function mountModel(
     return { composer, render, outline, output };
   }
   let selection: ReturnType<typeof createOutline> | undefined;
+  function disposeOutline() {
+    selection?.outline.dispose();
+    selection?.output.dispose();
+    selection?.composer.dispose();
+    selection = undefined;
+  }
   // OutlinePass only draws meshes. Keep point clouds and line models visible too.
   const fallback = new THREE.Box3Helper(new THREE.Box3(), 0x64c5ff);
   overlay.add(fallback);
@@ -115,7 +122,10 @@ export function mountModel(
     if (!frame && visible) frame = requestAnimationFrame(draw);
   }
   function selectCamera(index: number) {
-    camera = cameras[index] ?? orbit;
+    const next = cameras[index] ?? orbit;
+    // OutlinePass compiles depth conversion for its initial projection.
+    if (next.type !== camera.type) disposeOutline();
+    camera = next;
     editor.setCamera(camera);
     resize();
   }
@@ -178,6 +188,19 @@ export function mountModel(
   fit(true);
   return {
     editor,
+    transformPrompt(file: string) {
+      const text = history.prompt(file);
+      if (!action) return text;
+      const clip = action.getClip();
+      return (
+        text +
+        "\nThe preview was paused on clip " +
+        JSON.stringify(clip.name || clips.indexOf(clip) + 1) +
+        " at " +
+        action.time +
+        " s. The starting transforms describe the displayed pose, which may differ from the rest pose."
+      );
+    },
     get playing() {
       return playing;
     },
@@ -246,9 +269,7 @@ export function mountModel(
       solid.dispose();
       wire.dispose();
       fallback.dispose();
-      selection?.outline.dispose();
-      selection?.output.dispose();
-      selection?.composer.dispose();
+      disposeOutline();
       renderer.dispose();
     },
   };

@@ -1,3 +1,4 @@
+import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "~/components/ui/tooltip";
 import {
@@ -16,7 +17,7 @@ import {
   Settings2Icon,
 } from "lucide-react";
 import { T, useGT } from "gt-react";
-import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { disposeModel, loadModel, type ModelSource } from "./modelLoader";
 import { hierarchyRows, selectionRole, displayName } from "./modelSelection";
 import { isVisible } from "./modelTransforms";
@@ -60,7 +61,6 @@ function Viewer({
   const [scene, setScene] = useState<Scene>();
   const [error, setError] = useState(false);
   const [panel, setPanel] = useState<"scene" | "settings" | null>(null);
-  const [, refresh] = useReducer((value: number) => value + 1, 0);
   const [coordinates, setCoordinates] = useState(false);
   const [clip, setClip] = useState(0);
   const [camera, setCamera] = useState(0);
@@ -100,7 +100,10 @@ function Viewer({
           (time) => {
             if (scrubber.current) scrubber.current.value = String(time);
           },
-          refresh,
+          () => {
+            // Give memoized inspector children a new snapshot after imperative Three.js edits.
+            if (mounted) setScene({ ...mounted, editor: { ...mounted.editor } });
+          },
         );
         setScene(mounted);
       })
@@ -426,12 +429,17 @@ function Viewer({
                 >
                   <T>Reset</T>
                 </Button>
+                {!onAddToChat && edited && (
+                  <span className="text-muted-foreground">
+                    <T>Preview only. Attach the model to a regular draft to send edits.</T>
+                  </span>
+                )}
                 {onAddToChat && (
                   <Button
                     size="xs"
                     disabled={!edited}
                     onClick={() => {
-                      onAddToChat(scene.editor.history.prompt(sourcePath));
+                      onAddToChat(scene.transformPrompt(sourcePath));
                       if (fullscreen) void document.exitFullscreen();
                     }}
                   >
@@ -582,9 +590,9 @@ function SceneHierarchy({ scene, onSelect }: { scene: Scene; onSelect: () => voi
           <T>Close</T>
         </Button>
       </div>
-      <input
+      <Input
         type="search"
-        className="w-full rounded border bg-background px-2 py-1.5"
+        size="compact"
         placeholder={gt`Find an object or part…`}
         aria-label={gt`Find an object or part`}
         value={search}
@@ -631,6 +639,7 @@ function SceneHierarchy({ scene, onSelect }: { scene: Scene; onSelect: () => voi
               />
               <button
                 type="button"
+                dir="auto"
                 className="flex-1 truncate rounded px-1 py-0.5 text-left hover:bg-accent aria-pressed:bg-accent disabled:opacity-50"
                 aria-pressed={editor.selected === object}
                 disabled={!isVisible(object)}

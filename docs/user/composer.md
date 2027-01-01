@@ -225,7 +225,7 @@ Select an object in the preview or scene hierarchy. Choose **Move** (W) or **Rot
 
 For a poseable reference, ask the agent to build a Blender scene for image generation. AI Thing supplies guidance on grouping, joint pivots and camera composition. In a scene with tagged controls, click the same spot on a subject repeatedly to select the whole subject, then each child along the path to the mesh. For example, click a nose to select the figure, then step through the torso and head to the nose. Choose a name in the selection path to jump between levels, or search **Scene tree** for a specific pivot. Open **Coordinates** for numeric edits and snapping. Untagged models keep direct mesh selection.
 
-Edits last only until the preview reloads or closes. **Add to chat** puts the original and updated transforms in your draft so you can ask the agent to apply them to the source file.
+Edits last only until the preview reloads or closes. For animated models, **Reset** restores the pose at the paused frame. For workspace models and files attached to a regular draft, **Add to chat** puts the starting and updated transforms in your draft so you can ask the agent to apply them to the source file.
 
 For a trusted `.blend` file inside the workspace, install Blender on the machine running AI Thing and make sure the server can find `blender` on its PATH. Open the file and approve the preview from a connection with terminal access. **Interactive** shows a glTF conversion, which can simplify Blender materials and effects. **Camera render** renders the current frame through the scene’s active camera. Automatic scripts are disabled, but Blender can still read linked files.
 
