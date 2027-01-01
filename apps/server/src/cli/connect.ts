@@ -608,7 +608,7 @@ const linkEnvironmentForConnect = Effect.fn("cloud.cli.link_environment")(functi
       options.installRelayClient === true
         ? (event) =>
             event.type === "progress" && event.stage === "downloading"
-              ? Console.log("Installing the Relay relay client...")
+              ? Console.log("Installing the relay client...")
               : Effect.void
         : reportRelayClientInstallProgress,
     );

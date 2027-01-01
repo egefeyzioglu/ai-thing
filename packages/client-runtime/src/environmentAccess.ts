@@ -24,6 +24,7 @@ import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchema
 import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
 import type { ServerDirectEndpoint } from "@t3tools/contracts/server";
 import { createAdvertisedEndpoint } from "@t3tools/shared/advertisedEndpoint";
+import { isHostedAppReachable } from "@t3tools/shared/connectAuth";
 import { isLocalLoopbackHost, isWildcardHost } from "@t3tools/shared/hostClassification";
 import { setPairingTokenOnUrl } from "@t3tools/shared/remote";
 import { parseUrl } from "@t3tools/shared/url";
@@ -603,13 +604,13 @@ export function resolveDirectPairingUrl(endpointUrl: string, credential: string)
   return setPairingTokenOnUrl(url, credential).toString();
 }
 
-/** The hosted app's pairing URL, or null for an address it cannot reach: it is served over HTTPS. */
+/** The hosted app's pairing URL, or null without a hosted app or for an address its HTTPS page cannot reach. */
 export function resolveHostedPairingUrl(
   endpointUrl: string,
   credential: string,
   hostedAppUrl: string,
 ): string | null {
-  if (new URL(endpointUrl).protocol !== "https:") {
+  if (new URL(endpointUrl).protocol !== "https:" || !isHostedAppReachable(hostedAppUrl)) {
     return null;
   }
   const url = new URL("/pair", hostedAppUrl);

@@ -29,7 +29,7 @@ export function relayRequestError(cause: unknown): RelayRequestError {
     ? cause
     : new RelayRequestError({
         rejection: "unavailable",
-        description: `Could not complete the Relay relay request. ${relayFailureReason(cause)} Check this machine's network connection and relay availability, then retry.`,
+        description: `Could not complete the relay request. ${relayFailureReason(cause)} Check this machine's network connection and relay availability, then retry.`,
       });
 }
 
@@ -96,7 +96,7 @@ export const filterRelayResponse = Effect.fn("cloud.filter_relay_response")(func
   const requestId = ray && /^[a-zA-Z0-9-]{1,128}$/.test(ray) ? ` Cloudflare Ray ID: ${ray}.` : "";
   const description = Option.isSome(decoded)
     ? `Relay: ${decoded.value.message}. ${recoveryHint(decoded.value)} Trace ID: ${decoded.value.traceId}.`
-    : `Relay relay returned HTTP ${response.status} without a recognized error response. Check relay access and any proxy or firewall restrictions, then restart AI Thing.${requestId}`;
+    : `The relay returned HTTP ${response.status} without a recognized error response. Check relay access and any proxy or firewall restrictions, then restart AI Thing.${requestId}`;
 
   // Only a schema-decoded expired-proof 401 is retryable for clock skew; every other 401 is permanent.
   if (

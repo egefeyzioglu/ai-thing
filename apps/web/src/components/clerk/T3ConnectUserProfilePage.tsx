@@ -338,8 +338,7 @@ export function T3ConnectUserProfilePage() {
                 </EmptyTitle>
                 <EmptyDescription>
                   <T>
-                    Link an environment from its local Settings to make it available through AI
-                    Thing Connect.
+                    Link an environment from its local Settings to make it available through Relay.
                   </T>
                 </EmptyDescription>
               </EmptyHeader>

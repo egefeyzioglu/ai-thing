@@ -204,7 +204,47 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
     }),
   );
 
-  it.effect("never replaces or removes a ai-thing it did not create", () =>
+  it.effect("replaces the t3 link older versions made and leaves T3 Code's alone", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped();
+      const command = yield* commandIn({ home });
+      const oldLauncher = path.join(home, ".ai-thing", "bin", "t3");
+      const theirLauncher = path.join(home, ".t3", "bin", "t3");
+      for (const launcher of [oldLauncher, theirLauncher]) {
+        yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
+        yield* fs.writeFileString(launcher, "#!/bin/sh\n");
+      }
+      const ours = path.join(home, ".local", "bin", "t3");
+      const theirs = path.join(home, "bin", "t3");
+      for (const [target, link] of [
+        [oldLauncher, ours],
+        [theirLauncher, theirs],
+      ] as const) {
+        yield* fs.makeDirectory(path.dirname(link), { recursive: true });
+        yield* fs.symlink(target, link);
+      }
+      // An earlier version already ran its first launch.
+      yield* fs.writeFileString(
+        path.join(home, ".ai-thing", "userdata", "cli-command-first-launch"),
+        "",
+      );
+
+      yield* command.installOnFirstLaunch;
+      const link = path.join(home, ".local", "bin", "ai-thing");
+      expect((yield* command.state).installedPath).toBe(link);
+      expect(yield* fs.exists(ours)).toBe(false);
+      expect(yield* fs.readLink(theirs)).toBe(theirLauncher);
+
+      // Once replaced, removing the command in Settings sticks.
+      yield* command.uninstall;
+      yield* command.installOnFirstLaunch;
+      expect(yield* fs.exists(link)).toBe(false);
+    }),
+  );
+
+  it.effect("never replaces or removes an ai-thing it did not create", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };
       const fs = yield* FileSystem.FileSystem;

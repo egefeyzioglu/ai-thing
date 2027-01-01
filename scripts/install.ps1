@@ -118,20 +118,8 @@ function Fetch([string] $uri, [string] $destination, [switch] $progress) {
   }
 }
 if ($interactive) {
-  # Block characters are constructed so this file also loads correctly in PowerShell 5.1.
-  $mark = @(
-    "########## ######## ",
-    "    ###       _##^  ",
-    "    ###       ####_ ",
-    "    ###    _     ###",
-    "    ###    #######^ "
-  )
   [Console]::Error.WriteLine()
-  for ($i = 0; $i -lt $mark.Length; $i++) {
-    $row = $mark[$i].Replace('#', [char]0x2588).Replace('^', [char]0x2580).Replace('_', [char]0x2584)
-    $label = if ($i -eq 1) { "     ${bold}AI Thing$reset" } elseif ($i -eq 2) { "     ${muted}CLI installer$reset" } else { "" }
-    [Console]::Error.WriteLine("  $bold$row$reset$label")
-  }
+  [Console]::Error.WriteLine("  ${bold}AI Thing$reset ${muted}CLI installer$reset")
   [Console]::Error.WriteLine()
 }
 Step "Finding your release..."
@@ -274,7 +262,7 @@ if ($binDir.Contains(";")) {
   # `irm | iex` runs in the user's own session, so ai-thing works in this window right away.
   # Last, so it never shadows another ai-thing.
   if ($added) { $env:Path = "$env:Path;$binDir" }
-  # A ai-thing earlier on PATH runs instead, so name this one in full.
+  # An ai-thing earlier on PATH runs instead, so name this one in full.
   $first = Get-Command ai-thing -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($first -and [System.IO.Path]::GetFullPath($first.Source) -ne [System.IO.Path]::GetFullPath($shimPath)) {
     Write-Host "  Another ai-thing at $($first.Source) runs first, so run ${bold}& '$($shim.Replace("'", "''"))'$reset to use this one.`n"

@@ -238,9 +238,9 @@ if ($env:T3_SET -eq '1') {
     $kind = [Microsoft.Win32.RegistryValueKind]::String
   }
   $key.SetValue('Path', $env:T3_PATH, $kind)
-  Add-Type -Namespace AI Thing -Name Env -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, uint Msg, System.UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out System.UIntPtr lpdwResult);'
+  Add-Type -Namespace AIThing -Name Env -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, uint Msg, System.UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out System.UIntPtr lpdwResult);'
   $result = [System.UIntPtr]::Zero
-  [void][T3.Env]::SendMessageTimeout([System.IntPtr]0xffff, 0x1A, [System.UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
+  [void][AIThing.Env]::SendMessageTimeout([System.IntPtr]0xffff, 0x1A, [System.UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
 } else {
   $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
   $value = if ($key) { $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames') } else { '' }
@@ -256,7 +256,7 @@ export class DesktopCliCommand extends Context.Service<
     readonly uninstall: Effect.Effect<DesktopCliCommandState, DesktopCliCommandError>;
     /** Adds the installed command's folder to PATH in the user's shell startup file. */
     readonly addToPath: Effect.Effect<DesktopCliCommandState, DesktopCliCommandError>;
-    /** Installs the command on a fresh install's first launch; removing it in Settings sticks. */
+    /** Installs the command on a fresh install's first launch, or in place of the `t3` link older versions made; removing it in Settings sticks. */
     readonly installOnFirstLaunch: Effect.Effect<void>;
   }
 >()("@t3tools/desktop/app/DesktopCliCommand") {}
@@ -722,9 +722,33 @@ export const make = Effect.gen(function* () {
     return yield* state;
   }).pipe(addToPathPermit.withPermits(1), Effect.withSpan("desktop.cliCommand.addToPath"));
 
+  // v0.1.18 and older linked the command as `t3`, upstream's name. Swap this home's link for
+  // `ai-thing`; a `t3` that leads anywhere else is not ours.
+  const replaceT3Link = Effect.gen(function* () {
+    if (windows) return;
+    const oldLauncher = path.join(binDirectory, "t3");
+    let removed = false;
+    for (const directory of knownLocations(environment.homeDirectory, environment.platform)) {
+      const link = path.join(directory, "t3");
+      const target = yield* fs.readLink(link).pipe(Effect.option);
+      if (Option.getOrUndefined(target) !== oldLauncher) continue;
+      yield* fs.remove(link).pipe(Effect.mapError(() => fail(`Could not remove ${link}.`)));
+      removed = true;
+    }
+    if (!removed) return;
+    const { installedPath } = yield* install;
+    yield* logInfo("replaced the t3 command with ai-thing", { installedPath });
+  }).pipe(
+    Effect.catch((error) =>
+      logWarning("did not replace the t3 command", { reason: error.message }),
+    ),
+  );
+
   const installOnFirstLaunch: DesktopCliCommand["Service"]["installOnFirstLaunch"] = Effect.gen(
     function* () {
-      if (!environment.isPackaged || (yield* exists(firstLaunchMarker))) return;
+      if (!environment.isPackaged) return;
+      yield* replaceT3Link;
+      if (yield* exists(firstLaunchMarker)) return;
       // Mark first so a failed or removed install is never retried behind the user's back.
       yield* fs.writeFileString(firstLaunchMarker, "");
       if (!freshInstall) {

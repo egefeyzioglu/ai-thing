@@ -21,7 +21,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { DEFAULT_HOSTED_APP_URL, isHostedAppReachable } from "@t3tools/shared/connectAuth";
 
 import * as CloudLink from "../cloud/CloudLink.ts";
 import { hostedAppUrlConfig } from "../cloud/publicConfig.ts";
@@ -99,7 +99,10 @@ export const layerWithLinkState = <E = never>(
       const hostedApprovalUrl = (issuer: string, search: string) =>
         readLinkState().pipe(
           Effect.flatMap((state) =>
-            state.linked && !state.linkRevoked && state.tunnelHostname === new URL(issuer).hostname
+            isHostedAppReachable(hostedAppUrl) &&
+            state.linked &&
+            !state.linkRevoked &&
+            state.tunnelHostname === new URL(issuer).hostname
               ? serverEnvironment.getEnvironmentId.pipe(
                   Effect.map((environmentId) => {
                     const url = new URL(HOSTED_APPROVAL_PATH, hostedAppUrl);

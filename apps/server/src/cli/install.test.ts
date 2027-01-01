@@ -342,7 +342,7 @@ it.layer(NodeServices.layer)("ai-thing install", (it) => {
   );
 
   it.effect(
-    "asks npx users without a ai-thing command once per minor release and installs on yes",
+    "asks npx users without an ai-thing command once per minor release and installs on yes",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
