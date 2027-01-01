@@ -34,6 +34,7 @@ import { cdp, page, userEvent } from "vite-plus/test/browser";
 // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
 // takes 6-11s; importing it here keeps that out of the test's timeout.
 import "~/components/ChatView";
+import appCss from "~/index.css?inline";
 import { deriveTimelineWorking } from "~/components/ChatView.logic";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails } from "~/state/threads";
@@ -1441,6 +1442,77 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
   await vi.waitFor(() => expect(messages()).toContainEqual(sent));
   expect(messages()).toEqual([sent]);
 });
+
+it.each(["chat", "settings"])(
+  "retries an expired Codex sign-in directly in %s",
+  async (surface) => {
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    using _style = { [Symbol.dispose]: () => style.remove() };
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    await using _viewport = {
+      [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+    };
+    await page.viewport(1040, 720);
+    const thread = threadWithHistory("expired-login", 1);
+    const codex = {
+      ...CODEX_PROVIDER,
+      status: "error",
+      auth: { status: "unauthenticated" },
+      setup: { canAuthenticate: true, canInstall: true },
+    };
+    using _environment = installFakeEnvironment([thread], {
+      providers: [codex, CLAUDE_PROVIDER],
+    });
+    const message = "Sign-in timed out. Start again to get a new device code.";
+    const failed = {
+      instanceId: codex.instanceId,
+      phase: "failed",
+      flowId: "expired",
+      message,
+      authorizationUrl: null,
+      expiresAt: null,
+    };
+    const waiting = {
+      ...failed,
+      phase: "waiting",
+      flowId: "retry",
+      message: null,
+      interaction: {
+        type: "deviceCode",
+        id: "code",
+        url: "https://auth.openai.com/codex/device",
+        userCode: "NEW-CODE",
+      },
+    };
+    const retry = Promise.withResolvers<typeof waiting>();
+    using _auth = answerRpc(WS_METHODS.providerAuthSubscribe, () =>
+      Stream.make(failed).pipe(
+        Stream.concat(Stream.fromEffect(Effect.promise(() => retry.promise))),
+        Stream.concat(Stream.never),
+      ),
+    );
+    using _start = answerRpc(WS_METHODS.providerAuthStart, (input: { instanceId: string }) =>
+      Effect.sync(() => {
+        if (input.instanceId === codex.instanceId) retry.resolve(waiting);
+        return waiting;
+      }),
+    );
+    const path =
+      surface === "chat"
+        ? `/${ENVIRONMENT_ID}/${thread.id}`
+        : `/settings/providers?environmentId=${ENVIRONMENT_ID}&instanceId=codex`;
+    await using app = await openApp(path);
+    await expect.element(page.getByText(message)).toBeVisible();
+    const button = page.getByRole("button", { name: "Retry sign-in" });
+    await expect.element(button).toBeInViewport();
+    await button.click();
+    await expect.element(page.getByText("NEW-CODE")).toBeVisible();
+    expect(document.body.innerText).not.toContain(message);
+    expect(app.router.state.location.pathname).toBe(path.split("?")[0]);
+  },
+);
 
 async function openBootstrapThread(codex: Record<string, unknown>) {
   const thread = { ...threadWithHistory("thread-bootstrap", 0), title: "New thread" };
