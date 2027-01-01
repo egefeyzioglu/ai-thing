@@ -1514,6 +1514,54 @@ it.each(["chat", "settings"])(
   },
 );
 
+it("refreshes a stale managed Codex snapshot when chat receives sign-in success", async () => {
+  const thread = threadWithHistory("managed-login", 1);
+  const codex = {
+    ...CODEX_PROVIDER,
+    status: "error",
+    auth: { status: "unauthenticated" },
+    setup: { canAuthenticate: true, canInstall: true },
+  };
+  using _environment = installFakeEnvironment([thread], {
+    providers: [codex],
+    settings: {
+      providerInstances: {
+        codex: { driver: "codex", enabled: true, config: { setupMode: "managed" } },
+      },
+    },
+  });
+  const completed = Promise.withResolvers<void>();
+  const state = {
+    instanceId: codex.instanceId,
+    flowId: "managed",
+    message: null,
+    authorizationUrl: null,
+    expiresAt: null,
+  };
+  using _auth = answerRpc(WS_METHODS.providerAuthSubscribe, () =>
+    Stream.make({ ...state, phase: "verifying" }).pipe(
+      Stream.concat(
+        Stream.fromEffect(
+          Effect.promise(() => completed.promise).pipe(Effect.as({ ...state, phase: "succeeded" })),
+        ),
+      ),
+      Stream.concat(Stream.never),
+    ),
+  );
+  const refreshed: string[] = [];
+  using _refresh = answerRpc(WS_METHODS.serverRefreshProviders, (input: { instanceId: string }) =>
+    Effect.sync(() => {
+      refreshed.push(input.instanceId);
+      return { providers: [] };
+    }),
+  );
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  await expect.element(page.getByText("Signing in...")).toBeVisible();
+  refreshed.length = 0;
+  completed.resolve();
+  await vi.waitFor(() => expect(refreshed).toContain(codex.instanceId));
+});
+
 async function openBootstrapThread(codex: Record<string, unknown>) {
   const thread = { ...threadWithHistory("thread-bootstrap", 0), title: "New thread" };
   await using stack = new AsyncDisposableStack();

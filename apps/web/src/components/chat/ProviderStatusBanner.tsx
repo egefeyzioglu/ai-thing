@@ -1,3 +1,4 @@
+import { readCodexSetupMode } from "@t3tools/client-runtime/provider-instance-settings";
 import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
 import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -7,10 +8,11 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
-import { lazy, Suspense, memo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { InfoIcon, XIcon } from "lucide-react";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button, InlineButton } from "../ui/button";
+import { useStableCallback } from "../../hooks/useStableCallback";
 import type { MessageResolver } from "../../i18n/messages";
 import { welcomeGuidesInstance } from "../../onboarding/welcomePage.logic";
 import { formatProviderDriverKindLabel } from "../../providerModels";
@@ -174,9 +176,9 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
   const canRefresh = useAtomValue(serverEnvironment.refreshProviders.permissionAtom(environmentId));
   // Welcome refuses Set up without this, so the banner offers it only with it.
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
-  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
-    label: "Refresh provider status",
-  });
+  const refreshProviders = useStableCallback(
+    useAtomCommand(serverEnvironment.refreshProviders, { label: "Refresh provider status" }),
+  );
   const refreshingRef = useRef(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -201,6 +203,18 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
         })
       : null,
   );
+
+  const succeededInstance =
+    status?.driver === "codex" && auth?.phase === "succeeded" ? status.instanceId : null;
+  // The inline account control unmounts on success before it can refresh managed Codex.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refresh the provider snapshot after the sign-in subscription reports success
+  useEffect(() => {
+    if (!succeededInstance || !canRefresh) return;
+    const settings = appAtomRegistry.get(serverEnvironment.settingsValueAtom(environmentId));
+    if (readCodexSetupMode(settings?.providerInstances[succeededInstance]?.config) === "managed") {
+      void refreshProviders({ environmentId, input: { instanceId: succeededInstance } });
+    }
+  }, [canRefresh, environmentId, refreshProviders, succeededInstance]);
 
   if (!status || getProviderStatusBannerKey(status) === null) {
     return null;
