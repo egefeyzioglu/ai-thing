@@ -1,4 +1,5 @@
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -66,7 +67,7 @@ describe("canRevokeOtherClients", () => {
 
 describe("resolveCurrentOriginPairingUrl", () => {
   it.each([
-    ["t3code://app/settings/connections", null],
+    ["aithing://app/settings/connections", null],
     ["http://127.0.0.1:3774/settings", null],
     ["http://127.0.0.2:3773/settings", null],
     ["http://[::ffff:127.0.0.1]:3773/settings", null],
@@ -132,11 +133,14 @@ describe("connectedPairingEndpoints", () => {
     ),
   });
   const relayTarget = new RelayConnectionTarget({ environmentId, label: "Host" });
-  const share = (input: Parameters<typeof connectedPairingEndpoints>[0]) =>
+  const share = (
+    input: Parameters<typeof connectedPairingEndpoints>[0],
+    hostedAppUrl = "https://app.t3.codes",
+  ) =>
     pairingShareOptions({
       endpoints: connectedPairingEndpoints(input),
       credential: "CODE",
-      hostedAppUrl: "https://app.t3.codes",
+      hostedAppUrl,
     }).map(({ url }) => url);
 
   it("offers the address in use first, then each other address once", () => {
@@ -160,6 +164,20 @@ describe("connectedPairingEndpoints", () => {
       "http://192.168.1.5:3773/pair#token=CODE",
       "http://100.80.1.2:3773/pair#token=CODE",
     ]);
+  });
+
+  it("shares the host's own HTTPS address when there is no hosted app", () => {
+    expect(
+      share(
+        {
+          entry: { ...bearer("https://host.tail.ts.net/"), enabled: true },
+          directEndpoints: undefined,
+          prepared: null,
+          connectHttpBaseUrl: undefined,
+        },
+        DEFAULT_HOSTED_APP_URL,
+      ),
+    ).toEqual(["https://host.tail.ts.net/pair#token=CODE"]);
   });
 
   it("offers nothing when the environment is only known by a loopback address", () => {

@@ -259,7 +259,7 @@ import {
 
 it("paints the block and the repeated word being read aloud, and clears them on stop", async () => {
   const markdown =
-    "Status amber complete.\n\nStatus cedar complete.\n\n- The cat saw the **cat** nap.\n  - nested cat\n\nThen:\n\n1. The server starts.\n\n   The server stops.\n\n- Check the logs.\n  > Check the docs.\n\nSources:\n\n- See https://github.com/pingdotgg/t3code\n  - Nested child one\n  - More on GitHub\n- > Quoted alpha words.";
+    "Status amber complete.\n\nStatus cedar complete.\n\n- The cat saw the **cat** nap.\n  - nested cat\n\nThen:\n\n1. The server starts.\n\n   The server stops.\n\n- Check the logs.\n  > Check the docs.\n\nSources:\n\n- See https://github.com/egefeyzioglu/ai-thing\n  - Nested child one\n  - More on GitHub\n- > Quoted alpha words.";
   const reply = (isStreaming: boolean) => (
     <div ref={readAloudHighlightRoot("reply")}>
       <ChatMarkdown
@@ -320,7 +320,7 @@ it("paints the block and the repeated word being read aloud, and clears them on 
   const on = spoken.indexOf("on GitHub");
   await act(() => readAloudWords.emit({ start: on, end: on + 2 }));
   expect(painted("t3-read-aloud-block").map((block) => block.trim())).toEqual([
-    "See https://github.com/pingdotgg/t3code",
+    "See https://github.com/egefeyzioglu/ai-thing",
   ]);
   expect(painted("t3-read-aloud-word")).toEqual([]);
   // An item that starts with a quote shows no words of its own; the quote's are found.
@@ -631,7 +631,7 @@ it("treats a thread link on the app's own origin as a thread, not a web page", a
     <ChatMarkdown
       cwd={undefined}
       text={[
-        "- [Hosted](https://app.t3.codes/threads/env-1/thread-1)",
+        "- [Hosted](aithing://threads/env-1/thread-1)",
         `- [Short](${origin}/env-1/thread-1)`,
         `- [Canonical](${origin}/threads/env-1/thread-1)`,
         `- [Elsewhere](${otherPort.origin}/threads/env-1/thread-1)`,
@@ -656,6 +656,18 @@ it("keeps a relative workflow run link in the app instead of opening a new windo
   await vi.waitFor(() => {
     expect(screen.router?.state.location.pathname).toBe("/workflows");
     expect(screen.router?.state.location.search).toMatchObject({ env: "env-1", run: "run-1" });
+  });
+});
+
+it("opens a prompt link as a draft in the app", async () => {
+  setup();
+  await using screen = await render(
+    <ChatMarkdown cwd={undefined} text="[Try this](aithing://new?prompt=Fix%20it)" />,
+  );
+  await userEvent.click(screen.getByRole("link", { name: "Try this" }));
+  await vi.waitFor(() => {
+    expect(screen.router?.state.location.pathname).toBe("/new");
+    expect(screen.router?.state.location.search).toMatchObject({ prompt: "Fix it" });
   });
 });
 
@@ -779,7 +791,7 @@ describe("ChatMarkdown favicon privacy", () => {
     expect([...resolvedFaviconUrls]).toEqual([expectedExampleFaviconUrl]);
     await rerender(markdown("https://example.com"));
     expect(container.querySelectorAll("img")).toHaveLength(1);
-    await rerender(markdown("https://github.com/pingdotgg/t3code/pull/1"));
+    await rerender(markdown("https://github.com/egefeyzioglu/ai-thing/pull/1"));
     expect(container.querySelectorAll("img")).toHaveLength(0);
     expect(container.querySelector("a svg")).not.toBeNull();
   });

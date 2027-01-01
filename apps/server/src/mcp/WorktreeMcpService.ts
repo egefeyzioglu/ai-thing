@@ -88,7 +88,7 @@ const make = Effect.gen(function* () {
       ? Effect.fail(
           failure(
             "thread_credential_required",
-            "Worktree handoff and status act as the calling T3 thread, so they need an agent running inside AI Thing.",
+            "Worktree handoff and status act as the calling AI Thing thread, so they need an agent running inside AI Thing.",
           ),
         )
       : Effect.succeed(scope as McpThreadInvocationScope);

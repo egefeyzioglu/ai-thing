@@ -279,7 +279,7 @@ const make = Effect.gen(function* () {
       if (racedOwner !== null) return { threadId: racedOwner, imported: false } as const;
       return yield* new AcpRegistryOperationError({
         reason: "session_import_failed",
-        message: "Could not create a T3 thread for the ACP session.",
+        message: "Could not create an AI Thing thread for the ACP session.",
         cause: launched.failure,
       });
     }
@@ -400,7 +400,7 @@ const make = Effect.gen(function* () {
     if (importedThread !== null) {
       return yield* new AcpRegistryOperationError({
         reason: "session_delete_failed",
-        message: "Delete the imported T3 thread before deleting its native ACP session.",
+        message: "Delete the imported AI Thing thread before deleting its native ACP session.",
       });
     }
     yield* manager.deleteSession({

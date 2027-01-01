@@ -44,6 +44,7 @@ type SentBatch = typeof SentBatch.Type;
 const decodeSentBatch = Schema.decodeSync(SentBatch);
 
 interface Harness {
+  readonly ingestHost?: string;
   readonly env?: NodeJS.ProcessEnv;
   readonly policy?: ManagedPolicyDocument;
   readonly settings?: Partial<Pick<Settings, "telemetryTier" | "telemetryTierUpdatedAt">>;
@@ -58,7 +59,14 @@ const sentBy = <E>(
   program: (
     analytics: AnalyticsService.AnalyticsService["Service"],
   ) => Effect.Effect<void, E, never>,
-  { env = {}, policy, settings = {}, statuses = [204], holdFirstSend }: Harness = {},
+  {
+    env = {},
+    policy,
+    settings = {},
+    statuses = [204],
+    holdFirstSend,
+    ingestHost = "http://localhost",
+  }: Harness = {},
 ) =>
   Effect.gen(function* () {
     const requests: Array<HttpClientRequest.HttpClientRequest> = [];
@@ -79,7 +87,7 @@ const sentBy = <E>(
               ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-" }),
               ConfigProvider.layer(
                 ConfigProvider.fromUnknown({
-                  T3CODE_TELEMETRY_HOST: "http://localhost",
+                  ...(ingestHost ? { T3CODE_TELEMETRY_HOST: ingestHost } : {}),
                   // A name its user chose; only the family may leave the machine.
                   WSL_DISTRO_NAME: "Acme-Client-Secret-Ubuntu",
                 }),
@@ -449,6 +457,21 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         "appVersion",
         "channel",
       ]);
+    }),
+  );
+
+  it.effect("keeps a saved opt-in inactive without an explicit endpoint", () =>
+    Effect.gen(function* () {
+      const batches = yield* sentBy(
+        (analytics) =>
+          Effect.gen(function* () {
+            assert.equal((yield* analytics.status).effectiveTier, "off");
+            yield* analytics.record("feature.used", { feature: "terminal.open" });
+            yield* analytics.flush;
+          }),
+        { ingestHost: "", settings: { telemetryTier: "full" } },
+      );
+      assert.deepEqual(batches, []);
     }),
   );
 

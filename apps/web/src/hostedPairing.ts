@@ -1,4 +1,4 @@
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { DEFAULT_HOSTED_APP_URL, isHostedAppReachable } from "@t3tools/shared/connectAuth";
 
 import { getPairingTokenFromUrl } from "@t3tools/shared/remote";
 
@@ -12,6 +12,12 @@ export type HostedAppChannel = "latest" | "nightly";
 
 export function configuredHostedAppUrl(): string {
   return import.meta.env.VITE_HOSTED_APP_URL?.trim() || DEFAULT_HOSTED_APP_URL;
+}
+
+/** The hosted app copied links go through, or undefined for links the desktop app opens itself. */
+export function copiedLinkOrigin(): string | undefined {
+  const hostedAppUrl = configuredHostedAppUrl();
+  return isHostedAppReachable(hostedAppUrl) ? hostedAppUrl : undefined;
 }
 
 function configuredBackendUrl(): string {
@@ -44,7 +50,9 @@ export function isHostedStaticApp(url?: URL): boolean {
     return false;
   }
 
-  const hostedOrigin = originFromUrl(configuredHostedAppUrl());
+  const configured = import.meta.env.VITE_HOSTED_APP_URL?.trim();
+  if (!configured) return false;
+  const hostedOrigin = originFromUrl(configured);
   return hostedOrigin !== null && (url ?? new URL(window.location.href)).origin === hostedOrigin;
 }
 

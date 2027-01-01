@@ -38,7 +38,6 @@ import * as Schema from "effect/Schema";
 import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
-import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
 import {
   canCheckForUpdate,
   getDesktopUpdateButtonTooltip,
@@ -452,9 +451,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     DEFAULT_UNIFIED_SETTINGS.notificationsOnlyWhenNeeded
       ? [gt`Only when a thread needs you`]
       : []),
-    ...(isElectron && !settings.hostRequestNotificationsEnabled
-      ? [gt`T3 Connect join requests`]
-      : []),
+    ...(isElectron && !settings.hostRequestNotificationsEnabled ? [gt`Relay join requests`] : []),
     ...(settings.inAppNotificationsEnabled !== DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled
       ? [gt`In-app notifications`]
       : []),
@@ -859,7 +856,7 @@ export function GeneralSettingsPanel() {
                 onCheckedChange={(checked) =>
                   updateSettings({ hostRequestNotificationsEnabled: checked })
                 }
-                aria-label={gt`T3 Connect join requests`}
+                aria-label={gt`Relay join requests`}
               />
             }
           />
@@ -2405,12 +2402,12 @@ const AGENT_FEEDBACK_MODE_LABELS: Record<AgentFeedbackMode, string> = {
   auto: msg("Automatic"),
 };
 const AGENT_FEEDBACK_MODE_DESCRIPTIONS: Record<AgentFeedbackMode, string> = {
-  off: msg("Agents send no feedback to the T3 team."),
+  off: msg("Agents send no feedback to the AI Thing team."),
   "on-request": msg(
-    "When you ask, agents show you a short report about AI Thing and send it to the T3 team if you approve.",
+    "When you ask, agents show you a short report about AI Thing and send it to the AI Thing team if you approve.",
   ),
   auto: msg(
-    "Agents also report AI Thing problems they hit on their own, such as a T3 tool that failed.",
+    "Agents also report AI Thing problems they hit on their own, such as an AI Thing tool that failed.",
   ),
 };
 
@@ -2653,11 +2650,10 @@ export function AboutSettingsPanel() {
             />
           </>
         )}
-        <MobileAppSettingsRow />
         {primaryEnvironmentId === null ? null : (
           <SettingsRow
             {...setting("welcome-page")}
-            description={gt`See your agents, import projects, and set up your phone.`}
+            description={gt`See your agents and import projects.`}
             control={
               // The agents hash opens setup itself, past the first-run sign-in step.
               <Button
@@ -2677,7 +2673,7 @@ export function AboutSettingsPanel() {
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt`How we handle your data, including the pseudonymous product usage data AI Thing collects.`
+              ? gt`How AI Thing handles your data.`
               : gt`How we handle your data. ${{ telemetryOff }}`
           }
           control={

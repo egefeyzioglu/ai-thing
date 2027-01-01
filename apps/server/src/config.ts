@@ -27,7 +27,8 @@ declare const __T3CODE_TELEMETRY_CHANNEL__: ReleaseChannel | undefined;
 export const telemetryChannel: ReleaseChannel =
   typeof __T3CODE_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __T3CODE_TELEMETRY_CHANNEL__;
 
-export const DEFAULT_PORT = 3773;
+/** Not upstream's 3773: a browser keys saved prompts by origin, so sharing a port shares them. */
+export const DEFAULT_PORT = 4773;
 
 export const RuntimeMode = Schema.Literals(["web", "desktop"]);
 export type RuntimeMode = typeof RuntimeMode.Type;
@@ -91,7 +92,7 @@ export class ServerConfig extends Context.Service<
     /** Set when the host was defaulted to a private-network listener for the service. */
     readonly privateNetworkOnly?: boolean | undefined;
     /**
-     * Nobody asked for loopback, so while T3 Connect is on its devices may also reach this server
+     * Nobody asked for loopback, so while Relay is on its devices may also reach this server
      * directly on private networks. A host flag or `T3CODE_HOST` turns that off.
      */
     readonly loopbackByDefault?: boolean | undefined;

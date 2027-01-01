@@ -1557,7 +1557,7 @@ describe("AntigravityAdapter html_render pages", () => {
   );
 
   it.effect(
-    "recovers T3 MCP tool results across omitted outputs, replays, errors, and turn boundaries",
+    "recovers AI Thing MCP tool results across omitted outputs, replays, errors, and turn boundaries",
     () =>
       Effect.gen(function* () {
         const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
@@ -3184,7 +3184,10 @@ describe("AntigravityAdapter executed model", () => {
       const profile = yield* makeAgyProfile("t3-agy-model-");
       yield* profile.writeTranscript(SESSION_ID, [
         tStep(0, "USER_INPUT", undefined, { source: "USER_EXPLICIT" }),
-        tStep(1, "PLANNER_RESPONSE", "T3 READY", { source: "MODEL", model: "gemini-test-high" }),
+        tStep(1, "PLANNER_RESPONSE", "AI Thing READY", {
+          source: "MODEL",
+          model: "gemini-test-high",
+        }),
       ]);
       const agy = yield* openRunningCommand(
         {},

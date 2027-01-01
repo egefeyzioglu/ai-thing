@@ -935,7 +935,7 @@ it.effect.each([
 );
 
 it.effect(
-  "t3_background_wait marks work from a turn Claude started before T3 started its run and reports unmatched tasks as task_not_found",
+  "t3_background_wait marks work from a turn Claude started before AI Thing started its run and reports unmatched tasks as task_not_found",
   () =>
     Effect.gen(function* () {
       const server = yield* McpServer.McpServer;

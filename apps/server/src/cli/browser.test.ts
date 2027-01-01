@@ -20,7 +20,7 @@ import * as PreviewBrowserHost from "../preview/PreviewBrowserHost.ts";
 import { browserCommand, openBrowserUrl } from "./browser.ts";
 
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-const BROWSER_ROOT = "/home/me/.t3/tools/chrome-headless-shell";
+const BROWSER_ROOT = "/home/me/.ai-thing/tools/chrome-headless-shell";
 const BROWSER = `${BROWSER_ROOT}/linux64/154/chrome-headless-shell`;
 
 const notFound = (method: string, path: string) =>
@@ -109,7 +109,7 @@ const runSetupAsRoot = (input: {
     yield* Command.runWith(browserCommand, { version: packageJson.version })([
       "setup",
       "--base-dir",
-      "/home/me/.t3",
+      "/home/me/.ai-thing",
     ]);
     return {
       output: (yield* TestConsole.logLines).join("\n"),
@@ -148,17 +148,17 @@ it.effect.each([
     written: PreviewBrowserHost.APPARMOR_PROFILE,
     said: "Wrote and loaded",
   },
-])("t3 browser setup as root $label", (input) =>
+])("ai-thing browser setup as root $label", (input) =>
   Effect.gen(function* () {
     const result = yield* runSetupAsRoot({ profile: input.profile });
     expect(result.loads).toEqual([LOAD]);
     expect(result.profile).toBe(input.written);
     expect(result.output).toContain(input.said);
-    expect(result.output).toContain("This host is ready for T3's browser.");
+    expect(result.output).toContain("This host is ready for AI Thing's browser.");
   }),
 );
 
-it.effect("t3 browser setup asks apt once, only about libraries with a t64 alternative", () =>
+it.effect("ai-thing browser setup asks apt once, only about libraries with a t64 alternative", () =>
   Effect.gen(function* () {
     const result = yield* runSetupAsRoot({
       profile: PreviewBrowserHost.APPARMOR_PROFILE,
@@ -198,7 +198,7 @@ it.effect.each([
     expected: { thread: [OAUTH_URL], host: [OAUTH_URL], printed: [onHost(OAUTH_URL)] },
   },
   {
-    label: "opens on this host when T3 cannot",
+    label: "opens on this host when AI Thing cannot",
     env: { T3CODE_THREAD_ID: "thread-1", BROWSER: "/t3/bin/t3-browser", Browser: "x" },
     url: OAUTH_URL,
     thread: "fails" as const,
@@ -229,7 +229,7 @@ it.effect.each([
     hostFails: true,
     expected: { thread: [OAUTH_URL], host: [OAUTH_URL], printed: [nowhere(OAUTH_URL)] },
   },
-])("t3 browser open $label", (input) =>
+])("ai-thing browser open $label", (input) =>
   Effect.gen(function* () {
     const thread: Array<string> = [];
     const host: Array<string> = [];

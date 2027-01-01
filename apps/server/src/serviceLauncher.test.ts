@@ -58,10 +58,10 @@ it("orders exact semantic versions without treating build metadata as precedence
 });
 
 const unitPlan = (root: string, version: string) => ({
-  program: [`${root}/runtime/versions/${version}/t3`, "__service-launcher"],
+  program: [`${root}/runtime/versions/${version}/ai-thing`, "__service-launcher"],
   baseDir: root,
   logPath: `${root}/logs/boot-service.log`,
-  unitPath: `${root}/unit/t3code.service`,
+  unitPath: `${root}/unit/ai-thing.service`,
 });
 
 const writeFakeRuntime = (
@@ -71,7 +71,7 @@ const writeFakeRuntime = (
   childSource: string,
 ) =>
   Effect.gen(function* () {
-    const entryPath = path.join(versionDir, "t3");
+    const entryPath = path.join(versionDir, "ai-thing");
     yield* fs.makeDirectory(versionDir, { recursive: true });
     yield* fs.writeFileString(entryPath, `#!${process.execPath}\n${childSource}`);
     yield* fs.chmod(entryPath, 0o755);
@@ -377,26 +377,26 @@ setInterval(() => {}, 1_000);
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-task-" });
-      const unitPath = path.join(root, "t3code-task.xml");
+      const unitPath = path.join(root, "ai-thing-task.xml");
       const unit = renderBootServiceTask(unitPlan(root, "1.1.0"), {
         userId: "PC\\theo",
         homeDir: "C:\\Users\\theo",
         conhostPath: "conhost.exe",
       });
       yield* fs.writeFileString(unitPath, unit);
-      // Task Scheduler's copy: `t3 doctor` disabled it to keep the service stopped.
+      // Task Scheduler's copy: `ai-thing doctor` disabled it to keep the service stopped.
       let task = disabledServiceTask(unit.replace("1.1.0", "1.0.0"));
       const schtasks = async (...args: ReadonlyArray<string>) => {
         if (args[0] === "/Create") task = decodeServiceUnit(await NodeFSP.readFile(args[2] ?? ""));
         return { stdout: task };
       };
 
-      yield* Effect.promise(() => registerServiceTask(unitPath, "t3code-PC-theo", schtasks));
+      yield* Effect.promise(() => registerServiceTask(unitPath, "ai-thing-PC-theo", schtasks));
       assert.equal(task, disabledServiceTask(unit));
-      assert.deepEqual(yield* fs.readDirectory(root), ["t3code-task.xml"]);
+      assert.deepEqual(yield* fs.readDirectory(root), ["ai-thing-task.xml"]);
 
       task = unit.replace("1.1.0", "1.0.0");
-      yield* Effect.promise(() => registerServiceTask(unitPath, "t3code-PC-theo", schtasks));
+      yield* Effect.promise(() => registerServiceTask(unitPath, "ai-thing-PC-theo", schtasks));
       assert.equal(task, unit);
     }),
   );
@@ -410,7 +410,7 @@ setInterval(() => {}, 1_000);
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-xdg-" });
         const home = path.join(root, "home");
         const managerUnitDir = path.join(home, ".config", "systemd", "user");
-        const unitPath = path.join(managerUnitDir, "t3code.service");
+        const unitPath = path.join(managerUnitDir, "ai-thing.service");
         const render = (version: string) =>
           renderBootServiceUnit({ ...unitPlan(root, version), unitPath });
         yield* fs.makeDirectory(managerUnitDir, { recursive: true });
@@ -454,7 +454,7 @@ setInterval(() => {}, 1_000);
         vi.stubEnv("HOME", home);
         // environment.d changes what services inherit, not where the manager reads units.
         vi.stubEnv("XDG_CONFIG_HOME", path.join(home, "service-config"));
-        vi.stubEnv("T3_BOOT_SERVICE_UNIT", "t3code.service");
+        vi.stubEnv("T3_BOOT_SERVICE_UNIT", "ai-thing.service");
 
         yield* Effect.promise(() =>
           expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
@@ -524,7 +524,7 @@ process.exit(0);
         renderBootServicePlist(
           {
             ...unitPlan(root, "1.0.0"),
-            program: [`${root}/runtime/launcher/t3`, "__service-launcher"],
+            program: [`${root}/runtime/launcher/ai-thing`, "__service-launcher"],
           },
           { homeDir: root, environmentPath: "/usr/bin" },
         ),
@@ -678,66 +678,68 @@ process.exit(0);
       }),
   );
 
-  it.effect("waits without exiting and restarts once the other owner releases the T3 home", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-reclaim-" });
-      const statePath = path.join(root, "runtime", "service-state.json");
-      const ownerPath = path.join(root, "userdata", "server-owner.sqlite");
-      yield* fs.makeDirectory(path.dirname(ownerPath), { recursive: true });
-      yield* writeFakeRuntime(
-        fs,
-        path,
-        path.join(root, "runtime", "versions", "1.0.0"),
-        [
-          `const db = new (require("node:sqlite").DatabaseSync)(${JSON.stringify(ownerPath)});`,
-          `try { db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE;"); }`,
-          `catch { process.exit(${SERVER_EXIT_CODE_STATE_DIR_OWNED}); }`,
-          'process.send("owner");',
-          "setInterval(() => {}, 1_000);",
-        ].join("\n"),
-      );
-      yield* Effect.promise(() =>
-        writeServiceState(statePath, {
-          protocol: SERVICE_LAUNCHER_PROTOCOL,
-          activeVersion: "1.0.0",
-        }),
-      );
-      using otherOwner = new NodeSqlite.DatabaseSync(ownerPath);
-      otherOwner.exec("BEGIN EXCLUSIVE;");
-      const refused = Promise.withResolvers<void>();
-      const owned = Promise.withResolvers<void>();
-      let spawnCount = 0;
-      const launcher = new Launcher(
-        root,
-        yield* Effect.promise(() => readServiceState(statePath)),
-        {
-          stateDirOwnerPollMs: 10,
-          writeLog: (line) => {
-            if (line.includes("owns this T3 home")) refused.resolve();
+  it.effect(
+    "waits without exiting and restarts once the other owner releases the AI Thing home",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-reclaim-" });
+        const statePath = path.join(root, "runtime", "service-state.json");
+        const ownerPath = path.join(root, "userdata", "server-owner.sqlite");
+        yield* fs.makeDirectory(path.dirname(ownerPath), { recursive: true });
+        yield* writeFakeRuntime(
+          fs,
+          path,
+          path.join(root, "runtime", "versions", "1.0.0"),
+          [
+            `const db = new (require("node:sqlite").DatabaseSync)(${JSON.stringify(ownerPath)});`,
+            `try { db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE;"); }`,
+            `catch { process.exit(${SERVER_EXIT_CODE_STATE_DIR_OWNED}); }`,
+            'process.send("owner");',
+            "setInterval(() => {}, 1_000);",
+          ].join("\n"),
+        );
+        yield* Effect.promise(() =>
+          writeServiceState(statePath, {
+            protocol: SERVICE_LAUNCHER_PROTOCOL,
+            activeVersion: "1.0.0",
+          }),
+        );
+        using otherOwner = new NodeSqlite.DatabaseSync(ownerPath);
+        otherOwner.exec("BEGIN EXCLUSIVE;");
+        const refused = Promise.withResolvers<void>();
+        const owned = Promise.withResolvers<void>();
+        let spawnCount = 0;
+        const launcher = new Launcher(
+          root,
+          yield* Effect.promise(() => readServiceState(statePath)),
+          {
+            stateDirOwnerPollMs: 10,
+            writeLog: (line) => {
+              if (line.includes("owns this AI Thing home")) refused.resolve();
+            },
+            onChildSpawn: (child) => {
+              spawnCount += 1;
+              child.once("message", () => owned.resolve());
+            },
           },
-          onChildSpawn: (child) => {
-            spawnCount += 1;
-            child.once("message", () => owned.resolve());
-          },
-        },
-      );
-      let completed = false;
-      const running = launcher.run().finally(() => {
-        completed = true;
-      });
-      yield* Effect.promise(() => refused.promise);
-      assert.isFalse(completed);
-      // An idle launcher must not make an SSH launch wait for a server it is not starting.
-      assert.isFalse(yield* Effect.promise(() => serviceLauncherIsServing(root)));
-      otherOwner.close();
-      yield* Effect.promise(() => owned.promise);
-      assert.isTrue(yield* Effect.promise(() => serviceLauncherIsServing(root)));
-      yield* Effect.promise(() => launcher.stop("SIGTERM"));
-      yield* Effect.promise(() => running);
-      assert.strictEqual(spawnCount, 2);
-    }),
+        );
+        let completed = false;
+        const running = launcher.run().finally(() => {
+          completed = true;
+        });
+        yield* Effect.promise(() => refused.promise);
+        assert.isFalse(completed);
+        // An idle launcher must not make an SSH launch wait for a server it is not starting.
+        assert.isFalse(yield* Effect.promise(() => serviceLauncherIsServing(root)));
+        otherOwner.close();
+        yield* Effect.promise(() => owned.promise);
+        assert.isTrue(yield* Effect.promise(() => serviceLauncherIsServing(root)));
+        yield* Effect.promise(() => launcher.stop("SIGTERM"));
+        yield* Effect.promise(() => running);
+        assert.strictEqual(spawnCount, 2);
+      }),
   );
 
   it.effect(
@@ -799,7 +801,7 @@ process.exit(0);
           {
             stateDirOwnerPollMs: 10,
             writeLog: (line) => {
-              if (line.includes("owns this T3 home")) refused.resolve();
+              if (line.includes("owns this AI Thing home")) refused.resolve();
             },
             onChildSpawn: (child) => {
               child.on("message", (message) => {
@@ -983,12 +985,12 @@ if (context.update?.status === "pending") {
       const { fs, root, unit, recover } = yield* commitUpdate(render);
       const expected = render({
         ...unitPlan(root, "1.1.0"),
-        program: [`${root}/runtime/launcher/t3`, "__service-launcher"],
+        program: [`${root}/runtime/launcher/ai-thing`, "__service-launcher"],
       });
       assert.equal(yield* fs.readFileString(unit.path), expected);
       assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/t3`),
-        yield* fs.readFileString(`${root}/runtime/versions/1.1.0/t3`),
+        yield* fs.readFileString(`${root}/runtime/launcher/ai-thing`),
+        yield* fs.readFileString(`${root}/runtime/versions/1.1.0/ai-thing`),
       );
       assert.equal(
         yield* fs.readFileString(`${root}/runtime/launcher/.install-complete`),
@@ -1004,14 +1006,14 @@ if (context.update?.status === "pending") {
     Effect.gen(function* () {
       const render = (plan: Parameters<typeof renderBootServicePlist>[0]) =>
         renderBootServicePlist(
-          { ...plan, program: [`${plan.baseDir}/runtime/launcher/t3`, "__service-launcher"] },
+          { ...plan, program: [`${plan.baseDir}/runtime/launcher/ai-thing`, "__service-launcher"] },
           { homeDir: "/Users/test", environmentPath: "/usr/bin" },
         );
       const { fs, root, unit } = yield* commitUpdate(render);
       assert.equal(yield* fs.readFileString(unit.path), render(unitPlan(root, "1.0.0")));
       assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/t3`),
-        yield* fs.readFileString(`${root}/runtime/versions/1.1.0/t3`),
+        yield* fs.readFileString(`${root}/runtime/launcher/ai-thing`),
+        yield* fs.readFileString(`${root}/runtime/versions/1.1.0/ai-thing`),
       );
       assert.equal(
         yield* fs.readFileString(`${root}/runtime/launcher/.install-complete`),
@@ -1726,7 +1728,7 @@ import { writeFileSync } from "node:fs";
 const paths = ${encoded};
 const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
 if (context.update === undefined) {
-  // What \`t3 update\` writes when the restart is deferred.
+  // What \`ai-thing update\` writes when the restart is deferred.
   writeFileSync(paths.statePath, JSON.stringify({ protocol: ${SERVICE_LAUNCHER_PROTOCOL}, activeVersion: "1.1.0" }));
   writeFileSync(paths.restartPending, "1.1.0\\n");
   process.on("message", (message) => {
@@ -2005,7 +2007,7 @@ process.send({ type: "request-update", targetVersion: "1.1.0", dbPath: databaseP
           yield* fs.rename(`${dbPath}${suffix}.left`, `${dbPath}${suffix}`);
         }
 
-        // A CLI command such as `t3 auth session issue` opens and closes the database mid-copy.
+        // A CLI command such as `ai-thing auth session issue` opens and closes the database mid-copy.
         const bin = path.join(root, "bin");
         yield* fs.makeDirectory(bin, { recursive: true });
         yield* fs.writeFileString(

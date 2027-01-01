@@ -53,7 +53,7 @@ const followSavedTier = Effect.fn("RelayTracing.followSavedTier")(function* (
 const readSavedTier = (set: (tier: TelemetryTier) => void) =>
   Effect.map(ServerSettings.readServerSettingsFromDisk, (saved) => set(saved.telemetryTier));
 
-/** Relay traces leave the machine for T3 Connect, so a policy or the `off` tier stops them. */
+/** Relay traces leave the machine for Relay, so a policy or the `off` tier stops them. */
 export const relayLayer = <E, R>(
   resource: Omit<RelayTracing.RelayClientTracingResource, "serviceInstanceId">,
   savedTier: (set: (tier: TelemetryTier) => void) => Effect.Effect<void, E, R>,

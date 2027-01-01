@@ -7,7 +7,6 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified, type Processor } from "unified";
 
-import { DEFAULT_HOSTED_APP_URL } from "./connectAuth.ts";
 import { UNFINISHED_DRIVE_PATH } from "./markdownLinks.ts";
 import { remarkKeepWindowsPaths } from "./markdownWindowsPaths.ts";
 import { parseUrl } from "./url.ts";
@@ -15,7 +14,9 @@ import { parseUrl } from "./url.ts";
 export const THREAD_LINK_PROTOCOL = "t3-thread";
 const V1_PREFIX = `${THREAD_LINK_PROTOCOL}://v1/`;
 const V2_PREFIX = `${THREAD_LINK_PROTOCOL}://v2/`;
-const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;
+/** The desktop app's URL scheme, which opens copied links when no hosted web app is configured. */
+export const APP_LINK_PROTOCOL = "aithing";
+const HOSTED_PREFIX = `${APP_LINK_PROTOCOL}://threads/`;
 const HOSTED_SEGMENT = "[A-Za-z0-9_%-]+(?:\\.+[A-Za-z0-9_%-]+)*";
 const HOSTED_LINK = `${HOSTED_PREFIX.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}${HOSTED_SEGMENT}/${HOSTED_SEGMENT}`;
 const THREAD_HREF = String.raw`t3-thread:\/\/v[12]\/`;
@@ -193,10 +194,10 @@ const hostedSegment = (id: string) =>
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 
-/** Opens the thread from anywhere: the hosted app offers the desktop app, the mobile app, or itself. */
-export function hostedThreadLink(ref: ScopedThreadRef, origin = DEFAULT_HOSTED_APP_URL): string {
-  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
-  return new URL(path, origin).toString();
+/** Opens the thread in the desktop app, or through the hosted web app at `origin` when given. */
+export function hostedThreadLink(ref: ScopedThreadRef, origin?: string): string {
+  const path = `${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
+  return origin ? new URL(`/threads/${path}`, origin).toString() : HOSTED_PREFIX + path;
 }
 
 const HOSTED_PATH = new RegExp(`^(${HOSTED_SEGMENT})/(${HOSTED_SEGMENT})$`);
@@ -514,7 +515,7 @@ function listMayAffectCode(markdown: string) {
   // Column-one fences cannot belong to list items. Keep the parser for nested fences,
   // code spans that may cross a list boundary, and HTML blocks that may absorb a fence.
   const rest = markdown.replace(/(^|[\r\n])(?:`{3,}|~{3,})/g, "$1");
-  return /`|~~~|<(?!t3-thread:\/\/|https?:\/\/)/.test(rest);
+  return /`|~~~|<(?!t3-thread:\/\/|aithing:\/\/|https?:\/\/)/.test(rest);
 }
 
 function parsedLinkSource(markdown: string) {

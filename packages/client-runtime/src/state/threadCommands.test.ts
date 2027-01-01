@@ -725,15 +725,15 @@ describe("branch pull requests linked elsewhere", () => {
   const WORKTREE = ThreadId.make("worktree");
   const pr = (number: number) => ({
     projectId: PROJECT_ID,
-    repository: "pingdotgg/t3code",
+    repository: "egefeyzioglu/ai-thing",
     number,
-    url: `https://github.com/pingdotgg/t3code/pull/${number}`,
+    url: `https://github.com/egefeyzioglu/ai-thing/pull/${number}`,
   });
   const linkTo = (number: number) => ({
     host: "github.com",
-    repository: "pingdotgg/t3code",
+    repository: "egefeyzioglu/ai-thing",
     number,
-    url: `https://github.com/pingdotgg/t3code/pull/${number}`,
+    url: `https://github.com/egefeyzioglu/ai-thing/pull/${number}`,
     source: "manual" as const,
     linkedAt: "2026-01-01T00:00:00.000Z",
     snapshot: null,

@@ -929,10 +929,10 @@ it.layer(layerTest)("ThreadSearch.searchOlderSettled", (it) => {
               {
                 tracker: IssueTrackerKind.make("github"),
                 host: "github.com",
-                scope: "pingdotgg/t3code",
+                scope: "egefeyzioglu/ai-thing",
                 key: "41",
                 projectId: project,
-                url: "https://github.com/pingdotgg/t3code/issues/41",
+                url: "https://github.com/egefeyzioglu/ai-thing/issues/41",
                 source: "manual",
                 linkedAt: DateTime.formatIso(old),
                 displayKey: "#41",

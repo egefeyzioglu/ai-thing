@@ -1,6 +1,6 @@
 {
   "149f6b0317e228d6": "Nie udało się uruchomić AI Thing",
-  "eb7a98801da6a8d7": "Ten katalog domowy T3 jest niedostępny",
+  "0bade5968fe6a2f6": "Ten katalog domowy AI Thing jest niedostępny",
   "a296e790f9a214aa": ["Przełączyć na ", ["requestedApp"], "?"],
   "0ce4afa127b42905": ["Przełączenie zamknie ", ["runningApp"], ". Polecenia w lokalnych terminalach zostaną zatrzymane, a uruchomieni agenci mogą zostać przerwani."],
   "ca6445ddae9080f7": ["Przełącz na ", ["requestedApp"]],
@@ -23,7 +23,7 @@
   "36376190a4b2e0fa": "Zakończ",
   "8ac85f6f6b935f15": "Serwer nie zwrócił żadnych komunikatów.",
   "7ac6c5e098aabe51": "Upłynął limit czasu oczekiwania programu wslpath na odpowiedź WSL.",
-  "9cecd0619947d5cf": "Ta wersja AI Thing nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację.",
+  "9cecd0619947d5cf": "Ta wersjan AI Thing nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację.",
   "4b99117c06a10209": ["Wersja ", ["version"], ". Dzienniki: ", ["logDir"]],
   "00c7e31388812a6f": ["Wersja ", ["version"], ". AI Thing spróbuje ponownie w tle. Dzienniki: ", ["logDir"]],
   "b61820fecd9fc342": "Nie udało się uruchomić AI Thing",
@@ -31,29 +31,39 @@
   "7468e67d7b460056": "Przy tym uruchomieniu AI Thing użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "78ca7b84f031d123": "Przechodzimy na backend Windows, aby AI Thing mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "2309361c344202b5": "Inny serwer AI Thing, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `t3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `t3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `t3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `t3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym T3 usługi. Następnie otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem.",
-  "424b801ba7879b40": [
-    "Inny serwer AI Thing, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `t3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `t3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `t3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `t3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
+  "5c2d8c4dc0abebd6": "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `--base-dir` with the service's AI Thing home to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "c9284f3fc890c046": [
+    "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `",
     ["flag"],
-    "`. Następnie otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
+    "` to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "266d58f5153a257a": ["Usługa w tle AI Thing korzysta z tego katalogu domowego T3 (PID ", ["pid"], ", port ", ["port"], ", wersja ", ["version"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."],
-  "6168dd41af3600e2": ["Usługa w tle AI Thing korzysta z tego katalogu domowego T3 (PID ", ["pid"], ", port ", ["port"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."],
-  "472b797ed2b3f159": [
-    "Inny serwer AI Thing (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
+  "1cd019bf956ddf56": [
+    "Usługa w tle AI Thing korzysta z tego katalogu domowego AI Thing (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", wersja ",
     ["version"],
-    "). Jeśli aplikacja AI Thing na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
+    "). Zatrzymaj ją poleceniem `",
+    ["command"],
+    "`, a następnie otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
   ],
-  "371b48146a587aad": [
-    "Inny serwer AI Thing (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
+  "56ff8a2954329f70": ["Usługa w tle AI Thing korzysta z tego katalogu domowego AI Thing (PID ", ["pid"], ", port ", ["port"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."],
+  "dfa22ac59aa9b199": [
+    "Inny serwer AI Thing (na przykład `ai-thing serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego AI Thing (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Jeśli aplikacja AI Thing na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
+    ", wersja ",
+    ["version"],
+    "). Jeśli aplikacjan AI Thing na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
+  ],
+  "a07ebfe9ef813843": [
+    "Inny serwer AI Thing (na przykład `ai-thing serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego AI Thing (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    "). Jeśli aplikacjan AI Thing na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz AI Thing ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
   ],
   "8d0e24a49eef1cd1": "Sprawdź serwer deweloperski i spróbuj ponownie.",
   "84da4a267b180590": "Zbuduj aplikację webową do tego folderu. Okno przeładuje się, gdy pojawi się index.html.",
@@ -107,15 +117,15 @@
   "401d077e95c45668": "Masz najnowszą wersję!",
   "77e35dce4ffbdac2": ["AI Thing ", ["version"], " to obecnie najnowsza dostępna wersja."],
   "bc180ba81f137d59": "Dostępna aktualizacja",
-  "43ac4abf3d379347": "Dostępna jest nowa wersja AI Thing.",
+  "43ac4abf3d379347": "Dostępna jest nowa wersjan AI Thing.",
   "138fcd38038f678a": ["Korzystasz z AI Thing ", ["version"], "."],
   "716c7a6c7bba40ad": "Pobierz",
   "e821adbeb7085e2f": "Później",
   "6b1b0f96f8c91702": "Pobieranie aktualizacji",
-  "220b960b1021f4bb": "Nowa wersja AI Thing już się pobiera.",
+  "220b960b1021f4bb": "Nowa wersjan AI Thing już się pobiera.",
   "170e1f5771369735": ["AI Thing ", ["version"], " już się pobiera."],
   "e53efea34895f488": "Aktualizacja gotowa",
-  "9de2ce3ea8e06ecb": "Nowa wersja AI Thing jest gotowa do instalacji.",
+  "9de2ce3ea8e06ecb": "Nowa wersjan AI Thing jest gotowa do instalacji.",
   "0d823cdfd12cd6d5": ["AI Thing ", ["version"], " jest gotowy do instalacji."],
   "b44773015851109a": "AI Thing uruchomi się ponownie, aby ją zainstalować. Wszystkie uruchomione zadania zostaną przerwane.",
   "2a756fa33474e953": "Uruchom ponownie",
@@ -173,8 +183,6 @@
   "d0e24bc088b596e9": "Przeglądaj…",
   "823f1de841139edb": "Używaj tylko zaufanego kodu.",
   "bcc8af7701664bbc": "Ten interfejs i jego przyszłe wersje mogą uzyskiwać dostęp do połączonych środowisk i uruchamiać polecenia z Twoimi uprawnieniami.",
-  "913be9aaf7c9ef7c": "Używasz na własne ryzyko. Odpowiedzialność T3 Tools jest ograniczona.",
-  "5b9857a9cd0e7a6f": "Warunki korzystania z usługi",
   "da5fddb339325f89": "Przewodnik po własnych interfejsach",
   "cb27bf7770f47446": "Zaufaj i użyj",
   "0b5b18ce5695dd0c": "Zmieniła się tożsamość serwera interfejsu",

@@ -24,6 +24,7 @@ import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchema
 import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
 import type { ServerDirectEndpoint } from "@t3tools/contracts/server";
 import { createAdvertisedEndpoint } from "@t3tools/shared/advertisedEndpoint";
+import { isHostedAppReachable } from "@t3tools/shared/connectAuth";
 import { isLocalLoopbackHost, isWildcardHost } from "@t3tools/shared/hostClassification";
 import { setPairingTokenOnUrl } from "@t3tools/shared/remote";
 import { parseUrl } from "@t3tools/shared/url";
@@ -43,7 +44,7 @@ import {
 } from "./connection/routes.ts";
 import { formatExpiresInLabel } from "./relativeTime.ts";
 
-// Sessions T3 Connect minted for a device signed in to the linked account.
+// Sessions Relay minted for a device signed in to the linked account.
 const CLOUD_CONNECT_SESSION_SUBJECT = "cloud-connect";
 
 export interface AccessPairingLink {
@@ -117,7 +118,7 @@ function toAccessClientSession(clientSession: AuthClientSession): AccessClientSe
 
 export interface EnvironmentAccessLists {
   readonly pairingLinks: ReadonlyArray<AccessPairingLink>;
-  /** T3 Connect devices waiting for approval, which are listed apart from pairing links. */
+  /** Relay devices waiting for approval, which are listed apart from pairing links. */
   readonly connectDeviceRequests: ReadonlyArray<AccessPairingLink>;
   readonly clientSessions: ReadonlyArray<AccessClientSession>;
   /** Null on older servers, which cannot hold devices for approval. */
@@ -305,7 +306,7 @@ export function clientSessionStatus(
 }
 
 /**
- * Whether "revoke all others" has anything to revoke: another session, or an approved T3 Connect
+ * Whether "revoke all others" has anything to revoke: another session, or an approved Relay
  * device, which can sign in again without one. The server spares only the device whose key signed
  * the asking session. Null lists, or a null key, are unknown, and then a revoke is offered.
  */
@@ -323,7 +324,7 @@ export const isConnectClientSession = (session: Pick<AccessClientSession, "subje
   session.subject === CLOUD_CONNECT_SESSION_SUBJECT;
 
 /**
- * Whether "revoke all others" cuts off T3 Connect devices, which may sign straight back in. While
+ * Whether "revoke all others" cuts off Relay devices, which may sign straight back in. While
  * the lists are unknown, it may.
  */
 export function revokesConnectDevices(
@@ -395,7 +396,7 @@ export function revokeOtherClientsConsequence(
 export const connectDeviceReturnsWarning = (resolve: M) =>
   resolve(
     msg(
-      "Approval for new devices is off, so a revoked device signed in to your T3 Connect account can connect again on its own.",
+      "Approval for new devices is off, so a revoked device signed in to your Relay account can connect again on its own.",
     ),
   );
 
@@ -603,13 +604,13 @@ export function resolveDirectPairingUrl(endpointUrl: string, credential: string)
   return setPairingTokenOnUrl(url, credential).toString();
 }
 
-/** The hosted app's pairing URL, or null for an address it cannot reach: it is served over HTTPS. */
+/** The hosted app's pairing URL, or null without a hosted app or for an address its HTTPS page cannot reach. */
 export function resolveHostedPairingUrl(
   endpointUrl: string,
   credential: string,
   hostedAppUrl: string,
 ): string | null {
-  if (new URL(endpointUrl).protocol !== "https:") {
+  if (new URL(endpointUrl).protocol !== "https:" || !isHostedAppReachable(hostedAppUrl)) {
     return null;
   }
   const url = new URL("/pair", hostedAppUrl);
@@ -633,7 +634,7 @@ export function resolveAdvertisedEndpointPairingUrl(
 
 /** Whether `url` names the same machine on another device, rather than that device itself. */
 function namesThisMachineElsewhere(url: URL): boolean {
-  // The packaged desktop window loads from t3code://app, which no other device can open.
+  // The packaged desktop window loads from aithing://app, which no other device can open.
   if (
     (url.protocol !== "http:" && url.protocol !== "https:") ||
     isLocalLoopbackHost(url.hostname) ||
@@ -737,7 +738,7 @@ export function selectPairingShareOption<
 /**
  * Where another device can reach an environment this client is only connected to, for clients that
  * do not run on its machine. The address in use comes first, since it answers right now; then what
- * the server reports, what the user paired, and its T3 Connect address. Addresses that would name
+ * the server reports, what the user paired, and its Relay address. Addresses that would name
  * the other device itself are left out, so the list can be empty.
  */
 export function connectedPairingEndpoints(

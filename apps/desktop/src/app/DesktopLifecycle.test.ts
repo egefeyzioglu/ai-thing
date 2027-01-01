@@ -268,16 +268,19 @@ describe("DesktopLifecycle", () => {
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),
-        Effect.provideService(HostProcess.ExecutablePath, "/opt/AI Thing/t3code"),
+        Effect.provideService(HostProcess.ExecutablePath, "/opt/AI Thing/ai-thing-desktop"),
         Effect.provideService(HostProcess.Arguments, [
-          "/opt/AI Thing/t3code",
+          "/opt/AI Thing/ai-thing-desktop",
           "--no-sandbox",
-          "T3CODE://pair?token=spent",
-          "t3code://new?prompt=hello",
+          "AITHING://pair?token=spent",
+          "aithing://new?prompt=hello",
         ]),
       );
 
-      assert.deepEqual(options, { execPath: "/opt/AI Thing/t3code", args: ["--no-sandbox"] });
+      assert.deepEqual(options, {
+        execPath: "/opt/AI Thing/ai-thing-desktop",
+        args: ["--no-sandbox"],
+      });
     }),
   );
 

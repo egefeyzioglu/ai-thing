@@ -1,6 +1,6 @@
 {
   "149f6b0317e228d6": "O AI Thing não conseguiu iniciar",
-  "eb7a98801da6a8d7": "Este T3 home não está disponível",
+  "0bade5968fe6a2f6": "Este AI Thing home não está disponível",
   "a296e790f9a214aa": ["Mudar para ", ["requestedApp"], "?"],
   "0ce4afa127b42905": ["Ao mudar, ", ["runningApp"], " será fechado. Os comandos nos terminais locais vão parar, e os agentes em execução podem ser interrompidos."],
   "ca6445ddae9080f7": ["Mudar para ", ["requestedApp"]],
@@ -31,16 +31,16 @@
   "7468e67d7b460056": "O AI Thing vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar.",
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
   "78ca7b84f031d123": "Usando o backend do Windows para que o AI Thing possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida.",
-  "2309361c344202b5": "Outro servidor do AI Thing, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `t3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `t3` estiver ausente ou desatualizado e passe `--base-dir` com o T3 home do serviço em cada comando. Depois, reabra o AI Thing. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução.",
-  "424b801ba7879b40": [
-    "Outro servidor do AI Thing, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `t3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `t3` estiver ausente ou desatualizado e passe `",
+  "5c2d8c4dc0abebd6": "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `--base-dir` with the service's AI Thing home to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "c9284f3fc890c046": [
+    "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `",
     ["flag"],
-    "` em cada comando. Depois, reabra o AI Thing. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
+    "` to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "266d58f5153a257a": ["O serviço em segundo plano do AI Thing está usando este T3 home (PID ", ["pid"], ", porta ", ["port"], ", versão ", ["version"], "). Pare-o com `", ["command"], "` e reabra o AI Thing. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."],
-  "6168dd41af3600e2": ["O serviço em segundo plano do AI Thing está usando este T3 home (PID ", ["pid"], ", porta ", ["port"], "). Pare-o com `", ["command"], "` e reabra o AI Thing. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."],
-  "472b797ed2b3f159": [
-    "Outro servidor do AI Thing (por exemplo, `t3 serve` ou um iniciado por SSH) está usando este T3 home (PID ",
+  "1cd019bf956ddf56": ["O serviço em segundo plano do AI Thing está usando este AI Thing home (PID ", ["pid"], ", porta ", ["port"], ", versão ", ["version"], "). Pare-o com `", ["command"], "` e reabra o AI Thing. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."],
+  "56ff8a2954329f70": ["O serviço em segundo plano do AI Thing está usando este AI Thing home (PID ", ["pid"], ", porta ", ["port"], "). Pare-o com `", ["command"], "` e reabra o AI Thing. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."],
+  "dfa22ac59aa9b199": [
+    "Outro servidor do AI Thing (por exemplo, `ai-thing serve` ou um iniciado por SSH) está usando este AI Thing home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
@@ -48,8 +48,8 @@
     ["version"],
     "). Se um app do AI Thing em outra máquina o iniciou por SSH, esse app o reinicia: remova ou desconecte esse ambiente SSH lá ou feche esse app. Depois, pare o servidor e reabra o AI Thing. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
   ],
-  "371b48146a587aad": [
-    "Outro servidor do AI Thing (por exemplo, `t3 serve` ou um iniciado por SSH) está usando este T3 home (PID ",
+  "a07ebfe9ef813843": [
+    "Outro servidor do AI Thing (por exemplo, `ai-thing serve` ou um iniciado por SSH) está usando este AI Thing home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
@@ -173,8 +173,6 @@
   "d0e24bc088b596e9": "Procurar…",
   "823f1de841139edb": "Use apenas código em que você confia.",
   "bcc8af7701664bbc": "Esta interface e futuras alterações podem acessar seus ambientes conectados e executar comandos com suas permissões.",
-  "913be9aaf7c9ef7c": "Use por sua conta e risco. A responsabilidade da T3 Tools é limitada.",
-  "5b9857a9cd0e7a6f": "Termos de Serviço",
   "da5fddb339325f89": "Guia de interfaces personalizadas",
   "cb27bf7770f47446": "Confiar e usar",
   "0b5b18ce5695dd0c": "A identidade do servidor da interface mudou",

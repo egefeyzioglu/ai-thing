@@ -39,7 +39,7 @@ describe("isEntrypoint", () => {
     () => {
       const dir = makeTempDir();
       const real = NodePath.join(dir, "bin.mjs");
-      const link = NodePath.join(dir, "t3");
+      const link = NodePath.join(dir, "ai-thing");
       NodeFS.writeFileSync(real, "");
       NodeFS.symlinkSync(real, link);
 
@@ -54,57 +54,68 @@ describe("isEntrypoint", () => {
     },
   );
 
-  it.skipIf(!isLinux)("sets /proc/<pid>/comm to t3 without overwriting /proc/<pid>/cmdline", () => {
-    const dir = makeTempDir();
-    try {
-      const probePath = NodePath.join(dir, "probe.mjs");
-      const outputPath = NodePath.join(dir, "proc.json");
-      NodeFS.writeFileSync(
-        probePath,
-        [
-          'import * as NodeFS from "node:fs";',
-          'process.on("exit", () => {',
-          "  NodeFS.writeFileSync(",
-          "    process.env.T3_ENTRYPOINT_PROBE_OUT,",
-          "    JSON.stringify({",
-          '      comm: NodeFS.readFileSync(`/proc/${process.pid}/comm`, "utf8").trim(),',
-          '      cmdline: NodeFS.readFileSync(`/proc/${process.pid}/cmdline`, "utf8")',
-          '        .split("\\0")',
-          "        .filter((arg) => arg.length > 0),",
-          "    }),",
-          "  );",
-          "});",
-        ].join("\n"),
-      );
+  it.skipIf(!isLinux)(
+    "sets /proc/<pid>/comm to ai-thing without overwriting /proc/<pid>/cmdline",
+    () => {
+      const dir = makeTempDir();
+      try {
+        const probePath = NodePath.join(dir, "probe.mjs");
+        const outputPath = NodePath.join(dir, "proc.json");
+        NodeFS.writeFileSync(
+          probePath,
+          [
+            'import * as NodeFS from "node:fs";',
+            'process.on("exit", () => {',
+            "  NodeFS.writeFileSync(",
+            "    process.env.T3_ENTRYPOINT_PROBE_OUT,",
+            "    JSON.stringify({",
+            '      comm: NodeFS.readFileSync(`/proc/${process.pid}/comm`, "utf8").trim(),',
+            '      cmdline: NodeFS.readFileSync(`/proc/${process.pid}/cmdline`, "utf8")',
+            '        .split("\\0")',
+            "        .filter((arg) => arg.length > 0),",
+            "    }),",
+            "  );",
+            "});",
+          ].join("\n"),
+        );
 
-      const cliArgs = ["serve", "--host", "127.0.0.1", "--port", "3773", "--help"];
-      const result = NodeChildProcess.spawnSync(
-        process.execPath,
-        ["--import", NodeURL.pathToFileURL(probePath).href, binPath, ...cliArgs],
-        {
-          encoding: "utf8",
-          env: {
-            ...process.env,
-            T3_ENTRYPOINT_PROBE_OUT: outputPath,
+        const cliArgs = ["serve", "--host", "127.0.0.1", "--port", "3773", "--help"];
+        const result = NodeChildProcess.spawnSync(
+          process.execPath,
+          ["--import", NodeURL.pathToFileURL(probePath).href, binPath, ...cliArgs],
+          {
+            encoding: "utf8",
+            env: {
+              ...process.env,
+              T3_ENTRYPOINT_PROBE_OUT: outputPath,
+            },
           },
-        },
-      );
+        );
 
-      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
-      const proc = JSON.parse(NodeFS.readFileSync(outputPath, "utf8")) as {
-        comm: string;
-        cmdline: string[];
-      };
-      expect(proc.comm).toBe("t3");
-      expect(proc.cmdline.slice(-cliArgs.length - 1)).toEqual([binPath, ...cliArgs]);
-      expect(proc.cmdline.join(" ")).toMatch(/ serve --host 127\.0\.0\.1 --port \d+/);
-    } finally {
-      NodeFS.rmSync(dir, { recursive: true, force: true });
-    }
-  });
+        expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+        const proc = JSON.parse(NodeFS.readFileSync(outputPath, "utf8")) as {
+          comm: string;
+          cmdline: string[];
+        };
+        expect(proc.comm).toBe("ai-thing");
+        expect(proc.cmdline.slice(-cliArgs.length - 1)).toEqual([binPath, ...cliArgs]);
+        expect(proc.cmdline.join(" ")).toMatch(/ serve --host 127\.0\.0\.1 --port \d+/);
+      } finally {
+        NodeFS.rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 });
 
-describe("t3 CLI", () => {
+describe("ai-thing CLI", () => {
+  it("reports the executable and version that SSH probes", () => {
+    const version = NodeChildProcess.execFileSync(process.execPath, [binPath, "--version"], {
+      encoding: "utf8",
+      env: { ...process.env, NO_COLOR: "1" },
+    });
+    expect(version).toMatch(/^ai-thing v\d+\.\d+\.\d+/);
+  });
+
   // regression: #62813
   it.skipIf(!isLinux)("doctor restarts the service when its terminal hangs up", () => {
     const dir = makeTempDir();
@@ -112,7 +123,7 @@ describe("t3 CLI", () => {
       const baseDir = NodePath.join(dir, "t3-home");
       const stateDir = NodePath.join(baseDir, "userdata");
       const binDir = NodePath.join(dir, "bin");
-      const unitPath = NodePath.join(dir, ".config", "systemd", "user", "t3code.service");
+      const unitPath = NodePath.join(dir, ".config", "systemd", "user", "ai-thing.service");
       const calls = NodePath.join(dir, "calls.log");
       for (const path of [stateDir, binDir, NodePath.dirname(unitPath)]) {
         NodeFS.mkdirSync(path, { recursive: true });
@@ -123,7 +134,7 @@ describe("t3 CLI", () => {
       NodeFS.writeFileSync(
         unitPath,
         renderBootServiceUnit({
-          program: ["/usr/bin/t3", "__service-launcher"],
+          program: ["/usr/bin/ai-thing", "__service-launcher"],
           baseDir,
           logPath: NodePath.join(dir, "boot-service.log"),
           unitPath,

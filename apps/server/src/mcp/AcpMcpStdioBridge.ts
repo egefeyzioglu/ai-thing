@@ -139,7 +139,7 @@ export interface McpToolSession {
 
 /**
  * One initialized MCP session over AI Thing's HTTP endpoint, terminated when
- * the scope closes. Used by the ACP terminal fallback and `t3 thread`.
+ * the scope closes. Used by the ACP terminal fallback and `ai-thing thread`.
  */
 export const mcpToolSession = (
   options: McpToolSessionOptions,

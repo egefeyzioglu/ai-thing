@@ -73,8 +73,8 @@ export function RelayClientInstallDialog() {
           </DialogTitle>
           <DialogDescription>
             {isInstalling
-              ? gt`AI Thing is preparing this environment for secure access through T3 Connect.`
-              : gt`AI Thing needs the relay client to make this environment available through T3 Connect.`}
+              ? gt`AI Thing is preparing this environment for secure access through Relay.`
+              : gt`AI Thing needs the relay client to make this environment available through Relay.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel scrollFade={false}>

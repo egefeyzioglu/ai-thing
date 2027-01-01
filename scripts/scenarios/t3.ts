@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-// `test` for web scenarios: e2e's web test plus `t3`, which seeds state and opens the signed-in
+// `test` for web scenarios: e2e's web test plus `ai-thing`, which seeds state and opens the signed-in
 // app.
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";

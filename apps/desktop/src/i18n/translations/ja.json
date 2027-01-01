@@ -1,6 +1,6 @@
 {
   "149f6b0317e228d6": "AI Thing の起動に失敗しました",
-  "eb7a98801da6a8d7": "この T3 ホームは利用できません",
+  "0bade5968fe6a2f6": "この AI Thing ホームは利用できません",
   "a296e790f9a214aa": [["requestedApp"], " に切り替えますか？"],
   "0ce4afa127b42905": ["切り替えると ", ["runningApp"], " が終了します。ローカルターミナルのコマンドは停止し、実行中のエージェントが中断される可能性があります。"],
   "ca6445ddae9080f7": [["requestedApp"], " に切り替える"],
@@ -31,16 +31,16 @@
   "7468e67d7b460056": "今回の起動では Windows バックエンドを使用し、次回アプリの起動時に WSL を再試行します。",
   "1d2cdba7f33a334f": "WSL バックエンドを起動できませんでした",
   "78ca7b84f031d123": "AI Thing を開けるように Windows バックエンドに切り替えます。WSL ディストリビューションを修正したら、設定 > 共有とアクセスで WSL バックエンドを再度有効にしてください。",
-  "2309361c344202b5": "バックグラウンドサービスなどの別の AI Thing サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`t3 update` を試してください。古いランチャーが更新できない場合は、`t3 service uninstall` を実行し、必要に応じて最新の CLI から `t3 service install` で再インストールしてください。`t3` がない、または古い場合は `npx t3@latest` を使い、各コマンドにサービスの T3 ホームを指定した `--base-dir` を渡してください。その後、AI Thing を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。",
-  "424b801ba7879b40": [
-    "バックグラウンドサービスなどの別の AI Thing サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`t3 update` を試してください。古いランチャーが更新できない場合は、`t3 service uninstall` を実行し、必要に応じて最新の CLI から `t3 service install` で再インストールしてください。`t3` がない、または古い場合は `npx t3@latest` を使い、各コマンドに `",
+  "5c2d8c4dc0abebd6": "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `--base-dir` with the service's AI Thing home to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "c9284f3fc890c046": [
+    "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `",
     ["flag"],
-    "` を渡してください。その後、AI Thing を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    "` to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "266d58f5153a257a": ["AI Thing のバックグラウンドサービスがこの T3 ホームを使用しています (PID ", ["pid"], "、ポート ", ["port"], "、バージョン ", ["version"], ")。`", ["command"], "` で停止し、AI Thing を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"],
-  "6168dd41af3600e2": ["AI Thing のバックグラウンドサービスがこの T3 ホームを使用しています (PID ", ["pid"], "、ポート ", ["port"], ")。`", ["command"], "` で停止し、AI Thing を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"],
-  "472b797ed2b3f159": [
-    "別の AI Thing サーバー (`t3 serve` や SSH 経由で起動したものなど) がこの T3 ホームを使用しています (PID ",
+  "1cd019bf956ddf56": ["AI Thing のバックグラウンドサービスがこの AI Thing ホームを使用しています (PID ", ["pid"], "、ポート ", ["port"], "、バージョン ", ["version"], ")。`", ["command"], "` で停止し、AI Thing を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"],
+  "56ff8a2954329f70": ["AI Thing のバックグラウンドサービスがこの AI Thing ホームを使用しています (PID ", ["pid"], "、ポート ", ["port"], ")。`", ["command"], "` で停止し、AI Thing を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"],
+  "dfa22ac59aa9b199": [
+    "別の AI Thing サーバー (`ai-thing serve` や SSH 経由で起動したものなど) がこの AI Thing ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
@@ -48,8 +48,8 @@
     ["version"],
     ")。別のマシンの AI Thing アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、AI Thing を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
-  "371b48146a587aad": [
-    "別の AI Thing サーバー (`t3 serve` や SSH 経由で起動したものなど) がこの T3 ホームを使用しています (PID ",
+  "a07ebfe9ef813843": [
+    "別の AI Thing サーバー (`ai-thing serve` や SSH 経由で起動したものなど) がこの AI Thing ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
@@ -173,8 +173,6 @@
   "d0e24bc088b596e9": "参照…",
   "823f1de841139edb": "信頼できるコードのみを使用してください。",
   "bcc8af7701664bbc": "このフロントエンドと今後の変更は、接続済みの環境にアクセスし、あなたの権限でコマンドを実行できます。",
-  "913be9aaf7c9ef7c": "ご自身の責任でご使用ください。T3 Tools の責任には制限があります。",
-  "5b9857a9cd0e7a6f": "利用規約",
   "da5fddb339325f89": "カスタムフロントエンドガイド",
   "cb27bf7770f47446": "信頼して使用",
   "0b5b18ce5695dd0c": "フロントエンドサーバーの識別情報が変わりました",

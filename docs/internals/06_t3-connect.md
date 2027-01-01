@@ -1,6 +1,6 @@
-# T3 Connect
+# Relay
 
-T3 Connect uses Clerk for cloud identity. The relay manages environment links, bootstrap
+Relay uses Clerk for cloud identity. The relay manages environment links, bootstrap
 credentials, and managed tunnel allocations. Regular HTTP and WebSocket traffic goes directly from
 clients to the environment's tunnel hostname—the relay Worker is not in the data path.
 
@@ -49,9 +49,9 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
      inbox are not stranded: the inbox signs each one again when it sends it
      (`deliveryProof.ts`).
 
-  Older builds never fetch manifests: from step 3 they reject every relay token, so T3 Connect
+  Older builds never fetch manifests: from step 3 they reject every relay token, so Relay
   stops working for them. Updating fixes that on its own, because the updated server follows the
-  manifests from the key it pinned. Otherwise the user must relink (`t3 connect link`), which pins
+  manifests from the key it pinned. Otherwise the user must relink (`ai-thing connect link`), which pins
   the relay's current key. Relinking does not help once the relay signs only with a post-quantum
   key, since those builds can pin only an Ed25519 one, so they must update.
 
@@ -92,7 +92,7 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
   address. The result is an ordinary renewable pairing the host lists and revokes, and the client
   marks the route `pairedOver: "t3-connect"` so a Connect sign-out or account switch removes it.
 - **Linked hosts also listen on private networks.** The tunnel already publishes the host's whole
-  HTTP surface, so while T3 Connect is on,
+  HTTP surface, so while Relay is on,
   [`PrivateNetworkListener`](../../apps/server/src/environment/PrivateNetworkListener.ts) serves the
   same port on this machine's LAN and tailnet addresses and nowhere else. On a Linux VM it serves
   only the tailnet: a provider can put other customers on the VM's private network, and not every
@@ -123,7 +123,7 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
 
 ## Host requests
 
-`t3 connect --for <email>` lets a host wait for approval after the CLI exits. The usual device
+`ai-thing connect --for <email>` lets a host wait for approval after the CLI exits. The usual device
 grant expires too soon for unattended setup and would sign the host into the account.
 
 The relay matches a verified account address and binds approval to the host key the user saw.

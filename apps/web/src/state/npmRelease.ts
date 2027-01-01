@@ -23,9 +23,7 @@ function unsupportedLookup(config: ServerConfig | null): ServerNpmReleaseError |
   return config.environment.capabilities.npmReleaseLookup === true
     ? null
     : new ServerNpmReleaseError({
-        reason: msg(
-          "This server does not support registry lookups. Update it before switching tracks.",
-        ),
+        reason: msg("Release lookups are not available on this server."),
       });
 }
 

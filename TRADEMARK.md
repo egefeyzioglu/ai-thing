@@ -1,4 +1,10 @@
-# Trademark and Branding Policy
+# Upstream trademark and branding policy
+
+This policy belongs to the upstream project. AI Thing is an independent, unofficial fork. T3 Tools, Inc. and Ping.gg do not maintain, endorse, or sponsor AI Thing.
+
+---
+
+## Trademark and Branding Policy
 
 The [MIT License](./LICENSE) in this repository applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, service marks, trade names, trade dress, or branding.
 

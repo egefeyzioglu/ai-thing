@@ -123,22 +123,28 @@ describe("thread links", () => {
 
 describe("link round trips", () => {
   it("builds a link that parses back to the same prompt", () => {
-    const link = buildNewThreadLink({
+    const input = {
       prompt: "Swear count & rating?",
       repository: {
         host: "bitbucket.org",
-        path: "pingdotgg/t3code",
-        url: "https://bitbucket.org/pingdotgg/t3code",
+        path: "egefeyzioglu/ai-thing",
+        url: "https://bitbucket.org/egefeyzioglu/ai-thing",
       },
       provider: "claudeAgent",
       model: "opus",
-    });
-    const path = promptLinkAppPath(link);
-    expect(path).toBe(new URL(link).pathname + new URL(link).search);
-    expect(new URL(link).searchParams.get("repo")).toBe("https://bitbucket.org/pingdotgg/t3code");
+    };
+    const link = buildNewThreadLink(input);
+    expect(link).toMatch(/^aithing:\/\/new\?prompt=/);
+    expect(promptLinkAppPath(link)).toBe(`/new${new URL(link).search}`);
+    expect(buildNewThreadLink({ ...input, origin: "https://app.example.com" })).toBe(
+      `https://app.example.com/new${new URL(link).search}`,
+    );
+    expect(new URL(link).searchParams.get("repo")).toBe(
+      "https://bitbucket.org/egefeyzioglu/ai-thing",
+    );
     const parsed = parseNewThreadLink(new URL(link).search, {
       ...noSourceControl,
-      repository: (url) => ({ host: "bitbucket.org", path: "pingdotgg/t3code", url }),
+      repository: (url) => ({ host: "bitbucket.org", path: "egefeyzioglu/ai-thing", url }),
     });
     expect(parsed.ok && parsed.value.kind === "new" && parsed.value.prompt.text).toBe(
       "Swear count & rating?",
@@ -153,36 +159,37 @@ describe("link round trips", () => {
     const path = promptLinkAppPath(link);
     expect(path).toBe("/env-1/mcp%3A1");
     const deepLink = promptLinkDeepLink(path!);
-    expect(deepLink).toBe("t3code://threads/env-1/mcp%3A1");
+    expect(deepLink).toBe("aithing://threads/env-1/mcp%3A1");
     expect(promptLinkAppPath(deepLink)).toBe(path);
   });
 
   it("maps app scheme and hosted links to in-app paths, and nothing else", () => {
-    expect(promptLinkAppPath("t3code://new?prompt=hi")).toBe("/new?prompt=hi");
-    expect(promptLinkAppPath("t3code-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
-    expect(promptLinkAppPath("https://app.t3.codes/env-1/thread-1?prompt=go")).toBe(
-      "/env-1/thread-1?prompt=go",
-    );
-    expect(promptLinkAppPath("https://app.t3.codes/threads/env-1/thread-1")).toBe(
-      "/env-1/thread-1",
-    );
-    expect(promptLinkAppPath("https://app.t3.codes/threads/env-1/thread-1?prompt=go")).toBe(
-      "/env-1/thread-1?prompt=go",
-    );
+    expect(promptLinkAppPath("aithing://new?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("aithing-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    const hosted = (path: string) =>
+      promptLinkAppPath(`https://app.example.com${path}`, "https://app.example.com");
+    expect(hosted("/env-1/thread-1?prompt=go")).toBe("/env-1/thread-1?prompt=go");
+    expect(hosted("/threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(hosted("/threads/env-1/thread-1?prompt=go")).toBe("/env-1/thread-1?prompt=go");
     // The web app's own thread route, reloaded, is no link.
-    expect(promptLinkAppPath("https://app.t3.codes/env-1/thread-1")).toBeNull();
-    expect(promptLinkAppPath("https://app.t3.codes/threads/env-1")).toBeNull();
-    expect(promptLinkAppPath("https://app.t3.codes/settings/general")).toBeNull();
-    expect(promptLinkAppPath("https://evil.test/new?prompt=hi")).toBeNull();
-    expect(promptLinkAppPath("t3code://app/index.html")).toBeNull();
+    expect(hosted("/env-1/thread-1")).toBeNull();
+    expect(hosted("/threads/env-1")).toBeNull();
+    expect(hosted("/settings/general")).toBeNull();
+    expect(promptLinkAppPath("https://evil.test/new?prompt=hi", "https://app.example.com")).toBe(
+      null,
+    );
+    // Another app may serve the local port, so its links are not taken over.
+    expect(promptLinkAppPath("http://127.0.0.1:3773/new?prompt=hi")).toBeNull();
+    expect(promptLinkAppPath("aithing://app/index.html")).toBeNull();
   });
 
   it("maps links in browsers without URL.canParse, such as Safari before 17", () => {
     const canParse = URL.canParse;
     Reflect.deleteProperty(URL, "canParse");
     try {
-      expect(promptLinkAppPath("https://app.t3.codes/new?prompt=hi")).toBe("/new?prompt=hi");
-      expect(promptLinkAppPath("https://app.t3.codes/")).toBeNull();
+      const hosted = "https://app.example.com";
+      expect(promptLinkAppPath(`${hosted}/new?prompt=hi`, hosted)).toBe("/new?prompt=hi");
+      expect(promptLinkAppPath(`${hosted}/`, hosted)).toBeNull();
       expect(promptLinkAppPath("not a url")).toBeNull();
     } finally {
       URL.canParse = canParse;
