@@ -70,7 +70,7 @@ interface CodexSetupSectionProps {
   readonly mode: "managed" | "existing";
   readonly enabled: boolean;
   readonly readOnly?: boolean;
-  readonly onModeChange: (mode: "managed" | "existing") => void;
+  readonly onModeChange?: (mode: "managed" | "existing") => void;
   readonly autoStart?: boolean;
   readonly onAutoStartConsumed?: () => void;
   readonly onSignInCancelled?: (() => void) | undefined;
@@ -120,9 +120,7 @@ export function AddManagedCodexAccountDialog({
           readOnly={!canManageProviders}
           autoStart
           onAutoStartConsumed={noop}
-          onModeChange={noop}
           onSignInCancelled={onClose}
-          allowExistingCli={false}
         />
       )}
     />
@@ -138,12 +136,10 @@ function ManagedCodexSetup({
   onModeChange,
   autoStart,
   onAutoStartConsumed,
-  allowExistingCli = true,
   onSignInCancelled,
 }: CodexSetupSectionProps & {
   readonly autoStart: boolean;
   readonly onAutoStartConsumed: () => void;
-  readonly allowExistingCli?: boolean;
 }) {
   const resolveMessage = useMessages();
   const gt = useGT();
@@ -782,7 +778,7 @@ function ManagedCodexSetup({
                     <T>Use a different account</T>
                   </Button>
                 ) : null}
-                {allowExistingCli ? (
+                {onModeChange ? (
                   <Button
                     size="sm"
                     variant="ghost"

@@ -817,6 +817,18 @@ export function EnvironmentProviderSettings({
   // resolveModelPreferences falls back to a fresh `[]`; keep it stable for the rows.
   const favorites = settings.favorites.length > 0 ? settings.favorites : NO_FAVORITES;
 
+  const selectedProvider = serverProviders.find(
+    (provider) => provider.instanceId === selectedRow?.instanceId,
+  );
+  const showSignIn =
+    !readOnly &&
+    canManageProviders &&
+    selectedProvider?.enabled &&
+    selectedProvider.installed &&
+    selectedProvider.setup?.canAuthenticate === true &&
+    selectedProvider.auth.status === "unauthenticated" &&
+    (selectedProvider.driver === "codex" || selectedProvider.driver === "claudeAgent");
+
   const renderProviderInstance = (row: ProviderInstanceRowModel, mode: "list" | "editor") => {
     const enablement = resolveProviderInstanceEnablement(
       settings,
@@ -834,6 +846,7 @@ export function EnvironmentProviderSettings({
         explicitInstance={row.explicitInstance}
         isDefault={row.isDefault}
         mode={mode}
+        accountAbove={mode === "editor" && Boolean(showSignIn)}
         selected={mode === "list" && selectedRow?.instanceId === row.instanceId}
         readOnly={readOnly}
         canWriteSettings={canWriteSettings}
@@ -930,6 +943,41 @@ export function EnvironmentProviderSettings({
               title={gt`Limited permissions`}
               description={gt`This session can view ${{ environment: environmentLabel }}'s providers but can't change their settings.`}
             />
+          </SettingsGroup>
+        ) : null}
+        {showSignIn && selectedRow && selectedProvider ? (
+          <SettingsGroup key={selectedRow.instanceId}>
+            {selectedRow.driver === "codex" &&
+            readCodexSetupMode(selectedRow.explicitInstance?.config) === "managed" ? (
+              <CodexSetupSection
+                environmentId={environmentId}
+                instanceId={selectedRow.instanceId}
+                provider={selectedProvider}
+                mode="managed"
+                enabled
+                onModeChange={(mode) => {
+                  const instance = selectedRow.explicitInstance ?? { driver: selectedRow.driver };
+                  void actions.updateInstance(
+                    selectedRow.instanceId,
+                    instance,
+                    withCodexSetupMode(instance, mode),
+                  );
+                }}
+              />
+            ) : (
+              <ProviderAuthenticationSection
+                environmentId={environmentId}
+                environmentLabel={environmentLabel}
+                instanceId={selectedRow.instanceId}
+                provider={selectedProvider}
+                title={
+                  selectedProvider.displayName ??
+                  providerClients.get(selectedRow.driver)?.label ??
+                  selectedRow.driver
+                }
+                readOnly={false}
+              />
+            )}
           </SettingsGroup>
         ) : null}
         <SettingsGroup
@@ -1137,6 +1185,7 @@ function ProviderInstanceRow({
   isDefault,
   mode,
   selected,
+  accountAbove,
   readOnly,
   canWriteSettings,
   liveProvider,
@@ -1159,6 +1208,7 @@ function ProviderInstanceRow({
   readonly isDefault: boolean;
   readonly mode: "list" | "editor";
   readonly selected: boolean;
+  readonly accountAbove: boolean;
   readonly readOnly: boolean;
   readonly canWriteSettings: boolean;
   readonly liveProvider: ServerProvider | undefined;
@@ -1250,20 +1300,27 @@ function ProviderInstanceRow({
             managedRuntime
           />
         ) : mode === "editor" && codexSetupMode === "managed" ? (
-          <CodexSetupSection
-            environmentId={environmentId}
-            instanceId={instanceId}
-            provider={liveProvider}
-            mode={codexSetupMode}
-            enabled={resolveProviderInstanceEnabled(instance)}
-            readOnly={readOnly}
-            onModeChange={(setupMode) =>
-              actions.updateInstance(instanceId, instance, withCodexSetupMode(instance, setupMode))
-            }
-          />
+          accountAbove ? null : (
+            <CodexSetupSection
+              environmentId={environmentId}
+              instanceId={instanceId}
+              provider={liveProvider}
+              mode={codexSetupMode}
+              enabled={resolveProviderInstanceEnabled(instance)}
+              readOnly={readOnly}
+              onModeChange={(setupMode) =>
+                actions.updateInstance(
+                  instanceId,
+                  instance,
+                  withCodexSetupMode(instance, setupMode),
+                )
+              }
+            />
+          )
         ) : mode === "editor" && !readOnly && liveProvider?.setup?.canInstall ? (
           // The server offers install only for the default command, so no binary path is custom here.
           <ProviderSetupSection
+            hideAccount={accountAbove}
             environmentId={environmentId}
             environmentLabel={environmentLabel}
             instanceId={instanceId}
@@ -1278,6 +1335,7 @@ function ProviderInstanceRow({
         ) : mode === "editor" &&
           !readOnly &&
           liveProvider &&
+          !accountAbove &&
           canManageProviderAccount(liveProvider) ? (
           <ProviderAuthenticationSection
             key={`${environmentId}:${instanceId}`}

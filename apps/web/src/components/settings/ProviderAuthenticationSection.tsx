@@ -39,12 +39,16 @@ export function ProviderAuthenticationSection({
   environmentLabel,
   instanceId,
   provider,
+  title,
+  compactFailure = false,
   readOnly,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
   readonly instanceId: ProviderInstanceId;
   readonly provider: ServerProvider;
+  readonly title?: string;
+  readonly compactFailure?: boolean;
   readonly readOnly: boolean;
 }) {
   const m = useMessages();
@@ -178,11 +182,56 @@ export function ProviderAuthenticationSection({
     setDraft({ id: draftId, values: { ...values, [name]: value } });
   }
 
+  const startButton = (
+    <Button
+      size={compactFailure ? "xs" : "sm"}
+      variant={auth?.phase === "failed" ? "default" : "outline"}
+      disabled={disabled || !provider.enabled || !provider.installed || !auth}
+      onClick={() =>
+        void run(() =>
+          start({
+            environmentId,
+            input: {
+              instanceId,
+              callbackMode: readProviderAuthCallbackMode(environmentId),
+              ...(methodId && auth?.methods?.some((method) => method.id === methodId)
+                ? { methodId }
+                : {}),
+            },
+          }),
+        )
+      }
+    >
+      {signedIn
+        ? gt`Change account`
+        : auth?.phase === "failed" || auth?.phase === "cancelled"
+          ? usesCredentials
+            ? gt`Retry connection`
+            : gt`Retry sign-in`
+          : usesCredentials
+            ? gt`Connect`
+            : gt`Sign in`}
+    </Button>
+  );
+
+  if (compactFailure && auth?.phase === "failed" && !signedIn && !needsExternalSetup) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 flex-1 basis-56">
+          <SignInFailure message={error ?? query.error ?? auth.message} />
+        </span>
+        {startButton}
+      </div>
+    );
+  }
+
   return (
     <SettingsRow
-      title={gt`Account`}
+      title={title ?? gt`Account`}
       description={
-        signedIn && !active && provider.auth.email?.trim() ? (
+        auth?.phase === "failed" && !signedIn ? null : signedIn &&
+          !active &&
+          provider.auth.email?.trim() ? (
           <span>
             <T>
               Signed in as{" "}
@@ -316,35 +365,7 @@ export function ProviderAuthenticationSection({
                 <T>Cancel</T>
               </Button>
             ) : !active && !needsExternalSetup && provider.setup?.canAuthenticate !== false ? (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={disabled || !provider.enabled || !provider.installed || !auth}
-                onClick={() =>
-                  void run(() =>
-                    start({
-                      environmentId,
-                      input: {
-                        instanceId,
-                        callbackMode: readProviderAuthCallbackMode(environmentId),
-                        ...(methodId && auth?.methods?.some((method) => method.id === methodId)
-                          ? { methodId }
-                          : {}),
-                      },
-                    }),
-                  )
-                }
-              >
-                {signedIn
-                  ? gt`Change account`
-                  : auth?.phase === "failed" || auth?.phase === "cancelled"
-                    ? usesCredentials
-                      ? gt`Retry connection`
-                      : gt`Retry sign-in`
-                    : usesCredentials
-                      ? gt`Connect`
-                      : gt`Sign in`}
-              </Button>
+              startButton
             ) : null}
             {!active && signedIn && (provider.auth.canLogout ?? provider.setup?.canAuthenticate) ? (
               <Button
