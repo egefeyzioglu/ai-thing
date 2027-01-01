@@ -135,6 +135,7 @@ function projectWorkspaceConnectionState(input: {
   };
 }
 
+/** @public */
 export function projectWorkspaceState(input: {
   readonly isReady: boolean;
   readonly networkStatus: NetworkStatus;
@@ -152,6 +153,7 @@ export function projectWorkspaceState(input: {
 }
 
 // The atom starts at EMPTY_SHELL_STATE itself; any state after the cache read is a new object.
+/** @public */
 export function isEnvironmentShellPending(state: EnvironmentShellState): boolean {
   return state === EMPTY_SHELL_STATE || state.status === "synchronizing";
 }
@@ -166,6 +168,7 @@ function isWorkspaceCatalogPending(state: WorkspaceState): boolean {
 
 export type ServerConfigByEnvironmentId = ReadonlyMap<EnvironmentId, ServerConfig>;
 
+/** @public */
 export function createWorkspaceConnectionAtoms(input: {
   readonly catalogValueAtom: Atom.Atom<EnvironmentCatalogState>;
   readonly networkStatusValueAtom: Atom.Atom<NetworkStatus>;
@@ -249,6 +252,7 @@ function workspaceConnectionStatusLabel(state: WorkspaceState, resolve: M): stri
  * What a header shows in place of its title while the workspace connects, if anything.
  * `syncingRows`: listed rows are checking in (`syncingEnvironmentIdsAtom` is not empty). That
  * replaces the plain sync status, and offline, reconnect and error statuses keep their place.
+ * @public
  */
 export function workspaceConnectionStatusPresentation(
   state: WorkspaceState,
@@ -281,7 +285,7 @@ export interface HomeEmptyState {
   readonly showsAddEnvironment: boolean;
 }
 
-/** The thread list's empty state before any thread exists. */
+/** @public The thread list's empty state before any thread exists. */
 export function deriveHomeEmptyState(
   catalogState: WorkspaceState,
   projectCount: number,

@@ -20,6 +20,7 @@ export type ThreadMoveDestination =
       readonly placement: "before" | "after";
     };
 
+/** @public */
 export function threadOrderAfterMove(
   orderedIds: readonly string[],
   movedId: string,
@@ -147,6 +148,7 @@ function sortKeys(
     : new Map(rows.map((row) => [row, storedKey(row, section)]));
 }
 
+/** @public */
 export function createThreadMovePlanner(input: {
   readonly ordered: readonly OrderRow[];
   readonly allThreads?: readonly OrderRow[];
@@ -194,7 +196,7 @@ export interface ThreadMoveAvailability {
   readonly canMoveDown: boolean;
 }
 
-/** Compute per section; per-card planner probes make minute ticks quadratic. */
+/** @public Compute per section; per-card planner probes make minute ticks quadratic. */
 export function computeThreadMoveAvailability(input: {
   readonly ordered: readonly OrderRow[];
   readonly allThreads?: readonly OrderRow[];
@@ -309,6 +311,7 @@ export function computeThreadMoveAvailability(input: {
   return result;
 }
 
+/** @public */
 export function createPendingThreadOrder(input: {
   readonly section: PendingThreadOrder["section"];
   readonly ordered: readonly OrderRow[];
@@ -365,6 +368,7 @@ export function applyPendingThreadOrder<T extends OrderRow>(
   );
 }
 
+/** @public */
 export function threadDropLifecycle(
   thread: EnvironmentThreadShell,
   section: "pinned" | "active",
@@ -381,6 +385,7 @@ export function threadDropLifecycle(
 
 export type ThreadDragSection = "pinned" | "active" | "snoozed" | "settled";
 
+/** @public */
 export function threadDragAction(
   source: ThreadDragSection,
   destination: ThreadDragSection,

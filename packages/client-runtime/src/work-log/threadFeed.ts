@@ -248,6 +248,7 @@ export type ThreadFeedEntry = ThreadFeedEntryContent & {
   readonly historyEndOrdinal?: number | undefined;
 };
 
+/** @public */
 export function feedEntryHistoryEndOrdinal(entry: ThreadFeedEntry): number | undefined {
   if (entry.type === "message") return entry.message.projectedItem?.item.ordinal;
   if (entry.type === "activity-group") {
@@ -354,6 +355,7 @@ function compactWorkEntryText(value: string): string {
   return truncate(value.replace(/\s+/gu, " "), WORK_LOG_LABEL_MAX_LENGTH);
 }
 
+/** @public */
 export function formatLiveThoughtPreview(markdown: string): string {
   return compactWorkEntryText(liveThoughtLine(markdown));
 }
@@ -462,6 +464,7 @@ const runFoldRowsCache = new WeakMap<
 >();
 let cachedThinkingRow: Extract<ThreadFeedEntry, { readonly type: "thinking" }> | null = null;
 
+/** @public */
 export function isContextCompactionActivityGroup(entry: ThreadFeedActivityGroup): boolean {
   return (
     entry.activities.length === 1 && entry.activities[0]?.projectedItem.item.type === "compaction"
@@ -514,12 +517,14 @@ function isResumeCompactionAnswerGroup(entry: ThreadFeedActivityGroup): boolean 
   });
 }
 
+/** @public */
 export function isContextHandoffActivityGroup(entry: ThreadFeedActivityGroup): boolean {
   return (
     entry.activities.length === 1 && entry.activities[0]?.projectedItem.item.type === "handoff"
   );
 }
 
+/** @public */
 export function isSecretRequestActivityGroup(entry: ThreadFeedActivityGroup): boolean {
   return (
     entry.activities.length === 1 &&
@@ -527,6 +532,7 @@ export function isSecretRequestActivityGroup(entry: ThreadFeedActivityGroup): bo
   );
 }
 
+/** @public */
 export function isFeedbackRequestActivityGroup(entry: ThreadFeedActivityGroup): boolean {
   return (
     entry.activities.length === 1 &&
@@ -534,6 +540,7 @@ export function isFeedbackRequestActivityGroup(entry: ThreadFeedActivityGroup): 
   );
 }
 
+/** @public */
 export function isHandoffRequestActivityGroup(entry: ThreadFeedActivityGroup): boolean {
   return (
     entry.activities.length === 1 &&
@@ -541,6 +548,7 @@ export function isHandoffRequestActivityGroup(entry: ThreadFeedActivityGroup): b
   );
 }
 
+/** @public */
 export function isLinkRequestActivityGroup(entry: ThreadFeedActivityGroup): boolean {
   return (
     entry.activities.length === 1 && entry.activities[0]?.projectedItem.item.type === "link_request"
@@ -974,6 +982,7 @@ function toWorkLogEntry(
   }
 }
 
+/** @public */
 export function formatItemFullDetail(
   row: OrchestrationV2ProjectedTurnItem,
   item: OrchestrationV2TurnItem,
@@ -1398,6 +1407,7 @@ function unsettledRunId(latestRun: ThreadFeedLatestRun | null): RunId | null {
   return threadFeedRunIsUnsettled(latestRun) ? latestRun.runId : null;
 }
 
+/** @public */
 export function threadFeedRunIsUnsettled(
   run: ThreadFeedLatestRun | null,
 ): run is ThreadFeedLatestRun {
@@ -1433,6 +1443,7 @@ interface ThreadFeedRunFold {
   readonly label: string;
 }
 
+/** @public */
 export function failedFeedRunIds(
   feed: ReadonlyArray<ThreadFeedEntry>,
   latestRun: ThreadFeedLatestRun | null,
@@ -1734,7 +1745,7 @@ function isAsyncFeedMessage(message: ThreadFeedMessage): boolean {
   );
 }
 
-/** The last reply of each response. Replies with no run, as in imported threads, answer the prompt above them. */
+/** @public The last reply of each response. Replies with no run, as in imported threads, answer the prompt above them. */
 export function terminalAnswerIds(feed: ReadonlyArray<ThreadFeedEntry>): ReadonlySet<MessageId> {
   const lastAnswerByResponse = new Map<string, MessageId>();
   let runlessKey = "runless";
@@ -2930,6 +2941,7 @@ function isWorkLogFeedRow(row: ThreadFeedEntry | undefined): boolean {
   );
 }
 
+/** @public */
 export const LIVE_ACTIVITY_ROW_ID = "live-activity-row";
 
 /** Reads the feed before tool visibility filters it, so hidden newer parent work still counts. */

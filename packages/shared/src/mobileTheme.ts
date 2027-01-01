@@ -37,13 +37,16 @@ export const PROJECT_ICON_COLORS: Record<ProjectIconColor, string> = {
   rose: "#f43f5e",
 };
 
+/** @public */
 export const DEFAULT_MOBILE_THEME_ID = MOBILE_DEFAULT_THEME_ID;
+/** @public */
 export const MOBILE_THEME_IDS = [...SHARED_MOBILE_THEME_IDS, "material-you"] as const;
 export type MobileThemeId = SharedMobileThemeId | "material-you";
 export type MobileThemeAppearance = ThemeAppearance;
 export type MobileThemeMode = MobileThemeAppearance | "system";
 export type MobileThemeIds = Readonly<Record<MobileThemeAppearance, MobileThemeId>>;
 
+/** @public */
 export const MOBILE_THEME_OPTIONS: ReadonlyArray<{
   readonly id: MobileThemeId;
   readonly label: string;
@@ -62,10 +65,12 @@ function normalizeMobileThemeId(value: unknown): MobileThemeId {
     : DEFAULT_MOBILE_THEME_ID;
 }
 
+/** @public */
 export function normalizeMobileThemeMode(value: unknown): MobileThemeMode {
   return value === "light" || value === "dark" || value === "system" ? value : "system";
 }
 
+/** @public */
 export function resolveMobileThemeIds(preferences: {
   readonly themeId?: unknown;
   readonly lightThemeId?: unknown;
@@ -84,6 +89,7 @@ export function resolveMobileThemeIds(preferences: {
   };
 }
 
+/** @public */
 export function createMobileThemeSelectionPatch(
   themeIds: MobileThemeIds,
   activeAppearance: MobileThemeAppearance,
@@ -101,6 +107,7 @@ export function createMobileThemeSelectionPatch(
   };
 }
 
+/** @public */
 export function createMobileThemePairPatch(value: MobileThemeId) {
   return {
     lightThemeId: value,
@@ -132,7 +139,7 @@ function oklabToSrgb(lightness: number, a: number, b: number) {
   return [linearToSrgb(red), linearToSrgb(green), linearToSrgb(blue)] as const;
 }
 
-/** React Native does not accept OKLCH ColorValues, so palettes cross the app boundary as sRGB. */
+/** @public React Native does not accept OKLCH ColorValues, so palettes cross the app boundary as sRGB. */
 export function themeColorToNativeColor(value: string): string {
   const match = OKLCH_PATTERN.exec(value);
   if (!match) return value;
@@ -148,6 +155,7 @@ export function themeColorToNativeColor(value: string): string {
     : `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** @public */
 export function nativeColors(colors: ThemeColors): ThemeColors {
   return Object.fromEntries(
     Object.entries(colors).map(([role, color]) => [role, themeColorToNativeColor(color)]),
@@ -170,7 +178,7 @@ function rgbChannels(color: string): readonly [number, number, number] | null {
   return [Number.parseInt(red, 16), Number.parseInt(green, 16), Number.parseInt(blue, 16)];
 }
 
-/** Native chips require opaque hex; flatten translucent roles. */
+/** @public Native chips require opaque hex; flatten translucent roles. */
 export function flattenThemeColor(color: string, surface: string): string {
   const alphaHex = /^#([\da-f]{6})([\da-f]{2})$/i.exec(color);
   if (alphaHex) {
@@ -214,6 +222,7 @@ function relativeLuminance(channels: readonly [number, number, number]): number 
   return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
 }
 
+/** @public */
 export function isDarkThemeColor(color: string): boolean {
   const channels = rgbChannels(color);
   return channels !== null && relativeLuminance(channels) < 0.18;
@@ -231,12 +240,14 @@ function contrastRatio(
   );
 }
 
+/** @public */
 export function themeColorContrastRatio(first: string, second: string): number {
   const firstChannels = rgbChannels(first);
   const secondChannels = rgbChannels(second);
   return firstChannels && secondChannels ? contrastRatio(firstChannels, secondChannels) : 1;
 }
 
+/** @public */
 export function themeColorWithContrast(
   accent: string,
   surface: string | ReadonlyArray<string>,
@@ -283,6 +294,7 @@ export function themeColorWithContrast(
  * Unlike `themeColorWithContrast`, which blends toward black or white and greys the color out,
  * this moves only OKLCH lightness and takes the most chroma sRGB allows at each step, so a vivid
  * accent stays vivid at the contrast it needs.
+ * @public
  */
 export function themeAccentWithContrast(
   accent: string,
@@ -525,6 +537,7 @@ export function themeColorWithAlpha(color: string, alpha: number): string {
   return named === undefined ? color : themeColorWithAlpha(`#${named}`, alpha);
 }
 
+/** @public */
 export function createMobileThemeVariables(
   colors: ThemeColors,
   appearance: MobileThemeAppearance,
@@ -650,6 +663,7 @@ export function createMobileThemeVariables(
   };
 }
 
+/** @public */
 export function getMobileThemeColors(
   themeId: SharedMobileThemeId,
   appearance: MobileThemeAppearance,
@@ -661,6 +675,7 @@ export function getMobileThemeColors(
   return getThemeColorsForAppearance(theme, appearance) ?? theme.colors;
 }
 
+/** @public */
 export function getMobileThemeVariables(
   themeId: SharedMobileThemeId,
   appearance: MobileThemeAppearance,
@@ -704,6 +719,7 @@ export function getMobileThemeVariables(
   return overrides ? ({ ...baseVariables, ...overrides } as MobileThemeVariables) : baseVariables;
 }
 
+/** @public */
 export function getMobileThemePreviewColors(
   themeId: MobileThemeId,
   appearance: MobileThemeAppearance,

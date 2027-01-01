@@ -327,6 +327,7 @@ function workflowRunAskingKind(
  * The declared kinds of the open questions, in declared order, then Other. `sources` is one per
  * environment, counted together. `picked` stays listed at zero, so a filter with nothing left
  * can be undone. Empty when no question is of a declared kind and none is picked.
+ * @public
  */
 export function workflowQuestionKinds(
   sources: ReadonlyArray<{
@@ -364,7 +365,7 @@ export function workflowQuestionKinds(
   ];
 }
 
-/** Whether a run, or one it invoked, has an open question listed under this kind. */
+/** @public Whether a run, or one it invoked, has an open question listed under this kind. */
 export function workflowRunAsksKind(
   workflows: ReadonlyArray<WorkflowSummary>,
   node: WorkflowRunNode,

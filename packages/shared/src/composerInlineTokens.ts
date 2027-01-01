@@ -4,6 +4,7 @@ import { SCRIPT_PUNCTUATION } from "./markdownLinks.ts";
 import { fileBasename } from "./path.ts";
 
 // A transcript can shift an open chip. Only follow it if exactly one side still anchors it.
+/** @public */
 export function resolveComposerChipRange(
   original: string,
   current: string,

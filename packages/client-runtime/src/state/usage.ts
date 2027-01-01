@@ -51,6 +51,7 @@ export function withoutUsageProviders<E extends { readonly summary: UsageSummary
   );
 }
 
+/** @public */
 export function toggleUsageProvider(
   hidden: ReadonlySet<UsageProviderKind>,
   provider: UsageProviderKind | null,

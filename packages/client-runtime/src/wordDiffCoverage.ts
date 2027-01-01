@@ -5,6 +5,7 @@ const NON_WHITESPACE_TOKEN = /\w+|\S/g;
 // True only when jsdiff `diffWordsWithSpace` must highlight over `maxCoverage` of both ASCII lines.
 // Its ASCII non-whitespace tokens are `\w+` runs or single characters; matching them ignoring order
 // overestimates unchanged text, and span joins only grow highlights, so a skip never hides one.
+/** @public */
 export function wordDiffCannotStayWithinCoverage(
   deletionLine: string,
   additionLine: string,

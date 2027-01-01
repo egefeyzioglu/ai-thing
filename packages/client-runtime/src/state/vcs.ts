@@ -505,6 +505,7 @@ export * as VcsStatuses from "./vcsStatuses.ts";
 /**
  * Whether a ref with exactly this name exists in the checkout, for a base branch a draft carries
  * to another machine. Null when the machine could not answer.
+ * @public
  */
 export async function readRefExists<E>(
   registry: AtomRegistry.AtomRegistry,

@@ -35,11 +35,13 @@ export const EMPTY_PROVIDER_DRAFT: ProviderInstanceDraft = { texts: {}, args: nu
 export const hasProviderDraft = ({ texts, args }: ProviderInstanceDraft): boolean =>
   args !== null || Object.keys(texts).length > 0;
 
+/** @public */
 export const clearedProviderDraft = ({ revision }: ProviderInstanceDraft) => ({
   ...EMPTY_PROVIDER_DRAFT,
   revision: revision + 1,
 });
 
+/** @public */
 export function savedProviderText(instance: ProviderInstanceConfig, id: ProviderTextId): string {
   if (id === "displayName") return instance.displayName ?? "";
   if (id === "accentColor") return normalizeProviderAccentColor(instance.accentColor) ?? "";
@@ -59,7 +61,7 @@ export function withProviderDraftText(
   };
 }
 
-/** Drops one text, such as a typed color once a swatch is picked. */
+/** @public Drops one text, such as a typed color once a swatch is picked. */
 export function withoutProviderDraftText(
   draft: ProviderInstanceDraft,
   id: ProviderTextId,
@@ -74,6 +76,7 @@ const savedArgumentRows = (instance: ProviderInstanceConfig): ReadonlyArray<Argu
     value,
   }));
 
+/** @public */
 export const providerArgumentRows = (
   draft: ProviderInstanceDraft,
   instance: ProviderInstanceConfig,

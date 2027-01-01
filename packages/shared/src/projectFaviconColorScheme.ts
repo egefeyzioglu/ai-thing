@@ -26,7 +26,7 @@ export function resolveProjectFaviconColorScheme(url: string, scheme: FaviconCol
   return resolved === svg ? url : `${SVG_DATA_URL_PREFIX}${Base64.encode(resolved)}`;
 }
 
-/** {@link resolveProjectFaviconColorScheme} for SVG source text. */
+/** @public {@link resolveProjectFaviconColorScheme} for SVG source text. */
 export function resolveSvgColorScheme(svg: string, scheme: FaviconColorScheme) {
   let stylesheet = "";
   const styled = svg.replace(

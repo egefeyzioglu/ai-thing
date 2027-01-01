@@ -160,6 +160,7 @@ export interface OpenAssetUrl {
 /**
  * The URL an open file uses. One minted again, as after a reconnect, replaces it only while the
  * file has not loaded, so what is on screen does not load a second time.
+ * @public
  */
 export function retainLoadedAssetUrl(open: OpenAssetUrl, latest: string | null): OpenAssetUrl {
   return latest === null || latest === open.url || open.isLoaded

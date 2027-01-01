@@ -170,7 +170,7 @@ export function environmentFormTargets<Environment extends MatrixEnvironment, Dr
 
 type EnvironmentFormTargets = ReturnType<typeof environmentFormTargets<MatrixEnvironment, unknown>>;
 
-/** Why the form's fields no longer change, once an environment has what they say. */
+/** @public Why the form's fields no longer change, once an environment has what they say. */
 export const environmentFormFixedNote = ({
   reached,
   listed,
@@ -188,7 +188,7 @@ export const environmentFormFixedNote = ({
           )
         : null;
 
-/** What keeps the form from saving where it was meant to, or what the last save missed. */
+/** @public What keeps the form from saving where it was meant to, or what the last save missed. */
 export function environmentFormProblem(
   {
     listed,

@@ -43,6 +43,7 @@ export interface ProviderSecretSetting {
   readonly save: (value: string | SecretReference) => ProviderInstanceConfig;
 }
 
+/** @public */
 export function providerConfigSecret(
   { instance, locks }: ProviderInstanceDescription,
   field: ProviderInstanceDescription["configFields"][number],
@@ -64,6 +65,7 @@ export function providerConfigSecret(
   };
 }
 
+/** @public */
 export const providerSetupSecrets = ({
   environmentFields,
   instance,
@@ -158,7 +160,7 @@ const keepsSavedValue = (
   typeof original.value === "string" &&
   isBlankSecretDraft(form.value);
 
-/** A stored secret keeps its name and lock until a new value is typed with them. */
+/** @public A stored secret keeps its name and lock until a new value is typed with them. */
 export const keepsStoredVariable = (
   original: ProviderInstanceEnvironmentVariable | null,
   form: ProviderVariableForm,
@@ -187,6 +189,7 @@ export function settleProviderVariable(
     : { next: description.withEnvironment(edited.environment) };
 }
 
+/** @public */
 export const withoutProviderVariable = (
   { environment, withEnvironment }: ProviderInstanceDescription,
   name: string,

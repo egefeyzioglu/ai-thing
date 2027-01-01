@@ -14,6 +14,7 @@ import { searchIconNames } from "./iconSearch.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
 import { threadGroupEditTargets, threadGroupIcons, threadGroupName } from "./state/threadGroups.ts";
 
+/** @public */
 export const groupIconColorLabels = {
   gray: msg({ context: "colour name, project icon colour" })`Gray`,
   red: msg({ context: "colour name, project icon colour" })`Red`,
@@ -72,6 +73,7 @@ const suggestions = [
 
 let iconNames: string[] | undefined;
 
+/** @public */
 export function groupIconNames(query: string): ReadonlyArray<string> {
   if (!query.trim()) return suggestions;
   iconNames ??= Object.keys(icons).map((name) =>
@@ -80,6 +82,7 @@ export function groupIconNames(query: string): ReadonlyArray<string> {
   return searchIconNames(iconNames, query) ?? suggestions;
 }
 
+/** @public */
 export function groupIconSvg(icon: Extract<ProjectIconOverride, { kind: "lucide" }>) {
   const key = icon.name
     .split("-")

@@ -20,6 +20,7 @@ export const ZIP_ERROR_MESSAGES: Record<ZipErrorCode, string> = {
   "zip-directory-damaged": msg("This ZIP directory is damaged."),
 };
 
+/** @public */
 export function zipErrorText(code: ZipErrorCode, resolve: M = mSource): string {
   return resolve(ZIP_ERROR_MESSAGES[code]);
 }

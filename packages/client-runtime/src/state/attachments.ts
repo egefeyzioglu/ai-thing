@@ -52,6 +52,7 @@ export function createAttachmentEnvironmentAtoms<R, E>(
  * Pending uploads expire, so this is the signal to upload the bytes again rather than retry the
  * lookup. A structural `_tag` check rather than a schema check: the squashed cause of a failed
  * RPC is not guaranteed to be a decoded error class instance, only a tagged value.
+ * @public
  */
 export function isAssetAttachmentNotFoundFailure(error: unknown): boolean {
   return (
@@ -221,6 +222,7 @@ export function runAttachmentUploadCycle<E, RE, TE>(input: {
 /**
  * The contract caps what a turn may reference, so a larger advertised value must not admit
  * files the send would then refuse.
+ * @public
  */
 export function clampFileAttachmentUploadBytes(advertisedMaxUploadBytes: number): number {
   return Math.min(advertisedMaxUploadBytes, PROVIDER_SEND_TURN_MAX_FILE_BYTES);

@@ -425,10 +425,9 @@ interface FoldedBlocks<Block, Finished> {
 }
 
 /**
- * Prepares a growing reply block by block. `block` runs once for each finished block and `join`
- * once for each set of them, so an update that only appends costs what the caller does with
- * `tail`. Returns null when the text has to be prepared whole: it uses syntax that spans blocks,
- * or `block` or `join` returned null because what they prepare does.
+ * Cache finished blocks and their joins so appends only reprocess the tail.
+ * Fall back to whole-text preparation when syntax spans blocks or either callback returns null.
+ * @public
  */
 export function createMarkdownBlockFold<Block extends object, Finished extends object>(
   block: (source: string) => Block | null,

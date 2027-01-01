@@ -183,6 +183,7 @@ const DIFFERENCES: readonly GroupDifferences[] = Array.from({ length: 16 }, (_, 
   return differences;
 });
 
+/** @public */
 export function threadGroupRowLayout(
   differences: GroupDifferences,
   rowLayout: SidebarRowLayout,
@@ -292,7 +293,7 @@ export function threadGroupCollapsed(
 
 const MAX_TOGGLED_THREAD_GROUPS = 200;
 
-/** Flips a group's saved toggle. Ids the list does not show stay saved; the cap bounds storage. */
+/** @public Flips a group's saved toggle. Ids the list does not show stay saved; the cap bounds storage. */
 export function toggleThreadGroupCollapse(
   toggled: readonly string[],
   section: ThreadListSection,

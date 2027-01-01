@@ -1047,6 +1047,7 @@ export function presentPendingBackgroundWork(
 /**
  * Awaited work only the user can finish, such as unlocking a phone, apart from the thread's own
  * background work. The thread reads as Input because of `userAction`, so it is shown on its own.
+ * @public
  */
 export function splitPendingBackgroundWork(
   tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,

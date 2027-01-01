@@ -91,8 +91,10 @@ export type ThreadListMenuGroup<A> =
       subactions: ThreadListMenuGroup<A>[];
     };
 
+/** @public */
 export const threadListInboxReturns = createInboxReturnTracker();
 
+/** @public */
 export function resolveThreadListProviderStack(
   thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,
   providers: ReadonlyArray<ThreadListProvider> | undefined,
@@ -106,6 +108,7 @@ export function resolveThreadListProviderStack(
   return stack.at(-1)?.instanceId === currentInstanceId ? stack : [];
 }
 
+/** @public */
 export function resolveThreadListProviderDrivers(
   thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,
   providers: ReadonlyArray<ThreadListProvider> | undefined,
@@ -116,6 +119,7 @@ export function resolveThreadListProviderDrivers(
 export type { ThreadListStatus };
 export type ThreadListSwipeAction = "archive" | "settle" | "unsettle" | "snooze" | "unsnooze";
 
+/** @public */
 export function threadTitleDeadline(thread: EnvironmentThreadShell | null) {
   if (!thread) return null;
   const grace = resolveThreadListSnoozeGateExpiryMs(thread, {
@@ -146,6 +150,7 @@ export function threadTitleActions(thread: EnvironmentThreadShell, now: string) 
   } as const;
 }
 
+/** @public */
 export function threadTitleSnoozes(now: Date, presets: readonly SnoozePresetSetting[], resolve: M) {
   const shown = resolveSnoozePresets(now, { presets }, resolve);
   return shown.map(({ id, label, whenLabel }) => ({
@@ -160,6 +165,7 @@ export function threadTitleSnoozes(now: Date, presets: readonly SnoozePresetSett
  * Presets for a row's snooze menu, read at the list's minute instead of the
  * clock: the compiler keys a row's memo on its inputs, so a clock read inside
  * it would keep the times from the row's first render.
+ * @public
  */
 export function resolveThreadListSnoozePresets(
   input: {
@@ -178,6 +184,7 @@ function presetOptions(presets: ReadonlyArray<SnoozePresetSetting> | undefined) 
   return presets ? { presets } : {};
 }
 
+/** @public */
 export function resolveThreadListSnoozeMenuSelection(input: {
   readonly event: string;
   readonly displayedPresets: ReadonlyArray<SnoozePreset>;
@@ -223,6 +230,7 @@ export function resolveThreadListSwipeActions(input: {
   };
 }
 
+/** @public */
 export const THREAD_SWIPE_ACTIONS = [
   "settle",
   "pin",
@@ -242,6 +250,7 @@ export const DEFAULT_THREAD_SWIPES: ThreadSwipePreferences = {
   secondary: "snooze",
 };
 
+/** @public */
 export function hasDefaultThreadSwipes(preferences: ThreadSwipePreferences) {
   return (
     preferences.full === DEFAULT_THREAD_SWIPES.full &&
@@ -297,6 +306,7 @@ function submenuOrSingle<A extends ThreadListMenuAction>(
 
 // Keeps row menus short on both platforms; on iOS a taller menu scrolls and
 // cancels press-drag-release selection, and on Android it covers the screen.
+/** @public */
 export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(
   input: {
     readonly direct: readonly A[];
@@ -346,6 +356,7 @@ export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(
   ];
 }
 
+/** @public */
 export function resolveThreadListSnoozeGateExpiryMs(
   thread: Pick<
     EnvironmentThreadShell,
@@ -381,6 +392,7 @@ export function nextSnoozeWakeAfter(
 }
 
 // Outside search, the clock only changes list membership/order at snooze deadlines.
+/** @public */
 export function threadListLayoutTime(input: {
   readonly threads: ReadonlyArray<{ readonly snoozedUntil?: string | null }>;
   readonly now: string;
@@ -401,8 +413,10 @@ export function threadListLayoutTime(input: {
   return new Date(previousWakeAt ?? (nextWakeAt === undefined ? 0 : nextWakeAt - 1)).toISOString();
 }
 
+/** @public */
 export { hasUnseenCompletion as threadHasUnseenCompletion };
 
+/** @public */
 export function resolveThreadListWokeAt(
   thread: EnvironmentThreadShell,
   options: { readonly now: string },
@@ -418,9 +432,10 @@ export function resolveThreadListWokeAt(
     : null;
 }
 
+/** @public */
 export { resolveThreadListStatus, resolveThreadListRowStatus };
 
-/** The minute snooze menus resolve their times against. */
+/** @public The minute snooze menus resolve their times against. */
 export function threadListMinute(now: string) {
   return `${now.slice(0, 16)}:00.000Z`;
 }
@@ -626,7 +641,7 @@ function snoozeBlockedReason(thread: EnvironmentThreadShell) {
   return msg("This thread is still starting a turn. Try again once it's running.");
 }
 
-/** Which of a group heading's menu items this connection may use on every machine under it. */
+/** @public Which of a group heading's menu items this connection may use on every machine under it. */
 export function threadGroupHeadingPermissions(input: {
   readonly heading: Pick<ThreadListGroupHeading, "environmentIds">;
   readonly canOperate: (environmentId: EnvironmentId) => boolean;

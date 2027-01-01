@@ -697,7 +697,7 @@ const githubEmojiAlias = /:([a-z\d_+-]+)(?=:)/gu;
 // emojibase leaves U+FE0F off a single symbol that shows as text without it.
 const textSymbol = /^\P{Emoji_Presentation}$/u;
 
-/** GitHub's `:alias:` emoji in `text`; a colon closes one alias only, so `:tada:tada:` has one. */
+/** @public GitHub's `:alias:` emoji in `text`; a colon closes one alias only, so `:tada:tada:` has one. */
 export function githubEmojiAliases(
   text: string,
 ): ReadonlyArray<{ readonly index: number; readonly text: string; readonly emoji: string }> {

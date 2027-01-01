@@ -19,6 +19,7 @@ export interface PendingThreadOrderHold {
 /**
  * Keeps a moved row in its new place while the move's commands run, until the server's order
  * keys confirm it or a shell change makes the hold stale. Only one hold is live at a time.
+ * @public
  */
 export function createPendingThreadOrderHold(input: {
   readonly registry: AtomRegistry.AtomRegistry;

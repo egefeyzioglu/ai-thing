@@ -45,6 +45,7 @@ function getProjectSortTimestamp(
         Number.NEGATIVE_INFINITY);
 }
 
+/** @public */
 export function buildHomeProjectScopes(
   input: {
     readonly projects: ReadonlyArray<EnvironmentProject>;
@@ -79,7 +80,7 @@ export function buildHomeProjectScopes(
   });
 }
 
-/** For each checkout, the projects in its group whose icons its rows try when it has none. */
+/** @public For each checkout, the projects in its group whose icons its rows try when it has none. */
 export function homeProjectIconFallbacksByKey(scopes: ReadonlyArray<HomeProjectScope>) {
   return new Map(
     scopes.flatMap((scope) =>
@@ -93,6 +94,7 @@ export function homeProjectIconFallbacksByKey(scopes: ReadonlyArray<HomeProjectS
   );
 }
 
+/** @public */
 export function homeProjectDisplayNamesByKey(
   projects: ReadonlyArray<EnvironmentProject>,
   scopes: ReadonlyArray<HomeProjectScope>,
@@ -107,7 +109,7 @@ export function homeProjectDisplayNamesByKey(
   );
 }
 
-/** The scope the thread list's project filter shows; an archived or unknown key shows all projects. */
+/** @public The scope the thread list's project filter shows; an archived or unknown key shows all projects. */
 export function resolveHomeProjectFilterScope(
   scopes: ReadonlyArray<HomeProjectScope>,
   projects: ReadonlyArray<EnvironmentProject>,
@@ -125,6 +127,7 @@ export function resolveHomeProjectFilterScope(
   return pickableProjectGroups(scopes).find((scope) => scope.key === key) ?? null;
 }
 
+/** @public */
 export function findHomeProjectScope(
   scopes: ReadonlyArray<HomeProjectScope>,
   key: string | null,
@@ -143,6 +146,7 @@ export function findHomeProjectScope(
   );
 }
 
+/** @public */
 export function sortHomeProjectScopes(input: {
   readonly scopes: ReadonlyArray<HomeProjectScope>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
@@ -207,7 +211,7 @@ export function sortHomeProjectScopes(input: {
   );
 }
 
-/** Home's project order across every environment, in the shape `sortProjectsByGroupOrder` takes. */
+/** @public Home's project order across every environment, in the shape `sortProjectsByGroupOrder` takes. */
 export function homeProjectGroupOrder(
   input: {
     readonly projects: ReadonlyArray<EnvironmentProject>;
@@ -235,7 +239,7 @@ export function homeProjectGroupOrder(
   }));
 }
 
-/** Boring-mode folder scopes in activity order with archived projects last. */
+/** @public Boring-mode folder scopes in activity order with archived projects last. */
 export function buildBoringProjectFolderScopes(input: {
   readonly projectScopes: ReadonlyArray<HomeProjectScope>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
@@ -251,7 +255,7 @@ export function buildBoringProjectFolderScopes(input: {
   return [...pickableProjectGroups(sorted), ...sorted.filter((scope) => scope.archived)];
 }
 
-/** Convert boring-mode folder scopes into `buildThreadListItems` folder groups. */
+/** @public Convert boring-mode folder scopes into `buildThreadListItems` folder groups. */
 export function toProjectFolderGroups(
   scopes: ReadonlyArray<HomeProjectScope>,
   filterActive: boolean,
@@ -263,7 +267,7 @@ export function toProjectFolderGroups(
   }));
 }
 
-/** Target project for a folder's `+` button, preferring the open thread's checkout when eligible. */
+/** @public Target project for a folder's `+` button, preferring the open thread's checkout when eligible. */
 export function resolveProjectFolderNewThreadProject(input: {
   readonly scope: HomeProjectScope;
   readonly preferredProjectRef?: ScopedProjectRef | null | undefined;
