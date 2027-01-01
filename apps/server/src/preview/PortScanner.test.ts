@@ -893,7 +893,7 @@ effectIt.effect.each(["linux", "darwin"] as const)(
   },
 );
 
-// https://github.com/pingdotgg/t3code/issues/51779
+// https://github.com/egefeyzioglu/ai-thing/issues/51779
 effectIt.effect.each(["linux", "darwin"] as const)(
   "does not list loopback ports of stdio MCP servers the agent CLI runs on %s",
   (platform) => {
@@ -955,7 +955,7 @@ effectIt.effect.each(["linux", "darwin"] as const)(
   },
 );
 
-// https://github.com/pingdotgg/t3code/issues/57211
+// https://github.com/egefeyzioglu/ai-thing/issues/57211
 effectIt.effect.each(
   (["linux", "darwin", "win32"] as const).flatMap((platform) =>
     (["binary", "npm launcher"] as const).map((cli) => ({ platform, cli })),
@@ -1402,7 +1402,7 @@ effectIt.effect.each(["linux-proc", "linux-lsof", "darwin", "win32"] as const)(
   },
 );
 
-// https://github.com/pingdotgg/t3code/issues/63190
+// https://github.com/egefeyzioglu/ai-thing/issues/63190
 effectIt.effect("finds an agent's macOS server whose process.title hides its environment", () => {
   const thread = ThreadId.make("thread-agent");
   const marker = `${PortScanner.AGENT_THREAD_ENV}=${thread}`;

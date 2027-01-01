@@ -250,48 +250,50 @@ describe("HostResources.layer", () => {
     }).pipe(Effect.provide(linuxHost(unlimitedCgroup, makeHostProbes({ busy: 0.25 })))),
   );
 
-  it.effect("reports deduplicated local storage disks sorted with symlinked T3 storage first", () =>
-    Effect.gen(function* () {
-      const config = yield* Config.ServerConfig;
-      const workDisk = { bavail: 750 * 1024 * 1024, blocks: 1500 * 1024 * 1024, bsize: 1024 };
-      const probes = makeHostProbes({
-        disksByPath: {
-          "/": { bavail: 20 * 1024 * 1024, blocks: 100 * 1024 * 1024, bsize: 1024 },
-          "/work": workDisk,
-          [config.baseDir]: workDisk,
-          "/run/media/theo/Backup": {
-            bavail: 1000 * 1024 * 1024,
-            blocks: 2000 * 1024 * 1024,
-            bsize: 1024,
+  it.effect(
+    "reports deduplicated local storage disks sorted with symlinked AI Thing storage first",
+    () =>
+      Effect.gen(function* () {
+        const config = yield* Config.ServerConfig;
+        const workDisk = { bavail: 750 * 1024 * 1024, blocks: 1500 * 1024 * 1024, bsize: 1024 };
+        const probes = makeHostProbes({
+          disksByPath: {
+            "/": { bavail: 20 * 1024 * 1024, blocks: 100 * 1024 * 1024, bsize: 1024 },
+            "/work": workDisk,
+            [config.baseDir]: workDisk,
+            "/run/media/theo/Backup": {
+              bavail: 1000 * 1024 * 1024,
+              blocks: 2000 * 1024 * 1024,
+              bsize: 1024,
+            },
           },
-        },
-        realPaths: {
-          [config.baseDir]: "/work/.t3",
-          [config.worktreesDir]: "/work/.t3/worktrees",
-        },
-      });
-      const mountInfo = [
-        "34 48 0:30 / /run rw,nosuid,nodev - tmpfs tmpfs rw",
-        "48 1 252:0 / / rw,relatime - ext4 /dev/mapper/vg-root rw",
-        "54 48 259:2 / /boot rw,relatime - ext4 /dev/nvme0n1p2 rw",
-        "67 48 252:4 / /work rw,noatime - xfs /dev/mapper/vg-work rw",
-        "410 48 259:3 / /run/media/theo/Backup rw,noatime - exfat /dev/nvme1n1p1 rw",
-        "440 48 0:70 / /windows/c rw,noatime - 9p drvfs rw,aname=drvfs;path=C:\\;symlinkroot=/windows/",
-      ].join("\n");
+          realPaths: {
+            [config.baseDir]: "/work/.t3",
+            [config.worktreesDir]: "/work/.t3/worktrees",
+          },
+        });
+        const mountInfo = [
+          "34 48 0:30 / /run rw,nosuid,nodev - tmpfs tmpfs rw",
+          "48 1 252:0 / / rw,relatime - ext4 /dev/mapper/vg-root rw",
+          "54 48 259:2 / /boot rw,relatime - ext4 /dev/nvme0n1p2 rw",
+          "67 48 252:4 / /work rw,noatime - xfs /dev/mapper/vg-work rw",
+          "410 48 259:3 / /run/media/theo/Backup rw,noatime - exfat /dev/nvme1n1p1 rw",
+          "440 48 0:70 / /windows/c rw,noatime - 9p drvfs rw,aname=drvfs;path=C:\\;symlinkroot=/windows/",
+        ].join("\n");
 
-      const snapshot = yield* read.pipe(
-        Effect.provide(
-          linuxHost({ ...unlimitedCgroup, "/proc/self/mountinfo": [mountInfo] }, probes),
-        ),
-      );
+        const snapshot = yield* read.pipe(
+          Effect.provide(
+            linuxHost({ ...unlimitedCgroup, "/proc/self/mountinfo": [mountInfo] }, probes),
+          ),
+        );
 
-      expect(snapshot.disks).toEqual([
-        { mount: "/work", freeBytes: 750 * GiB, totalBytes: 1500 * GiB, isT3Storage: true },
-        { mount: "/run/media/theo/Backup", freeBytes: 1000 * GiB, totalBytes: 2000 * GiB },
-        { mount: "/windows/c", freeBytes: 256 * GiB, totalBytes: 512 * GiB, isWslDrive: true },
-        { mount: "/", freeBytes: 20 * GiB, totalBytes: 100 * GiB },
-      ]);
-    }).pipe(Effect.provide(layerConfig)),
+        expect(snapshot.disks).toEqual([
+          { mount: "/work", freeBytes: 750 * GiB, totalBytes: 1500 * GiB, isT3Storage: true },
+          { mount: "/run/media/theo/Backup", freeBytes: 1000 * GiB, totalBytes: 2000 * GiB },
+          { mount: "/windows/c", freeBytes: 256 * GiB, totalBytes: 512 * GiB, isWslDrive: true },
+          { mount: "/", freeBytes: 20 * GiB, totalBytes: 100 * GiB },
+        ]);
+      }).pipe(Effect.provide(layerConfig)),
   );
 
   it.effect("bounds total in-flight native FS probes when realpath and statfs stall", () => {
@@ -325,7 +327,7 @@ describe("HostResources.layer", () => {
     );
   });
 
-  it.effect("keeps T3 pressure readable while discovery mounts are pending or stalled", () =>
+  it.effect("keeps AI Thing pressure readable while discovery mounts are pending or stalled", () =>
     Effect.gen(function* () {
       const rootStarted = yield* Deferred.make<void>();
       const stalledStarted = yield* Deferred.make<void>();
@@ -701,13 +703,13 @@ describe("pressure levels", () => {
     expect(HostResources.nextPressureLevels(levels(previous), sample)).toEqual(levels(expected));
   });
 
-  it("does not say memory is slowing agents while only a job outside T3 stalls at its own limit", () => {
+  it("does not say memory is slowing agents while only a job outside AI Thing stalls at its own limit", () => {
     // Host-wide `full` tracks one cgroup throttled at its own limit while the agents never wait.
     const sample = { ...quiet, memorySome: 35, memoryFull: 33, agentsMemoryFull: 0 };
     expect(HostResources.nextPressureLevels(levels({}), sample).memory).not.toBe("severe");
   });
 
-  it("does not call the CPU overloaded while only a job outside T3 waits on its own cpu.max", () => {
+  it("does not call the CPU overloaded while only a job outside AI Thing waits on its own cpu.max", () => {
     // Host CPU PSI counts tasks held back by one cgroup's quota while most cores sit idle.
     const capped = { ...quiet, cpuSome: 59.5, cpuIdle: 0.78 };
     expect(HostResources.nextPressureLevels(levels({}), capped).cpu).toBe("none");
@@ -918,15 +920,15 @@ describe("HostResources pressure on Linux", () => {
     }).pipe(
       Effect.provide(
         linuxHost({
-          "/proc/self/cgroup": ["0::/system.slice/t3code.service\n"],
+          "/proc/self/cgroup": ["0::/system.slice/ai-thing.service\n"],
           "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/meminfo": ["MemTotal: 62914560 kB\nMemAvailable: 37748736 kB\n"],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.pressure": [
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.pressure": [
             "some avg10=14.00 avg60=6.40\nfull avg10=11.70 avg60=6.30\n",
           ],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.max": ["max\n"],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.high": ["max\n"],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.max": ["max\n"],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.high": ["max\n"],
           "/sys/fs/cgroup/system.slice/memory.max": ["max\n"],
           "/sys/fs/cgroup/system.slice/memory.high": ["max\n"],
         }),
@@ -940,14 +942,14 @@ describe("HostResources pressure on Linux", () => {
     }).pipe(
       Effect.provide(
         linuxHost({
-          "/proc/self/cgroup": ["0::/system.slice/t3code.service\n"],
+          "/proc/self/cgroup": ["0::/system.slice/ai-thing.service\n"],
           "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/meminfo": ["MemTotal: 62914560 kB\nMemAvailable: 37748736 kB\n"],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.pressure": [
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.pressure": [
             "some avg10=14.00 avg60=6.40\nfull avg10=11.70 avg60=6.30\n",
           ],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.max": ["max\n"],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.max": ["max\n"],
           "/sys/fs/cgroup/system.slice/memory.max": [`${8 * GiB}\n`],
           "/sys/fs/cgroup/system.slice/memory.current": [`${8000 * MiB}\n`],
           "/sys/fs/cgroup/system.slice/memory.stat": [`inactive_file ${100 * MiB}\n`],
@@ -962,14 +964,14 @@ describe("HostResources pressure on Linux", () => {
     }).pipe(
       Effect.provide(
         linuxHost({
-          "/proc/self/cgroup": ["0::/system.slice/t3code.service\n"],
+          "/proc/self/cgroup": ["0::/system.slice/ai-thing.service\n"],
           "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/meminfo": ["MemTotal: 62914560 kB\nMemAvailable: 3145728 kB\n"],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.pressure": [
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.pressure": [
             "some avg10=14.00 avg60=6.40\nfull avg10=11.70 avg60=6.30\n",
           ],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.max": ["max\n"],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.max": ["max\n"],
           "/sys/fs/cgroup/system.slice/memory.max": ["max\n"],
         }),
       ),
@@ -1053,11 +1055,11 @@ describe("HostResources pressure on Linux", () => {
                 "31 29 0:27 / /sys/fs/cgroup/unified rw,relatime - cgroup2 cgroup2 rw,nsdelegate",
               ].join("\n"),
             ],
-            "/proc/self/cgroup": ["0::/system.slice/t3code.service\n"],
+            "/proc/self/cgroup": ["0::/system.slice/ai-thing.service\n"],
             "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
             "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
             "/proc/meminfo": ["MemTotal: 62914560 kB\nMemAvailable: 37748736 kB\n"],
-            "/sys/fs/cgroup/unified/system.slice/t3code.service/memory.pressure": [
+            "/sys/fs/cgroup/unified/system.slice/ai-thing.service/memory.pressure": [
               "some avg10=14.00 avg60=6.40\nfull avg10=11.70 avg60=6.30\n",
             ],
           }),
@@ -1071,17 +1073,17 @@ describe("HostResources pressure on Linux", () => {
     }).pipe(
       Effect.provide(
         linuxHost({
-          "/proc/self/cgroup": ["0::/system.slice/t3code.service\n"],
+          "/proc/self/cgroup": ["0::/system.slice/ai-thing.service\n"],
           "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/meminfo": ["MemTotal: 62914560 kB\nMemAvailable: 50331648 kB\n"],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.pressure": [
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.pressure": [
             "some avg10=14.00 avg60=6.40\nfull avg10=11.70 avg60=6.30\n",
           ],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.max": ["max\n"],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.high": [`${4 * GiB}\n`],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.current": [`${4300 * MiB}\n`],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.stat": [`inactive_file 0\n`],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.max": ["max\n"],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.high": [`${4 * GiB}\n`],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.current": [`${4300 * MiB}\n`],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.stat": [`inactive_file 0\n`],
         }),
       ),
     ),
@@ -1093,14 +1095,14 @@ describe("HostResources pressure on Linux", () => {
     }).pipe(
       Effect.provide(
         linuxHost({
-          "/proc/self/cgroup": ["0::/system.slice/t3code.service\n"],
+          "/proc/self/cgroup": ["0::/system.slice/ai-thing.service\n"],
           "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
           "/proc/meminfo": ["MemTotal: 62914560 kB\nMemAvailable: 50331648 kB\n"],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.pressure": [
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.pressure": [
             "some avg10=14.00 avg60=6.40\nfull avg10=11.70 avg60=6.30\n",
           ],
-          "/sys/fs/cgroup/system.slice/t3code.service/memory.max": ["0\n"],
+          "/sys/fs/cgroup/system.slice/ai-thing.service/memory.max": ["0\n"],
         }),
       ),
     ),
@@ -1122,18 +1124,18 @@ describe("HostResources pressure on Linux", () => {
       }).pipe(
         Effect.provide(
           linuxHost({
-            "/proc/self/cgroup": ["0::/system.slice/t3code.service\n"],
+            "/proc/self/cgroup": ["0::/system.slice/ai-thing.service\n"],
             "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
             "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
             "/proc/meminfo": [
               "MemTotal: 62914560 kB\nMemAvailable: 3145728 kB\n",
               "MemTotal: 62914560 kB\nMemAvailable: 37748736 kB\n",
             ],
-            "/sys/fs/cgroup/system.slice/t3code.service/memory.pressure": [
+            "/sys/fs/cgroup/system.slice/ai-thing.service/memory.pressure": [
               "some avg10=14.00 avg60=6.40\nfull avg10=11.70 avg60=6.30\n",
               "some avg10=8.00 avg60=6.40\nfull avg10=6.00 avg60=6.30\n",
             ],
-            "/sys/fs/cgroup/system.slice/t3code.service/memory.max": ["max\n"],
+            "/sys/fs/cgroup/system.slice/ai-thing.service/memory.max": ["max\n"],
           }),
         ),
       ),

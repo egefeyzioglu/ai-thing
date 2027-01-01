@@ -179,22 +179,22 @@ describe("pullRequestReferenceHostTarget", () => {
   // regression: a Source PR in a GitHub checkout offered "Open on GitHub" at a GitHub URL
   it("opens a reference on its own host, not the project's", () => {
     const github = {
-      canonicalKey: "github.com/pingdotgg/t3code",
+      canonicalKey: "github.com/egefeyzioglu/ai-thing",
       locator: {
         source: "git-remote",
         remoteName: "origin",
-        remoteUrl: "https://github.com/pingdotgg/t3code.git",
+        remoteUrl: "https://github.com/egefeyzioglu/ai-thing.git",
       },
       provider: SourceControlProviderKind.make("github"),
     } as const;
-    const pr = { repository: "pingdotgg/t3code", number: 49038 };
+    const pr = { repository: "egefeyzioglu/ai-thing", number: 49038 };
     expect(pullRequestReferenceHostTarget({ ...pr, host: "source.tanstack.com" }, github)).toEqual({
       provider: "tanstack-source",
-      url: "https://source.tanstack.com/@pingdotgg/t3code/pull/49038",
+      url: "https://source.tanstack.com/@egefeyzioglu/ai-thing/pull/49038",
     });
     expect(pullRequestReferenceHostTarget(pr, github)).toEqual({
       provider: "github",
-      url: "https://github.com/pingdotgg/t3code/pull/49038",
+      url: "https://github.com/egefeyzioglu/ai-thing/pull/49038",
     });
     expect(pullRequestReferenceHostTarget({ ...pr, host: "github.com" }, github).provider).toBe(
       "github",

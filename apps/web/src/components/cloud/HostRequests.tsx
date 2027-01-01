@@ -102,9 +102,9 @@ function HostRequestWatcher({ accountId }: { readonly accountId: string }) {
   const requestId = toast?.requestId;
   const onReview = useEffectEvent(() => review(toast));
   const onDismiss = useEffectEvent(mute);
-  const title = gt`Add machine to T3 Connect?`;
+  const title = gt`Add machine to Relay?`;
   const reviewLabel = gt({
-    context: "verb, review a machine's request to join T3 Connect",
+    context: "verb, review a machine's request to join Relay",
   })`Review`;
   const nameLabel = gt`Reported name`;
 
@@ -195,7 +195,7 @@ function HostRequestWatcher({ accountId }: { readonly accountId: string }) {
   );
 }
 
-/** Machines asking to join this account through `t3 connect --for`. Hidden when there are none. */
+/** Machines asking to join this account through `ai-thing connect --for`. Hidden when there are none. */
 export function T3ConnectHostRequests() {
   const m = useMessages();
   const now = Date.parse(`${useNowMinute()}:00.000Z`);

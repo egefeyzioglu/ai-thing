@@ -1,59 +1,56 @@
-/* Matches the t3.codes palette in apps/marketing/src/layouts/Layout.astro. */
 :root,
 :root[data-theme="dark"] {
-  --blume-background: #000;
+  --blume-background: #17181c;
   --blume-foreground: #f5f5f5;
   --blume-muted: #0d0d0d;
   --blume-muted-foreground: #a3a3a3;
   --blume-border: rgba(255, 255, 255, 0.08);
   --blume-accent: oklch(0.68 0.17 264);
   --blume-code-background: #0a0a0a;
-  /* t3.codes stack. Blume self-hosts Inter (the -src variable) where the
-     marketing site loads @fontsource-variable/inter. */
+
   --blume-font-display:
     -apple-system, BlinkMacSystemFont, var(--blume-font-body-src, "Segoe UI", system-ui, sans-serif);
   --blume-font-body:
     -apple-system, BlinkMacSystemFont, var(--blume-font-body-src, "Segoe UI", system-ui, sans-serif);
   --blume-font-mono:
     ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
-  --t3-border-strong: rgba(255, 255, 255, 0.14);
-  /* The t3.codes container (1240px) widened to fit the docs' three columns. */
-  --t3-frame: 82rem;
-  --t3-frame-inset: max(1.125rem, calc((100% - var(--t3-frame)) / 2 + 1.125rem));
+  --ai-border-strong: rgba(255, 255, 255, 0.14);
+
+  --ai-frame: 82rem;
+  --ai-frame-inset: max(1.125rem, calc((100% - var(--ai-frame)) / 2 + 1.125rem));
 }
 
-/* Header: the t3.codes nav, lined up with the sidebar text below it. */
 [data-blume-header] {
   border-bottom: 1px solid var(--blume-border);
 }
-[data-blume-header] a[href="https://t3.codes"] {
+[data-blume-header] a[href="/"] {
   align-items: baseline;
   gap: 4px;
   font-weight: 500;
   letter-spacing: -0.025em;
 }
-[data-blume-header] a[href="https://t3.codes"] > span:first-child {
+[data-blume-header] a[href="/"] > span:first-child {
   height: auto;
   align-self: baseline;
 }
-[data-blume-header] a[href="https://t3.codes"] svg {
+[data-blume-header] a[href="/"] svg {
   height: 1cap;
 }
-[data-blume-header] a[href="https://t3.codes"] > span:last-child {
+[data-blume-header] a[href="/"] > span:last-child {
   color: var(--blume-muted-foreground);
 }
-[data-blume-header] a[href="https://t3.codes/download"] {
+[data-blume-header] a[href="https://github.com/egefeyzioglu/ai-thing/releases"] {
   font-weight: 400;
 }
 
 /* One centered frame for header, columns, and footer. */
 [data-blume-doc-grid] {
-  max-width: var(--t3-frame);
+  max-width: var(--ai-frame);
 }
 @media (min-width: 64rem) {
   [data-blume-header],
   [data-blume-footer] {
-    padding-inline: var(--t3-frame-inset);
+    padding-inline: var(--ai-frame-inset);
   }
   #blume-nav-drawer {
     padding-inline: 0.5rem;
@@ -132,7 +129,6 @@
   display: none;
 }
 
-/* Prose: the t3.codes legal-page type scale (LegalPage.astro). */
 .prose {
   font-size: 0.98rem;
   line-height: 1.75;
@@ -183,7 +179,6 @@ h6 {
   quotes: none;
 }
 
-/* Prev/next: the t3.codes ghost button hover instead of a white outline. */
 nav[aria-label="Pagination"] a span {
   display: block;
   overflow: visible;
@@ -192,11 +187,10 @@ nav[aria-label="Pagination"] a span {
   -webkit-line-clamp: unset;
 }
 nav[aria-label="Pagination"] a:hover {
-  border-color: var(--t3-border-strong);
+  border-color: var(--ai-border-strong);
   background: rgba(255, 255, 255, 0.02);
 }
 
-/* 404: sentence-case label and the t3.codes primary button. */
 [data-nf="suggestions"] {
   font-size: 0.875rem;
   text-transform: none;
@@ -212,7 +206,6 @@ nav[aria-label="Pagination"] a:hover {
   opacity: 1;
 }
 
-/* Footer: copyright left, links right, like t3.codes. */
 @media (max-width: 63.99rem) {
   /* Lines up with the article's 1.5rem gutter. */
   [data-blume-footer] {

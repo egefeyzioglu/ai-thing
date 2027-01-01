@@ -22,6 +22,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Check product branding and service defaults
+        shell: bash
+        run: |
+          if git grep -InE 'T3[- ](Code|Connect|Tools)|t3\.codes|pingdotgg/t3code|com\.t3tools\.t3code|33\.4509 93V47' -- \
+            apps/{web,server,desktop,docs} packages scripts assets .env.example \
+            ':!*.test.*' ':!*.ndjson' ':!*.snap' ':!**/fixtures/**' ':!**/testkit/**' ':!*.md' ':!scripts/scenarios/**'; then
+            echo "Review inherited product branding or service URLs before shipping."
+            exit 1
+          fi
+
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@v1
         with:

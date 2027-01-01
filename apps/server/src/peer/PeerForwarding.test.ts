@@ -358,7 +358,7 @@ const wrapBoxProjects = (seen: Ref.Ref<Seen>) =>
             })).pipe(
               Effect.as({
                 cwd: input.destinationPath,
-                remoteUrl: "https://github.com/pingdotgg/t3code.git",
+                remoteUrl: "https://github.com/egefeyzioglu/ai-thing.git",
                 repository: null,
               }),
             ),
@@ -866,7 +866,7 @@ it.effect("brings a repository to a linked environment, only through full access
   Effect.scoped(
     Effect.gen(function* () {
       const { a, b, seen } = yield* setupLinked("full-access");
-      const clone = { repository: "pingdotgg/t3code", destinationPath: "/home/box/t3code" };
+      const clone = { repository: "egefeyzioglu/ai-thing", destinationPath: "/home/box/t3code" };
       const register = { title: "t3code", workspaceRoot: "/home/box/t3code" };
 
       const cloned = yield* a.call("thread:laptop-full", "t3_project_clone", {

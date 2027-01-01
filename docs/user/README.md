@@ -1,11 +1,10 @@
 ---
-# Publishes this page at t3.codes/docs.
 slug: index
 ---
 
 # AI Thing User Guide
 
-Welcome to AI Thing. This guide explains how AI Thing works, what you need before starting, what to expect, and where to find documentation for every feature.
+AI Thing is an independent, unofficial fork. T3 Tools, Inc. and Ping.gg do not maintain, endorse, or sponsor it. This guide explains how AI Thing works, what you need before starting, what to expect, and where to find documentation for every feature.
 
 ## How AI Thing works
 
@@ -37,7 +36,7 @@ Ask the agent to list available image models and costs before generating. Under 
 
 ### Getting started
 
-- [Install AI Thing](./install.md) — Desktop app, `t3` CLI, mobile app, WSL, and provider setup.
+- [Install AI Thing](./install.md) — Desktop app, `ai-thing` CLI, mobile app, WSL, and provider setup.
 - [Welcome page](./welcome-page.md) — First-run setup and importing existing Claude and Codex sessions.
 - [FAQ](./faq.md) — Common questions on pricing, subscriptions, privacy, limits, and troubleshooting.
 - [Threads from older AI Thing versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
@@ -83,23 +82,23 @@ Ask the agent to list available image models and costs before generating. Under 
 
 ### Remote, mobile & integrations
 
-- [Remote access](./remote-access.md) — T3 Connect, LAN/Tailscale pairing, desktop SSH, multi-route failover, load balancing, and linked environments.
-- [T3 Connect troubleshooting](./t3-connect-troubleshooting.md) — Diagnosing tunnel, port 7844, DNS, clock, and account errors.
+- [Remote access](./remote-access.md) — Relay, LAN/Tailscale pairing, desktop SSH, multi-route failover, load balancing, and linked environments.
+- [Relay troubleshooting](./t3-connect-troubleshooting.md) — Diagnosing tunnel, port 7844, DNS, clock, and account errors.
 - [Mobile notifications](./mobile-notifications.md) — Push alerts, iOS Live Activities/widgets, and Android Live Updates.
 - [Home Screen widgets](./home-screen-widgets.md) — Phone widgets that agents build from your data, refreshed by scheduled tasks.
 - [Guest links](./guest-links.md) — Sharing a live thread with a teammate in their browser (no account needed).
-- [Outside agents](./outside-agents.md) — Connecting Claude Code, Codex, ChatGPT, or bots to AI Thing over MCP, plus `t3 thread` host scripting.
+- [Outside agents](./outside-agents.md) — Connecting Claude Code, Codex, ChatGPT, or bots to AI Thing over MCP, plus `ai-thing thread` host scripting.
 - [Secrets](./secrets.md) — 1Password CLI references and private in-thread agent secret cards.
 - [1Password service account](./secrets-1password-service-account.md) — Headless 1Password setup with a service account token.
 - [1Password Connect](./secrets-1password-connect.md) — Headless 1Password setup with a Connect server.
 
 ### Operations, monitoring & admin
 
-- [Running AI Thing in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `t3 doctor`.
+- [Running AI Thing in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `ai-thing doctor`.
 - [Updating AI Thing](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
 - [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
-- [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `t3 trace`.
-- [CLI reference (`t3`)](./cli.md) — Complete overview of `t3` subcommands.
+- [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `ai-thing trace`.
+- [CLI reference (`ai-thing`)](./cli.md) — Complete overview of `ai-thing` subcommands.
 - [Product usage data and diagnostics](./telemetry.md) — Telemetry opt-outs, agent feedback, mobile diagnostics, and OTLP export.
 - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.
 - [Open source licenses](./open-source-licenses.md) — Viewing third-party license notices in the app.

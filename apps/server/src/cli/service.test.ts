@@ -19,8 +19,8 @@ const status = {
   supported: true,
   installed: true,
   current: true,
-  unitPath: "/home/me/.config/systemd/user/t3code.service",
-  logPath: "/home/me/.t3/userdata/logs/boot-service.log",
+  unitPath: "/home/me/.config/systemd/user/ai-thing.service",
+  logPath: "/home/me/.ai-thing/userdata/logs/boot-service.log",
 } as const;
 
 const newerServiceStatus = { ...status, current: false, installedVersion: "999.0.0" };
@@ -36,8 +36,8 @@ function makeTestService(serviceStatus: BootService.BootServiceStatus) {
       Effect.sync(() => {
         installOptions.push(options);
         return {
-          program: ["/test/t3/runtime/versions/1.0.0/t3", "__service-launcher"],
-          baseDir: "/test/t3",
+          program: ["/test/t3/runtime/versions/1.0.0/ai-thing", "__service-launcher"],
+          baseDir: "/test/ai-thing",
           unitPath: serviceStatus.unitPath,
           logPath: serviceStatus.logPath,
         };
@@ -69,8 +69,8 @@ it.layer(layerTest)("service commands", (it) => {
       {
         command,
         label: "another home's service",
-        status: { ...newerServiceStatus, otherBaseDir: "/srv/t3" },
-        error: { _tag: "BootServiceOtherBaseDirError", installedBaseDir: "/srv/t3" },
+        status: { ...newerServiceStatus, otherBaseDir: "/srv/ai-thing" },
+        error: { _tag: "BootServiceOtherBaseDirError", installedBaseDir: "/srv/ai-thing" },
       },
     ]),
   )(
@@ -151,8 +151,8 @@ it.layer(layerTest)("service commands", (it) => {
       const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
       const { service, uninstalls } = makeTestService({
         ...status,
-        installedBaseDir: input.otherHome ? "/home/me/.t3" : baseDir,
-        ...(input.otherHome ? { otherBaseDir: "/home/me/.t3" } : {}),
+        installedBaseDir: input.otherHome ? "/home/me/.ai-thing" : baseDir,
+        ...(input.otherHome ? { otherBaseDir: "/home/me/.ai-thing" } : {}),
       });
 
       const output = yield* Command.runWith(serviceCommand, { version: packageJson.version })([
@@ -172,7 +172,7 @@ it.layer(layerTest)("service commands", (it) => {
         ),
       );
       expect(uninstalls).toEqual(input.removed);
-      expect(output).toContain(input.otherHome ? "--base-dir '/home/me/.t3'" : "Removed");
+      expect(output).toContain(input.otherHome ? "--base-dir '/home/me/.ai-thing'" : "Removed");
     }),
   );
 });

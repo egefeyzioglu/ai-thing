@@ -309,7 +309,7 @@ it.effect("keeps both settings unchanged when the relay refuses the hold change"
   ),
 );
 
-it.effect("mints a T3 Connect credential under the host's device approval setting", () =>
+it.effect("mints a Relay credential under the host's device approval setting", () =>
   withService({}, ({ link, connectCredentialRequests, listSecretNames }) =>
     Effect.gen(function* () {
       const before = new Set(yield* listSecretNames());
@@ -368,7 +368,7 @@ it.effect("unlinks on startup and refuses to link when the policy turns Connect 
           })
           .pipe(Effect.flip);
         const mintError = yield* link.mintCredential({ proof: "unused-proof" }).pipe(Effect.flip);
-        assert.equal(applyError.message, "Example Corp's policy does not allow T3 Connect.");
+        assert.equal(applyError.message, "Example Corp's policy does not allow Relay.");
         assert.equal(mintError._tag, "ManagedPolicyRefusedError");
       }),
   ),
@@ -382,7 +382,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
         Effect.gen(function* () {
           seenUrls.push(url);
           if (url.endsWith("/link")) {
-            // Simulate CLI `t3 connect unlink` removing the request while `/link` is in flight.
+            // Simulate CLI `ai-thing connect unlink` removing the request while `/link` is in flight.
             yield* secrets.remove(CLOUD_HOST_REQUEST_SECRET);
             return Response.json({
               ok: true,

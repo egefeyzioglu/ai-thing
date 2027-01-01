@@ -1,6 +1,6 @@
 {
   "149f6b0317e228d6": "Не удалось запустить AI Thing",
-  "eb7a98801da6a8d7": "Этот домашний каталог T3 недоступен",
+  "0bade5968fe6a2f6": "Этот домашний каталог AI Thing недоступен",
   "a296e790f9a214aa": ["Переключиться на ", ["requestedApp"], "?"],
   "0ce4afa127b42905": ["При переключении ", ["runningApp"], " будет закрыто. Команды в локальных терминалах остановятся, а работающие агенты могут быть прерваны."],
   "ca6445ddae9080f7": ["Переключиться на ", ["requestedApp"]],
@@ -31,16 +31,16 @@
   "7468e67d7b460056": "AI Thing использует бэкенд Windows при этом запуске и повторит попытку с WSL при следующем запуске приложения.",
   "1d2cdba7f33a334f": "Не удалось запустить бэкенд WSL",
   "78ca7b84f031d123": "Переключение на бэкенд Windows, чтобы AI Thing мог открыться. Снова включите бэкенд WSL в Настройки > Общий доступ, когда дистрибутив WSL будет исправлен.",
-  "2309361c344202b5": "Этот каталог данных использует другой сервер AI Thing, например фоновая служба, или для него настроена старая фоновая служба. Остановите этот сервер или попробуйте `t3 update`. Если старый лаунчер не может обновиться, выполните `t3 service uninstall` и при необходимости переустановите командой `t3 service install` из актуального CLI. Используйте `npx t3@latest`, если `t3` отсутствует или устарел, и передавайте в каждую команду `--base-dir` с домашним каталогом T3 этой службы. Затем снова откройте AI Thing. Также можно задать отдельный T3CODE_HOME и выполнить сопряжение с запущенным сервером.",
-  "424b801ba7879b40": [
-    "Этот каталог данных использует другой сервер AI Thing, например фоновая служба, или для него настроена старая фоновая служба. Остановите этот сервер или попробуйте `t3 update`. Если старый лаунчер не может обновиться, выполните `t3 service uninstall` и при необходимости переустановите командой `t3 service install` из актуального CLI. Используйте `npx t3@latest`, если `t3` отсутствует или устарел, и передавайте в каждую команду `",
+  "5c2d8c4dc0abebd6": "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `--base-dir` with the service's AI Thing home to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "c9284f3fc890c046": [
+    "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `",
     ["flag"],
-    "`. Затем снова откройте AI Thing. Также можно задать отдельный T3CODE_HOME и выполнить сопряжение с запущенным сервером."
+    "` to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "266d58f5153a257a": ["Этот домашний каталог T3 использует фоновая служба AI Thing (PID ", ["pid"], ", порт ", ["port"], ", версия ", ["version"], "). Остановите её командой `", ["command"], "` и снова откройте AI Thing. Также можно задать отдельный T3CODE_HOME и выполнить сопряжение с запущенным сервером."],
-  "6168dd41af3600e2": ["Этот домашний каталог T3 использует фоновая служба AI Thing (PID ", ["pid"], ", порт ", ["port"], "). Остановите её командой `", ["command"], "` и снова откройте AI Thing. Также можно задать отдельный T3CODE_HOME и выполнить сопряжение с запущенным сервером."],
-  "472b797ed2b3f159": [
-    "Этот домашний каталог T3 использует другой сервер AI Thing (например, `t3 serve` или запущенный через SSH) (PID ",
+  "1cd019bf956ddf56": ["Этот домашний каталог AI Thing использует фоновая служба AI Thing (PID ", ["pid"], ", порт ", ["port"], ", версия ", ["version"], "). Остановите её командой `", ["command"], "` и снова откройте AI Thing. Также можно задать отдельный T3CODE_HOME и выполнить сопряжение с запущенным сервером."],
+  "56ff8a2954329f70": ["Этот домашний каталог AI Thing использует фоновая служба AI Thing (PID ", ["pid"], ", порт ", ["port"], "). Остановите её командой `", ["command"], "` и снова откройте AI Thing. Также можно задать отдельный T3CODE_HOME и выполнить сопряжение с запущенным сервером."],
+  "dfa22ac59aa9b199": [
+    "Этот домашний каталог AI Thing использует другой сервер AI Thing (например, `ai-thing serve` или запущенный через SSH) (PID ",
     ["pid"],
     ", порт ",
     ["port"],
@@ -48,8 +48,8 @@
     ["version"],
     "). Если его запустило через SSH приложение AI Thing на другом компьютере, это приложение перезапустит его: удалите или отключите там это SSH-окружение либо закройте то приложение. Затем остановите сервер и снова откройте AI Thing. Также можно задать отдельный T3CODE_HOME и выполнить сопряжение с запущенным сервером."
   ],
-  "371b48146a587aad": [
-    "Этот домашний каталог T3 использует другой сервер AI Thing (например, `t3 serve` или запущенный через SSH) (PID ",
+  "a07ebfe9ef813843": [
+    "Этот домашний каталог AI Thing использует другой сервер AI Thing (например, `ai-thing serve` или запущенный через SSH) (PID ",
     ["pid"],
     ", порт ",
     ["port"],
@@ -173,8 +173,6 @@
   "d0e24bc088b596e9": "Обзор…",
   "823f1de841139edb": "Используйте только проверенный код.",
   "bcc8af7701664bbc": "Этот интерфейс и его будущие версии могут обращаться к подключённым окружениям и выполнять команды с вашими правами.",
-  "913be9aaf7c9ef7c": "Вы действуете на свой риск. Ответственность T3 Tools ограничена.",
-  "5b9857a9cd0e7a6f": "Условия использования",
   "da5fddb339325f89": "Руководство по своим интерфейсам",
   "cb27bf7770f47446": "Доверять и использовать",
   "0b5b18ce5695dd0c": "Ключ сервера интерфейса изменился",

@@ -1,14 +1,14 @@
-# T3 Connect
+# Relay
 
-T3 Connect uses Clerk for cloud identity. The relay manages environment links, bootstrap
+Relay uses Clerk for cloud identity. The relay manages environment links, bootstrap
 credentials, and managed tunnel allocations. Regular HTTP and WebSocket traffic goes directly from
 clients to the environment's tunnel hostname—the relay Worker is not in the data path.
 
 The one forwarded exception is automation webhooks
-([`HookForwarder.ts`](../../infra/relay/src/hooks/HookForwarder.ts)), which give senders a stable
+(`HookForwarder.ts`), which give senders a stable
 URL while leaving token/signature verification to the environment and keeping bodies/tokens out of
 traces. Opt-in offline holding stores raw webhook requests in a per-link Durable Object
-([`HookInboxObject.ts`](../../infra/relay/src/hooks/HookInboxObject.ts)) rather than Queues or
+(`HookInboxObject.ts`) rather than Queues or
 Postgres because held requests need per-link ordering, retry timing, and larger payload limits.
 
 Deployment and Clerk configuration live in the [Connect setup runbook](../operations/02_connect-setup.md).
@@ -23,7 +23,7 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
   its own identity, linked user, and operation; the relay verifies signed environment responses
   bound to the request nonce and client proof key so nothing behind the tunnel can impersonate the
   environment ([`CloudLink.ts`](../../apps/server/src/cloud/CloudLink.ts),
-  [`EnvironmentConnector.ts`](../../infra/relay/src/environments/EnvironmentConnector.ts)).
+  `EnvironmentConnector.ts`).
 - **Mint key rotation uses signed key manifests.** An environment pins the relay's mint key when it
   links, and every relay token names its signing key (`kid`). A manifest is the full list of keys to
   trust, with a generation number, signed by a key the environment already trusts. Environments
@@ -47,11 +47,11 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
   3. Sign with the new key. This is the update deadline: builds that cannot verify it stop working.
   4. Publish a manifest with only the new key, signed by the new key. Webhooks held in the offline
      inbox are not stranded: the inbox signs each one again when it sends it
-     ([`deliveryProof.ts`](../../infra/relay/src/hooks/deliveryProof.ts)).
+     (`deliveryProof.ts`).
 
-  Older builds never fetch manifests: from step 3 they reject every relay token, so T3 Connect
+  Older builds never fetch manifests: from step 3 they reject every relay token, so Relay
   stops working for them. Updating fixes that on its own, because the updated server follows the
-  manifests from the key it pinned. Otherwise the user must relink (`t3 connect link`), which pins
+  manifests from the key it pinned. Otherwise the user must relink (`ai-thing connect link`), which pins
   the relay's current key. Relinking does not help once the relay signs only with a post-quantum
   key, since those builds can pin only an Ed25519 one, so they must update.
 
@@ -92,7 +92,7 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
   address. The result is an ordinary renewable pairing the host lists and revokes, and the client
   marks the route `pairedOver: "t3-connect"` so a Connect sign-out or account switch removes it.
 - **Linked hosts also listen on private networks.** The tunnel already publishes the host's whole
-  HTTP surface, so while T3 Connect is on,
+  HTTP surface, so while Relay is on,
   [`PrivateNetworkListener`](../../apps/server/src/environment/PrivateNetworkListener.ts) serves the
   same port on this machine's LAN and tailnet addresses and nowhere else. On a Linux VM it serves
   only the tailnet: a provider can put other customers on the VM's private network, and not every
@@ -117,13 +117,13 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
 - Every allocation mutation bumps its `generation`. Unlink commits authorization revocation before
   external teardown, and release/reclamation lock on the claimed generation so delayed cleanup never
   deletes a tunnel reused by a concurrent restart or relink
-  ([`ManagedEndpointProvider.ts`](../../infra/relay/src/environments/ManagedEndpointProvider.ts)).
+  (`ManagedEndpointProvider.ts`).
 - Idle tunnel reclamation deletes only tunnels whose host has registered recovery (and never
   unallocated orphans) so hosts that cannot self-heal are left alone.
 
 ## Host requests
 
-`t3 connect --for <email>` lets a host wait for approval after the CLI exits. The usual device
+`ai-thing connect --for <email>` lets a host wait for approval after the CLI exits. The usual device
 grant expires too soon for unattended setup and would sign the host into the account.
 
 The relay matches a verified account address and binds approval to the host key the user saw.

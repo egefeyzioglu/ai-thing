@@ -229,7 +229,7 @@ describe("OtelEnvironment", () => {
 });
 
 describe("isRelayTracingEnabled", () => {
-  it("turns off for DO_NOT_TRACK, even when T3 telemetry is on", () => {
+  it("turns off for DO_NOT_TRACK, even when AI Thing telemetry is on", () => {
     assert.isFalse(
       OtelEnvironment.isRelayTracingEnabled({ T3CODE_TELEMETRY_ENABLED: "1", DO_NOT_TRACK: "1" }),
     );

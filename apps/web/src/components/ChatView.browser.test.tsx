@@ -1452,7 +1452,7 @@ async function openBootstrapThread(codex: Record<string, unknown>) {
   return stack.move();
 }
 
-// `t3` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
+// `ai-thing` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
 it("the empty thread the server made on Codex uses the agent that is set up", async () => {
   await using _app = await openBootstrapThread({
     ...CODEX_PROVIDER,

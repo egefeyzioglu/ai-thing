@@ -341,7 +341,7 @@ export const targetRequired = (
     message:
       scope.client?.linked === true
         ? `Pass ${target} explicitly for calls to a linked environment.`
-        : `Pass ${target}: this MCP client is not running inside a T3 thread.`,
+        : `Pass ${target}: this MCP client is not running inside an AI Thing thread.`,
   });
 
 export const resolveProjectId = (context: Caller, projectId: ProjectId | undefined) =>
@@ -390,7 +390,7 @@ export const readThread = Effect.fn("mcp.readThread")(function* <
   return { ...context, projection };
 });
 
-// Return recoverable handles before common MCP client timeouts and T3 Connect's ~100 s idle drop.
+// Return recoverable handles before common MCP client timeouts and Relay's ~100 s idle drop.
 export const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
 export const MAX_WAIT_TIMEOUT_MS = 45_000;
 

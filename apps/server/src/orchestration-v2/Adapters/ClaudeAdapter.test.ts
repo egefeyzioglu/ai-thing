@@ -1159,7 +1159,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
   });
 
   it.effect(
-    "sends append launch arguments after T3 instructions and merges --settings with user tools",
+    "sends append launch arguments after AI Thing instructions and merges --settings with user tools",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -1388,7 +1388,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
           ...ClaudeAdapter.makeClaudeQueryOptions({
             modelSelection: CLAUDE_TEST_MODEL_SELECTION,
             nativeThreadId: "native-thread-claude-mcp-channel",
-            title: "Existing T3 title",
+            title: "Existing AI Thing title",
             resume: false,
             cwd: null,
             environment: { PATH: "/usr/bin" },
@@ -1405,7 +1405,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       });
       assert.deepInclude(
         controlRequests.find((r) => Reflect.get(r, "subtype") === "initialize"),
-        { title: "Existing T3 title", mcpServers: { tracker: retry } },
+        { title: "Existing AI Thing title", mcpServers: { tracker: retry } },
       );
       const spawned = encodeJsonString(spawns);
       assert.notInclude(spawned, "--title");
@@ -1440,7 +1440,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       expectedSessionId: "native-session-identity",
     },
     {
-      name: "resumes an imported native session on its first T3 turn",
+      name: "resumes an imported native session on its first AI Thing turn",
       ordinal: 1,
       nativeThreadHasTurns: false,
       imported: "imported-native-session",
@@ -4486,28 +4486,30 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
   );
 
   // regression: #63203 Claude Code reports T3's own move as "manually backgrounded by user"
-  it.effect("tells Claude that T3 can cause a move reported as backgrounded by the user", () =>
-    Effect.gen(function* () {
-      const moves: Array<string> = [];
-      const h = yield* makeClaudeHarness({
-        query: { onBackgroundTasks: (id) => Effect.sync(() => (moves.push(id), true)) },
-      });
-      yield* (yield* McpProviderSessions.McpProviderSessions).set(makeMcpSession(h.threadId));
-      const turn = yield* h.startTurn("Run the slow build in the foreground.");
-      yield* h.claude.emitAndWait(
-        F.assistantToolUse(
-          { id: "toolu-build", name: "Bash", input: { command: "sleep 60" } },
-          { userMessageUuids: [h.claude.promptUuid(0)] },
-        ),
-      );
-      yield* h.steerTurn(turn, "The docs build is green.", { creationSource: "server" });
-      yield* TestClock.adjust("3 seconds");
-      assert.deepEqual(moves, ["toolu-build"]);
+  it.effect(
+    "tells Claude that AI Thing can cause a move reported as backgrounded by the user",
+    () =>
+      Effect.gen(function* () {
+        const moves: Array<string> = [];
+        const h = yield* makeClaudeHarness({
+          query: { onBackgroundTasks: (id) => Effect.sync(() => (moves.push(id), true)) },
+        });
+        yield* (yield* McpProviderSessions.McpProviderSessions).set(makeMcpSession(h.threadId));
+        const turn = yield* h.startTurn("Run the slow build in the foreground.");
+        yield* h.claude.emitAndWait(
+          F.assistantToolUse(
+            { id: "toolu-build", name: "Bash", input: { command: "sleep 60" } },
+            { userMessageUuids: [h.claude.promptUuid(0)] },
+          ),
+        );
+        yield* h.steerTurn(turn, "The docs build is green.", { creationSource: "server" });
+        yield* TestClock.adjust("3 seconds");
+        assert.deepEqual(moves, ["toolu-build"]);
 
-      const systemPrompt = h.claude.latestOptions()?.systemPrompt as { readonly append?: string };
-      const told = [systemPrompt.append, encodeJsonString(h.claude.offers())].join("\n");
-      assert.match(told, /backgrounded by (the )?user/i);
-    }).pipe(Effect.provide(layerAdapterTest)),
+        const systemPrompt = h.claude.latestOptions()?.systemPrompt as { readonly append?: string };
+        const told = [systemPrompt.append, encodeJsonString(h.claude.offers())].join("\n");
+        assert.match(told, /backgrounded by (the )?user/i);
+      }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   // regression: #60307 Claude Code starts the next call of a batch as soon as one moves to the background
@@ -9896,7 +9898,7 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
 
   // regression: #17531 a mod holding a tool behind a focused pane fails the turn; passive pane keeps running
   it.effect.each([
-    { label: "fails a turn whose mod requests focus for a pane T3 cannot show", focus: true },
+    { label: "fails a turn whose mod requests focus for a pane AI Thing cannot show", focus: true },
     { label: "keeps a turn running beside a passive mod pane", focus: false },
   ] as const)("$label", ({ focus }) =>
     Effect.gen(function* () {

@@ -21,7 +21,7 @@ import { resolveCliAuthConfig } from "./config.ts";
 import { UpConnectHooks, upCommand } from "./up.ts";
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
-  "t3 up with T3 Connect",
+  "ai-thing up with Relay",
   (it) => {
     it.effect("a failed restart after --connect undoes it, then restarts", () =>
       Effect.gen(function* () {
@@ -33,8 +33,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
           supported: true,
           installed: true,
           current: true,
-          unitPath: "/home/me/.config/systemd/user/t3code.service",
-          logPath: "/home/me/.t3/userdata/logs/boot-service.log",
+          unitPath: "/home/me/.config/systemd/user/ai-thing.service",
+          logPath: "/home/me/.ai-thing/userdata/logs/boot-service.log",
         };
         const bootService = BootService.BootService.of({
           status: Effect.succeed(status),

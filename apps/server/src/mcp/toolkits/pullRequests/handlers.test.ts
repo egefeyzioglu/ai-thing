@@ -383,13 +383,13 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
           .call("pull_request_read", {}, ["pull-requests"], false)
           .pipe(Effect.flip);
         expect(direct.message).toBe(
-          "This tool requires a T3 thread: this MCP client is not running inside one.",
+          "This tool requires an AI Thing thread: this MCP client is not running inside one.",
         );
         const threaded = yield* harness
           .call("list_thread_pull_requests", {}, ["pull-requests"], false)
           .pipe(Effect.flip);
         expect(threaded.message).toBe(
-          "Pass threadId: this MCP client is not running inside a T3 thread.",
+          "Pass threadId: this MCP client is not running inside an AI Thing thread.",
         );
       }),
     );
@@ -1063,9 +1063,9 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
         const asked: Array<PullRequestRef> = [];
         const linked = {
           host: "github.com",
-          repository: "pingdotgg/t3code",
+          repository: "egefeyzioglu/ai-thing",
           number: 55282,
-          url: "https://github.com/pingdotgg/t3code/pull/55282",
+          url: "https://github.com/egefeyzioglu/ai-thing/pull/55282",
           source: "agent" as const,
           linkedAt: "2026-12-13T00:00:00Z",
           snapshot: null,
@@ -1090,24 +1090,24 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
           },
         });
         const byRepoAndNumber = yield* harness.call("pull_request_read", {
-          repository: "pingdotgg/t3code",
+          repository: "egefeyzioglu/ai-thing",
           number: 55282,
         });
         expect(byRepoAndNumber).toMatchObject({
           host: "github.com",
-          repository: "pingdotgg/t3code",
+          repository: "egefeyzioglu/ai-thing",
           number: 55282,
           url: linked.url,
         });
         const byNumberOnly = yield* harness.call("pull_request_read", { number: 55282 });
         expect(byNumberOnly).toMatchObject({
           host: "github.com",
-          repository: "pingdotgg/t3code",
+          repository: "egefeyzioglu/ai-thing",
           number: 55282,
         });
         expect(asked).toMatchObject([
-          { host: "github.com", repository: "pingdotgg/t3code", number: 55282 },
-          { host: "github.com", repository: "pingdotgg/t3code", number: 55282 },
+          { host: "github.com", repository: "egefeyzioglu/ai-thing", number: 55282 },
+          { host: "github.com", repository: "egefeyzioglu/ai-thing", number: 55282 },
         ]);
 
         // A recognised project host wins over a link to the same repository and number elsewhere.

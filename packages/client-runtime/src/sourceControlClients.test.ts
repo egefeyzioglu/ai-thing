@@ -25,7 +25,7 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
       const url = `https://git.cafe/PingDotGG/T3Code/${path}/23897`;
       expect(parse(url), path).toEqual({
         host: "git.cafe",
-        repository: "pingdotgg/t3code",
+        repository: "egefeyzioglu/ai-thing",
         number: 23897,
       });
       expect(kindOf(url), path).toBe("gitcafe");
@@ -131,9 +131,9 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
   it("claims nothing it cannot be sure of", () => {
     for (const link of [
       "https://github.com/t3tools/t3code/issues/123",
-      "https://git.cafe/pingdotgg/t3code/issues/23897",
-      "https://git.cafe/pingdotgg/t3code/pull/abc",
-      "https://git.cafe/pingdotgg/t3code",
+      "https://git.cafe/egefeyzioglu/ai-thing/issues/23897",
+      "https://git.cafe/egefeyzioglu/ai-thing/pull/abc",
+      "https://git.cafe/egefeyzioglu/ai-thing",
       "https://github.com/t3tools/t3code/commit/0a1b2c3",
       "https://github.com/t3tools/t3code",
       "https://github.com/t3tools/t3code/pull/abc",
@@ -164,7 +164,7 @@ describe("sourceControlClients.parseCommitUrl", () => {
 });
 
 describe("sourceControlClients.isSameChangeRequest", () => {
-  const linked = "https://github.com/pingdotgg/t3code/pull/42";
+  const linked = "https://github.com/egefeyzioglu/ai-thing/pull/42";
 
   it("matches the same pull request whatever its case or trailing path", () => {
     expect(

@@ -1,14 +1,15 @@
 {
   "name": "t3",
   "version": "0.1.17",
+  "private": true,
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pingdotgg/t3code",
+    "url": "https://github.com/egefeyzioglu/ai-thing",
     "directory": "apps/server"
   },
   "bin": {
-    "t3": "./dist/bin.mjs"
+    "ai-thing": "./dist/bin.mjs"
   },
   "files": [
     "dist"

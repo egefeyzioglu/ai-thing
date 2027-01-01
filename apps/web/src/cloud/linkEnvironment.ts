@@ -288,7 +288,7 @@ export const readCloudLinkState: (input: {
     );
   });
 
-/** Runs the environment's T3 Connect reachability check now; the link state then reports it. */
+/** Runs the environment's Relay reachability check now; the link state then reports it. */
 export const checkCloudReachability: (input: {
   readonly target: CloudLinkTarget;
 }) => Effect.Effect<EnvironmentConnectReachability, CloudEnvironmentLinkError, CloudLinkServices> =
@@ -303,9 +303,8 @@ export const checkCloudReachability: (input: {
         request: ({ client, headers }) => client.checkReachability({ headers }),
       },
       {
-        message: msg("Could not check T3 Connect."),
-        withDetail: ({ detail }: { detail: string }) =>
-          msg`Could not check T3 Connect: ${{ detail }}`,
+        message: msg("Could not check Relay."),
+        withDetail: ({ detail }: { detail: string }) => msg`Could not check Relay: ${{ detail }}`,
       },
     );
   });
@@ -374,11 +373,7 @@ export const unlinkEnvironmentFromCloud: (input: {
       .pipe(
         Effect.mapError(
           decodedRelayClientError(
-            m(
-              msg(
-                "Disconnected locally, but T3 Connect did not confirm it removed this environment",
-              ),
-            ),
+            m(msg("Disconnected locally, but Relay did not confirm it removed this environment")),
             m,
           ),
         ),

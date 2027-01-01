@@ -44,7 +44,7 @@ export interface RevokeStep {
   readonly failed: boolean;
   /**
    * Turns on approval for new devices, which the dialog offers to do first: without it a revoked
-   * T3 Connect device signs straight back in. Resolves false when the setting wasn't saved.
+   * Relay device signs straight back in. Resolves false when the setting wasn't saved.
    */
   readonly requireApproval?: () => Promise<boolean>;
   /** The next step, or null once nothing is left to do. */

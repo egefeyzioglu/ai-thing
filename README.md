@@ -1,5 +1,7 @@
 # AI Thing
 
+**AI Thing is an independent, unofficial fork of T3 Code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. or Ping.gg.**
+
 AI Thing is a local harness that drives **Claude Code** and **Codex** under your own
 subscription logins, specialised for image generation. It wraps the provider CLIs in a
 local server and serves a web UI (and an Electron desktop app) on top.
@@ -66,6 +68,6 @@ vp lint <files>
 
 ## Attribution
 
-AI Thing is a fork of T3 Code by T3 Tools Inc. It is used under the MIT License; see
+The upstream source is used under the MIT License. See
 [LICENSE](./LICENSE). Package names (`@t3tools/*`, `t3`), environment variables (`T3CODE_*`),
 and third-party licence notices are kept from upstream.

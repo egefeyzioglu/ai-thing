@@ -58,14 +58,14 @@ function materializeWorkspacePlaceholder(value: unknown, workspace: string): unk
     value !== null &&
     "name" in value &&
     "title" in value &&
-    value.name === "T3 Code" &&
-    value.title === "T3 Code" &&
+    value.name === "AI Thing" &&
+    value.title === "AI Thing" &&
     "version" in value
   ) {
     return { ...value, name: "AI Thing", title: "AI Thing" };
   }
-  if (typeof value === "string" && value.startsWith("[T3 Code: the agent in T3 thread ")) {
-    return value.replace("[T3 Code:", "[AI Thing:");
+  if (typeof value === "string" && value.startsWith("[AI Thing: the agent in AI Thing thread ")) {
+    return value.replace("[AI Thing:", "[AI Thing:");
   }
   if (value === REPLAY_TRANSCRIPT_WORKSPACE_PLACEHOLDER) {
     return workspace;

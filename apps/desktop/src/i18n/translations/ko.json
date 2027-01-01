@@ -1,6 +1,6 @@
 {
   "149f6b0317e228d6": "AI Thing를 시작하지 못했습니다",
-  "eb7a98801da6a8d7": "이 T3 홈을 사용할 수 없습니다",
+  "0bade5968fe6a2f6": "이 AI Thing 홈을 사용할 수 없습니다",
   "a296e790f9a214aa": [["requestedApp"], "(으)로 전환하시겠습니까?"],
   "0ce4afa127b42905": ["전환하면 ", ["runningApp"], "이(가) 종료됩니다. 로컬 터미널의 명령이 중지되고 실행 중인 에이전트가 중단될 수 있습니다."],
   "ca6445ddae9080f7": [["requestedApp"], "(으)로 전환"],
@@ -31,16 +31,16 @@
   "7468e67d7b460056": "이번 실행에서는 AI Thing가 Windows 백엔드를 사용하고, 다음에 앱을 시작할 때 WSL을 다시 시도합니다.",
   "1d2cdba7f33a334f": "WSL 백엔드를 시작할 수 없습니다",
   "78ca7b84f031d123": "AI Thing를 열 수 있도록 Windows 백엔드로 전환합니다. WSL 배포판을 고친 후 설정 > 공유 및 액세스에서 WSL 백엔드를 다시 켜세요.",
-  "2309361c344202b5": "백그라운드 서비스 같은 다른 AI Thing 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `t3 update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `t3 service uninstall`을 실행하고, 필요하면 최신 CLI에서 `t3 service install`로 다시 설치하세요. `t3`이 없거나 오래되었으면 `npx t3@latest`를 사용하고, 각 명령에 서비스의 T3 홈과 함께 `--base-dir`을 전달하세요. 그런 다음 AI Thing를 다시 여세요. 별도의 T3CODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다.",
-  "424b801ba7879b40": [
-    "백그라운드 서비스 같은 다른 AI Thing 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `t3 update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `t3 service uninstall`을 실행하고, 필요하면 최신 CLI에서 `t3 service install`로 다시 설치하세요. `t3`이 없거나 오래되었으면 `npx t3@latest`를 사용하고, 각 명령에 `",
+  "5c2d8c4dc0abebd6": "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `--base-dir` with the service's AI Thing home to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "c9284f3fc890c046": [
+    "Another AI Thing server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `ai-thing update`. If the older launcher cannot update, run `ai-thing service uninstall` and optionally reinstall with `ai-thing service install` from a current CLI. Pass `",
     ["flag"],
-    "`을 전달하세요. 그런 다음 AI Thing를 다시 여세요. 별도의 T3CODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
+    "` to each command. Then reopen AI Thing. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "266d58f5153a257a": ["AI Thing 백그라운드 서비스가 이 T3 홈을 사용 중입니다(PID ", ["pid"], ", 포트 ", ["port"], ", 버전 ", ["version"], "). `", ["command"], "`로 중지한 후 AI Thing를 다시 여세요. 별도의 T3CODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."],
-  "6168dd41af3600e2": ["AI Thing 백그라운드 서비스가 이 T3 홈을 사용 중입니다(PID ", ["pid"], ", 포트 ", ["port"], "). `", ["command"], "`로 중지한 후 AI Thing를 다시 여세요. 별도의 T3CODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."],
-  "472b797ed2b3f159": [
-    "다른 AI Thing 서버(예: `t3 serve` 또는 SSH로 시작한 서버)가 이 T3 홈을 사용 중입니다(PID ",
+  "1cd019bf956ddf56": ["AI Thing 백그라운드 서비스가 이 AI Thing 홈을 사용 중입니다(PID ", ["pid"], ", 포트 ", ["port"], ", 버전 ", ["version"], "). `", ["command"], "`로 중지한 후 AI Thing를 다시 여세요. 별도의 T3CODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."],
+  "56ff8a2954329f70": ["AI Thing 백그라운드 서비스가 이 AI Thing 홈을 사용 중입니다(PID ", ["pid"], ", 포트 ", ["port"], "). `", ["command"], "`로 중지한 후 AI Thing를 다시 여세요. 별도의 T3CODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."],
+  "dfa22ac59aa9b199": [
+    "다른 AI Thing 서버(예: `ai-thing serve` 또는 SSH로 시작한 서버)가 이 AI Thing 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",
     ["port"],
@@ -48,8 +48,8 @@
     ["version"],
     "). 다른 머신의 AI Thing 앱이 SSH로 시작했다면 그 앱이 서버를 다시 시작합니다. 그 앱에서 해당 SSH 환경을 제거하거나 연결을 끊거나, 앱을 종료하세요. 그런 다음 서버를 중지하고 AI Thing를 다시 여세요. 별도의 T3CODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
   ],
-  "371b48146a587aad": [
-    "다른 AI Thing 서버(예: `t3 serve` 또는 SSH로 시작한 서버)가 이 T3 홈을 사용 중입니다(PID ",
+  "a07ebfe9ef813843": [
+    "다른 AI Thing 서버(예: `ai-thing serve` 또는 SSH로 시작한 서버)가 이 AI Thing 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",
     ["port"],
@@ -173,8 +173,6 @@
   "d0e24bc088b596e9": "찾아보기…",
   "823f1de841139edb": "신뢰하는 코드만 사용하세요.",
   "bcc8af7701664bbc": "이 프런트엔드와 이후 변경 사항은 연결된 환경에 접근하고 사용자의 권한으로 명령을 실행할 수 있습니다.",
-  "913be9aaf7c9ef7c": "사용에 따른 위험은 사용자가 부담합니다. T3 Tools의 책임은 제한됩니다.",
-  "5b9857a9cd0e7a6f": "서비스 약관",
   "da5fddb339325f89": "사용자 지정 프런트엔드 가이드",
   "cb27bf7770f47446": "신뢰하고 사용",
   "0b5b18ce5695dd0c": "프런트엔드 서버의 식별 정보가 변경되었습니다",
