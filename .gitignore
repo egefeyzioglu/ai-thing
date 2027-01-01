@@ -33,7 +33,6 @@ dist-electron/
 .electron-runtime/
 .showcase/
 /.generated/
-artifacts/app-store/screenshots/
 scripts/.e2e/
 .github/pr-assets/
 native/**/target/

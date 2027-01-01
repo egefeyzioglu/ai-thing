@@ -267,8 +267,6 @@ patchedDependencies:
   micromark-extension-gfm-footnote@2.1.0: patches/micromark-extension-gfm-footnote@2.1.0.patch
   mdast-util-to-hast@13.2.1: patches/mdast-util-to-hast@13.2.1.patch
   "@effect/vitest@4.2.0": patches/@effect__vitest@4.2.0.patch
-  # Android: an RNHostView without a scrolling descendant (an app bar's buttons) is no longer the
-  # scroll target a Material bottom sheet picks, so sheet content can sit below its header.
   "@ff-labs/fff-node@0.11.0": patches/@ff-labs__fff-node@0.11.0.patch
   # Exports the dependency-light subpaths mobile and the web diff parser import, re-measures
   # editor carets when the code font changes, stops the find bar reclaiming focus from the file,
@@ -291,8 +289,6 @@ patchedDependencies:
   # Preserve resume for runs saved before 1.5.4. Report startup phases and background
   # shells to the host. Refresh model lists on a miss and clone marketplace caches sparsely.
   "@cursor/sdk@1.7.0": patches/@cursor__sdk@1.7.0.patch
-  # Android: a marker orient other than "auto" or a number (auto-start-reverse) no longer throws.
-  # Android: double-tap zoom no longer cancels itself, and taps near a link open it.
   # The MCP Events extension (SEP-3415) on effect/ai, until Effect ships it.
   effect@4.2.0: patches/effect@4.2.0.patch
   # A browser test's first tester socket can close before opening on a busy runner; the
@@ -301,18 +297,12 @@ patchedDependencies:
   "@vitest/browser@5.1.2": patches/@vitest__browser@5.1.2.patch
   # Hermes cannot parse the computed import for optional external codecs. Built-in ZIP codecs still work.
   "@zip.js/zip.js@2.25.0": patches/@zip.js__zip.js@2.25.0.patch
-  # Android: a color cache hit no longer deletes and re-adds its entry, which stalled renders of
-  # SVG icons on Hermes.
   # The v2 SSE reader rescanned its whole buffer on every chunk, so one large OpenCode event
   # (tens of MB) blocked the server's event loop for seconds; it now scans only new text.
   "@opencode-ai/sdk@1.15.13": patches/@opencode-ai__sdk@1.15.13.patch
   # knip --cache reuses a config file's result while the config is unchanged, even after a file it
   # imports changes, so warm runs report stale setup files. Config files are loaded on every run.
   knip@6.53.0: patches/knip@6.53.0.patch
-  # clerk-ios needs iOS 17, and the generated app package must not declare a lower floor than its modules.
-  # Dev bundles carried each font as a decimal byte array; the 2.6 MB mono font alone made Hermes run
-  # an Android emulator out of memory compiling it.
-  # Its warning pill's window took the status bar, keeping the iPhone Duo's clock in the rail over sheets.
 
 # Unmet peers fail resolution, so a pin outside a dependency's peer range is
 # caught when the lockfile changes instead of scrolling past as a warning.
