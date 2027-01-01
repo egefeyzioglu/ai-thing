@@ -41,6 +41,25 @@ if output.endswith('.glb'):
     result = bpy.ops.export_scene.gltf(export_apply=apply_modifiers, filepath=output, export_format='GLB',
         export_cameras=True, export_lights=True, export_animations=True,
         export_extras=False, export_keep_originals=False)
+    # Keep arbitrary Blender custom properties private. Add just the selection
+    # roles to the GLB JSON chunk, copying the binary data without decoding it.
+    roles = {o.name: o.get("ai_thing_role") for o in scene.objects
+             if o.get("ai_thing_role") in ("object", "part")}
+    if roles and 'FINISHED' in result:
+        import json, struct, shutil
+        with open(output, 'rb') as src, open(output + '.tmp', 'wb') as dst:
+            magic, version, size, length, kind = struct.unpack('<4sIII4s', src.read(20))
+            doc = json.loads(src.read(length))
+            for node in doc.get('nodes', []):
+                role = roles.get(node.get('name'))
+                if role:
+                    node.setdefault('extras', {})['ai_thing_role'] = role
+            data = json.dumps(doc, separators=(',', ':')).encode()
+            data += b' ' * (-len(data) % 4)
+            dst.write(struct.pack('<4sIII4s', magic, version, size - length + len(data), len(data), kind))
+            dst.write(data)
+            shutil.copyfileobj(src, dst)
+        os.replace(output + '.tmp', output)
 else:
     if not scene.camera:
         raise RuntimeError('No scene camera')

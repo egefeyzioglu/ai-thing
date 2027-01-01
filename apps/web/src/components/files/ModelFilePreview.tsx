@@ -7,6 +7,8 @@ import { T, useGT } from "gt-react";
 import { lazy, Suspense, useState } from "react";
 import { useAssetUrlRefresh, useAssetUrlState } from "~/assets/assetUrls";
 import { useEnvironmentScope } from "~/state/session";
+import { useComposerDraftStore, type ComposerThreadTarget } from "~/composerDraftStore";
+import { toastManager } from "~/components/ui/toast";
 import { Button } from "~/components/ui/button";
 import { FileSurfaceFailure, FileSurfaceLoading } from "./fileSurfaceChrome";
 
@@ -19,8 +21,12 @@ export function ModelFilePreview(props: {
   name: string;
   onRetry: () => void;
   siblings?: boolean;
+  composerDraftTarget?: ComposerThreadTarget | undefined;
+  sourcePath?: string;
   blender?: boolean;
 }) {
+  const gt = useGT();
+  const target = props.composerDraftTarget;
   function resolveAsset(path: string) {
     const base = new URL(".", props.src);
     const url = new URL(path, base);
@@ -31,6 +37,17 @@ export function ModelFilePreview(props: {
     <Suspense fallback={<FileSurfaceLoading />}>
       <ModelViewer
         blender={props.blender === true}
+        sourcePath={props.sourcePath ?? props.name}
+        onAddToChat={
+          target
+            ? (prompt) => {
+                const store = useComposerDraftStore.getState();
+                const draft = store.getComposerDraft(target)?.prompt ?? "";
+                store.setPrompt(target, draft ? draft + "\n\n" + prompt : prompt);
+                toastManager.add({ type: "success", title: gt`Transforms added to chat` });
+              }
+            : undefined
+        }
         src={props.src}
         name={props.name}
         onRetry={props.onRetry}
@@ -44,6 +61,7 @@ export function WorkspaceModelPreview(props: {
   environmentId: EnvironmentId;
   threadRef: ScopedThreadRef;
   draft: boolean;
+  composerDraftTarget: ComposerThreadTarget;
   absolutePath: string;
   workspaceRoot: string;
   workspaceMutationId: string | null;
@@ -147,6 +165,8 @@ export function WorkspaceModelPreview(props: {
       ) : (
         <ModelFilePreview
           blender={blender}
+          composerDraftTarget={props.composerDraftTarget}
+          sourcePath={relative ?? props.absolutePath}
           key={src}
           src={src}
           name={blender ? "scene.glb" : props.absolutePath}

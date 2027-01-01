@@ -2245,6 +2245,7 @@ function FilePreviewPanelContent({
             />
           ) : isModel && absolutePath ? (
             <WorkspaceModelPreview
+              composerDraftTarget={composerDraftTarget}
               key={JSON.stringify([environmentId, threadRef.threadId, absolutePath])}
               environmentId={environmentId}
               threadRef={threadRef}
