@@ -139,6 +139,7 @@ export function thirdPartyLicenseEntryKey(entry: ThirdPartyLicenseEntry): string
   return encodeURIComponent(JSON.stringify([entry.kind, entry.name, entry.version]));
 }
 
+/** @public */
 export function findThirdPartyLicenseEntry(
   entries: ReadonlyArray<ThirdPartyLicenseEntry>,
   key: string,

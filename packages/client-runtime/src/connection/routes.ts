@@ -618,7 +618,7 @@ export function pendingRouteOrder(
   return pending.some((id, index) => id !== savedIds[index]) ? pending : null;
 }
 
-/** Whether a Relay sign-out removes the whole environment. */
+/** @public Whether a Relay sign-out removes the whole environment. */
 export function removedWithRelay(entry: ConnectionCatalogEntry): boolean {
   return routesAfterSignOut(connectionRoutes(entry)).length === 0;
 }

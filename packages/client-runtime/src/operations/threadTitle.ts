@@ -36,6 +36,7 @@ function attachedImagesTitle(count: number, resolve: M): string {
   return count === 1 ? resolve(msg("Attached image")) : resolve(msg("Attached images"));
 }
 
+/** @public */
 export function threadTitleTextFromPrompt(value: string, resolve: M = mSource): string {
   const imageIds = new Set<string>();
   const prose = replaceComposerContextReferences(value, (reference) => {

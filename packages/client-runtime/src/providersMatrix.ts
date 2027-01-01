@@ -53,7 +53,7 @@ export interface ProvidersEnvironment extends MatrixEnvironment {
   readonly canManage: boolean;
 }
 
-/** Reads what Settings → Providers shows about the environments whose ids are given as a JSON array. */
+/** @public Reads what Settings → Providers shows about the environments whose ids are given as a JSON array. */
 export function createProvidersEnvironmentsAtom(input: {
   readonly presentationsAtom: Atom.Atom<ReadonlyMap<EnvironmentId, EnvironmentPresentation>>;
   readonly providersValueAtom: (
@@ -161,7 +161,7 @@ interface Match {
   readonly account: Account | null;
 }
 
-/** Names one instance on one environment, for `openProviderPage`. */
+/** @public Names one instance on one environment, for `openProviderPage`. */
 export const providerCellKey = (environmentId: EnvironmentId, instanceId: ProviderInstanceId) =>
   JSON.stringify([environmentId, instanceId]);
 
@@ -491,7 +491,7 @@ export function findProviderRow(
   return { row, page: JSON.stringify(next) === JSON.stringify(page) ? page : next };
 }
 
-/** The environments a selected project is on; all of them while none is selected. */
+/** @public The environments a selected project is on; all of them while none is selected. */
 export const providersEnvironmentsInScope = (
   environments: ReadonlyArray<ProvidersEnvironment>,
   groups: ProjectGroups,
@@ -510,7 +510,7 @@ export interface ProviderNote {
 /** Off on the device, a provider's status is only that, even where a project has it on. */
 const saysStatus = ({ provider }: ProviderCell) => provider?.status !== "disabled";
 
-/** The state of an account page's row, or null where `providerCellNote` already says it. */
+/** @public The state of an account page's row, or null where `providerCellNote` already says it. */
 export function providerEnvironmentState(
   row: ProviderAccountRow,
   environment: ProvidersEnvironment,
@@ -524,7 +524,7 @@ export function providerEnvironmentState(
     : matrixStateLabel(state);
 }
 
-/** What an account needs on one environment, or how it is doing there. One line; its page says more. */
+/** @public What an account needs on one environment, or how it is doing there. One line; its page says more. */
 export function providerCellNote(cell: ProviderCell, resolve: M): ProviderNote | null {
   const { environment, instance, projectIds, state } = cell;
   const { enablementNote, summary } = describeProviderInstance(
@@ -551,6 +551,7 @@ export function providerCellNote(cell: ProviderCell, resolve: M): ProviderNote |
 /**
  * The second line of a plain row: what needs you, or with one environment its status. The row's
  * trailing text already names the only environment that has it, or counts them.
+ * @public
  */
 export function providerRowNote(
   row: ProviderAccountRow,
@@ -598,7 +599,7 @@ export function providerRowNote(
   };
 }
 
-/** Says which environments this session can only look at. */
+/** @public Says which environments this session can only look at. */
 export function providersReadOnlyNote(
   environments: ReadonlyArray<ProvidersEnvironment>,
 ): string | Msg | undefined {

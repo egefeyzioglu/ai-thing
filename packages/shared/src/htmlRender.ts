@@ -508,6 +508,7 @@ function rootRule(theme: HtmlRenderTheme): string {
 /**
  * A native WebView loads the render as its top page, where the bootstrap's frame bridge stays off.
  * Inject this there and read its messages with `readHtmlRenderImageRequest`.
+ * @public
  */
 export const HTML_RENDER_NATIVE_OPEN_IMAGE_SCRIPT = `${nativeOpenImage}true;`;
 

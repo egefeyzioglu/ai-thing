@@ -479,6 +479,7 @@ const isRelayProtectedError = Schema.is(RelayProtectedError);
 const isRequestFailure = Schema.is(ManagedRelayRequestFailedError);
 const isMissingDevice = Schema.is(RelayMobileDeviceNotRegisteredError);
 
+/** @public */
 export function isDeviceNotRegisteredError(error: unknown): boolean {
   return isRequestFailure(error) && isMissingDevice(error.cause);
 }

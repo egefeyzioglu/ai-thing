@@ -9,6 +9,7 @@ interface SettingsEnvironmentState {
   readonly serverConfig: object | null;
 }
 
+/** @public */
 export function supportsSharedSettingsSync(environment: SettingsEnvironmentState): boolean {
   return environment.connection.phase === "connected" && environment.serverConfig !== null;
 }
@@ -62,6 +63,7 @@ export function isSettingsScopeConfigPending(
 export const T3_TOOLS_TITLE = msg("AI Thing tools");
 export const alwaysAllowedCount = (count: number) => msg`${{ count }} always allowed`;
 
+/** @public */
 export function projectToolApprovals(
   targets: readonly {
     readonly environment: { readonly environmentId: EnvironmentId; readonly label: string };
@@ -101,6 +103,7 @@ export function projectToolApprovals(
 }
 
 // Only revoke grants the user could see, even if another device saves one during the reset.
+/** @public */
 export function revokeToolApprovalWrites(
   entries: readonly {
     readonly environmentId: EnvironmentId;

@@ -202,6 +202,7 @@ export interface SubagentThreadTarget {
  * connected there, or read-only through this environment's link. Once the link is gone a saved
  * environment opens in place, where the app can reconnect to it; with neither, the read-only view
  * says what to link again. Null when there is no thread.
+ * @public
  */
 export function subagentThreadTarget(
   subagent: Pick<Subagent, "childThreadId" | "remoteChild">,

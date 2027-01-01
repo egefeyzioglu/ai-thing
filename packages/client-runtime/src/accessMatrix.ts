@@ -376,7 +376,7 @@ const canOperate = (session: AccessClientSession) =>
   session.scopes.includes(AuthTerminalOperateScope) ||
   session.scopes.includes(AuthOrchestrationOperateScope);
 
-/** The key of a device's row, for opening its page. */
+/** @public The key of a device's row, for opening its page. */
 export const deviceRowKey = (proofKeyThumbprint: string) => `device:${proofKeyThumbprint}`;
 
 /** Every client once: what waits for approval, this device, then the others by name. */
@@ -548,7 +548,7 @@ const openRequests = (environment: AccessEnvironment, nowMs: number) =>
 const waitingRequests = (requests: ReadonlyArray<AccessPairingLink>, serverNowMs: number) =>
   requests.filter((link) => Date.parse(link.expiresAt) > serverNowMs);
 
-/** The devices an environment holds back, each with the code its own screen shows. */
+/** @public The devices an environment holds back, each with the code its own screen shows. */
 export const waitingConnectDevices = (
   requests: ReadonlyArray<AccessPairingLink>,
   serverNowMs: number,
@@ -566,7 +566,7 @@ export const waitingConnectDevices = (
         ],
   );
 
-/** Why a waiting device can't be answered from here, or null when it can. */
+/** @public Why a waiting device can't be answered from here, or null when it can. */
 export function waitingDevicesNote(access: {
   readonly canWrite: boolean;
   readonly approvalRequired: boolean | undefined;
@@ -588,12 +588,14 @@ export interface AccessEnvironmentRow {
   readonly value: string | null;
 }
 
+/** @public */
 export const hasOpenAccessLinks = (environments: ReadonlyArray<AccessEnvironment>) =>
   environments.some(({ lists }) => lists !== null && lists.pairingLinks.length > 0);
 
 /**
  * Every environment with the one thing that matters about its access; what needs you first. `nowMs`
  * has to be current to the second while a link is open, or its time left would read too long.
+ * @public
  */
 export function buildAccessEnvironmentRows(
   environments: ReadonlyArray<AccessEnvironment>,

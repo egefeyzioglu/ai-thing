@@ -62,16 +62,19 @@ export interface ReviewCommentTarget<Line extends ReviewCommentLine = ReviewComm
   readonly endIndex: number;
 }
 
+/** @public */
 export function getSelectedReviewCommentLines<Line extends ReviewCommentLine>(
   target: ReviewCommentTarget<Line>,
 ): ReadonlyArray<Line> {
   return target.lines.slice(target.startIndex, target.endIndex + 1);
 }
 
+/** @public */
 export function getReviewUnifiedLineNumber(line: ReviewCommentLine): number | null {
   return line.newLineNumber ?? line.oldLineNumber;
 }
 
+/** @public */
 export function buildReviewCommentTarget<Line extends ReviewCommentLine>(
   target: Pick<ReviewCommentTarget<Line>, "sectionId" | "sectionTitle" | "filePath" | "lines">,
   anchorIndex: number,
@@ -128,6 +131,7 @@ export function inferReviewCommentFenceLanguage(filePath: string): string {
   return clampReviewCommentFenceLanguage(rawLanguage) || "text";
 }
 
+/** @public */
 export function formatReviewSelectedRangeLabel<Line extends ReviewCommentLine>(
   target: ReviewCommentTarget<Line>,
 ): string {

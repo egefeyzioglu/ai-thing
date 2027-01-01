@@ -16,6 +16,7 @@ export interface ThreadJumpHints extends ClockStore<boolean> {
   readonly order: (liveKeys: ReadonlyArray<string>) => ReadonlyArray<string>;
 }
 
+/** @public */
 export function createThreadJumpHints(delayMs = THREAD_JUMP_HINT_SHOW_DELAY_MS): ThreadJumpHints {
   const listeners = new Set<() => void>();
   let held = false;
@@ -60,7 +61,7 @@ function threadJumpHintLabel(index: number, platform: "ios" | "android"): string
   return platform === "ios" ? `⌘${index + 1}` : `Ctrl+${index + 1}`;
 }
 
-/** Labels by row key for the first nine keys of `order`. */
+/** @public Labels by row key for the first nine keys of `order`. */
 export function threadJumpHintLabels(
   order: ReadonlyArray<string>,
   platform: "ios" | "android",

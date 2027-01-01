@@ -500,11 +500,11 @@ it.effect.each([
   {
     error: new PreviewBrowserHost.PreviewBrowserLibrariesError({
       setupCommand:
-        "sudo /home/a-long-username/.local/share/t3code/bin/ai-thing browser setup --base-dir /home/a-long-username/.t3",
+        "sudo /home/a-long-username/.local/share/ai-thing/bin/ai-thing browser setup --base-dir /home/a-long-username/.ai-thing",
       libraries: ["libnss3.so"],
     }),
     need: "libraries",
-    command: "sudo npx ai-thing browser setup",
+    command: "sudo ai-thing browser setup",
   },
 ])("tells viewers the command that sets up the host ($need)", ({ error, need, command }) =>
   Effect.gen(function* () {

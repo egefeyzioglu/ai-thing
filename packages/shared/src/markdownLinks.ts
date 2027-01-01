@@ -23,6 +23,7 @@ import {
   splitFilePathPosition,
 } from "./fileLinks.ts";
 
+/** @public */
 export { decodeString as decodeMarkdownString };
 
 const RELATIVE_PATH_PREFIX_PATTERN = /^(~\/|\.{1,2}\/)/;
@@ -231,7 +232,9 @@ export const INLINE_CODE_FILE_LINK_REGEX = inlineCodeFileLinkRegex(String.raw`|[
 const INLINE_CODE_FILE_LINK_WITHOUT_DRIVES_REGEX = inlineCodeFileLinkRegex("");
 
 /** The inline code file pattern for a host. Only a host that says it cannot open drive paths
- * (`windowsDrivePaths: false`) drops `C:\x`, which there names a file on another machine. */
+ * (`windowsDrivePaths: false`) drops `C:\x`, which there names a file on another machine.
+ * @public
+ */
 export function inlineCodeFileLinkRegexFor(windowsDrivePaths: boolean | undefined): RegExp {
   return windowsDrivePaths === false
     ? INLINE_CODE_FILE_LINK_WITHOUT_DRIVES_REGEX
@@ -1199,7 +1202,7 @@ function visitLinkTails(
   }
 }
 
-/** Preserve offsets, quote markers and list indentation for line-based Markdown scans. */
+/** @public Preserve offsets, quote markers and list indentation for line-based Markdown scans. */
 export function maskMultilineCodeSpans(text: string): string {
   if (!text.includes("`") || !text.includes("\n")) return text;
   let masked = "";

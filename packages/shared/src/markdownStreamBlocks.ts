@@ -429,6 +429,7 @@ interface FoldedBlocks<Block, Finished> {
  * once for each set of them, so an update that only appends costs what the caller does with
  * `tail`. Returns null when the text has to be prepared whole: it uses syntax that spans blocks,
  * or `block` or `join` returned null because what they prepare does.
+ * @public
  */
 export function createMarkdownBlockFold<Block extends object, Finished extends object>(
   block: (source: string) => Block | null,

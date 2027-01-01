@@ -10,12 +10,14 @@ export const savedChatGptAccounts = (
 ): ReadonlyArray<ProviderAuthMethod> =>
   (methods ?? []).filter(({ id }) => id.startsWith("chatgpt-profile:"));
 
+/** @public */
 export const isChatGptMethod = ({ id }: Pick<ProviderAuthMethod, "id">): boolean =>
   id === CHATGPT_METHOD || id === OTHER_CHATGPT_ACCOUNT_METHOD || id.startsWith("chatgpt-profile:");
 
 /**
  * The ways to sign in worth choosing between. With saved ChatGPT accounts that is one of them or a
  * different one; without, there is only ChatGPT.
+ * @public
  */
 export function signInChoices(
   methods: ReadonlyArray<ProviderAuthMethod>,
@@ -45,7 +47,7 @@ export function chatGptSignInHint(
     : null;
 }
 
-/** The same, in one line. */
+/** @public The same, in one line. */
 export const CHATGPT_SIGN_OUT_HINT = msg("Disconnect AI Thing in ChatGPT's settings too.");
 
 /** Said after a sign-out that OpenAI did not confirm. */

@@ -225,13 +225,13 @@ describe("scoreThreadSearch", () => {
   it("ranks a title holding the words above the app's own branch prefix and project name", () => {
     const busy = { activityAt: NOW, opens: { openedAt: NOW, score: 6, picks: [] } };
     expect(
-      rankTitles("ai-thing connect", [
-        thread("Diagnose Connect provisioning failures", {
+      rankTitles("relay tunnel", [
+        thread("Diagnose Tunnel provisioning failures", {
           ...busy,
-          branch: "t3/diagnose-connect",
-          projectTitle: "t3code",
+          branch: "relay/diagnose-tunnel",
+          projectTitle: "relay",
         }),
-        thread("Relay Tunnel Lifecycle Review", { projectTitle: "t3code" }),
+        thread("Relay Tunnel Lifecycle Review", { projectTitle: "relay" }),
       ])[0],
     ).toBe("Relay Tunnel Lifecycle Review");
     expect(
@@ -535,7 +535,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
       ],
     });
     for (const query of [
-      "t3code#22889",
+      "ai-thing#22889",
       "github.com/egefeyzioglu/ai-thing/pull/22889",
       "https://github.com/egefeyzioglu/ai-thing/pull/22889/files",
       "5fe6f59c",
@@ -545,7 +545,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     }
     expect(scoreThreadSearch("github.com", subject, NOW)).toBeNull();
     // A number is never cut short.
-    for (const query of ["github.com/egefeyzioglu/ai-thing/pull/2288", "t3code#2288"]) {
+    for (const query of ["github.com/egefeyzioglu/ai-thing/pull/2288", "ai-thing#2288"]) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).toBeNull();
     }
   });

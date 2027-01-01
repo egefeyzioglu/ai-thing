@@ -50,7 +50,7 @@ export interface MatrixRow {
   readonly added: ReadonlySet<EnvironmentId>;
 }
 
-/** The environments the filter counts, offline ones included and ones switched off left out. */
+/** @public The environments the filter counts, offline ones included and ones switched off left out. */
 export const matrixEnvironmentIds = (
   presentations: ReadonlyMap<EnvironmentId, EnvironmentPresentation>,
   selected: ReadonlySet<EnvironmentId> | null,
@@ -82,7 +82,7 @@ export function sortMatrixRows<Row extends MatrixRow>(rows: ReadonlyArray<Row>):
   );
 }
 
-/** A row's environments for its page: what needs you first, offline ones last. */
+/** @public A row's environments for its page: what needs you first, offline ones last. */
 export function sortMatrixEnvironments<Environment extends MatrixEnvironment>(
   row: Pick<MatrixRow, "states">,
   environments: ReadonlyArray<Environment>,
@@ -117,7 +117,7 @@ export function matrixStateLabel(state: MatrixState): string | Msg {
   }
 }
 
-/** What a screen reader says for a row: its name, then its state on every environment. */
+/** @public What a screen reader says for a row: its name, then its state on every environment. */
 export function matrixRowLabel(
   row: MatrixRow,
   environments: ReadonlyArray<MatrixEnvironment>,
@@ -141,7 +141,7 @@ const ROOMY_NAME = 180;
 const LABEL_COLUMN = 56;
 const MAX_COLUMN = 104;
 
-/** The grid's column width, or null when labelled columns don't fit and plain rows take over. */
+/** @public The grid's column width, or null when labelled columns don't fit and plain rows take over. */
 export function matrixColumnWidth(
   cardWidth: number,
   columns: number,
@@ -156,7 +156,7 @@ export function matrixColumnWidth(
   return Math.min(widest, MAX_COLUMN, Math.max(LABEL_COLUMN, roomy));
 }
 
-/** "Maya's MacBook Pro" reads as "MacBook Pro" while that stays unique. */
+/** @public "Maya's MacBook Pro" reads as "MacBook Pro" while that stays unique. */
 export function matrixColumnLabels(
   environments: ReadonlyArray<Pick<MatrixEnvironment, "label">>,
 ): string[] {

@@ -72,7 +72,7 @@ export function resolveAddProjectEnvironment<
 
 const isFilesystemBrowseError = Schema.is(FilesystemBrowseError);
 
-/** Clone destinations may name folders that do not exist yet; cloning creates them. */
+/** @public Clone destinations may name folders that do not exist yet; cloning creates them. */
 export function isMissingCloneParentBrowseFailure(input: {
   readonly cloning: boolean;
   readonly failure: unknown;
@@ -143,6 +143,7 @@ export function addProjectRemoteSourceProvider(
   return source === "url" ? null : source;
 }
 
+/** @public */
 export function parseAddProjectRemoteSource(
   value: string | null | undefined,
 ): AddProjectRemoteSource {
@@ -154,6 +155,7 @@ const REPOSITORY_SHORTHAND = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]
 /**
  * The clone URL of `owner/name` on the public host of the host a repository reads as before it
  * reports one. Null when that host has no public host.
+ * @public
  */
 export function defaultHostCloneUrl(repository: string): string | null {
   const definition = sourceControlClients.get(undefined);
@@ -206,6 +208,7 @@ export function isSourceControlProviderOffered(
   return offered?.[kind] ?? kind === sourceControlClients.get(undefined).kind;
 }
 
+/** @public */
 export function sortAddProjectProviderSources(
   readiness: AddProjectRemoteSourceReadiness,
   offered: OfferedSourceControlProviders | undefined,
@@ -355,6 +358,7 @@ export interface NewProjectPublishTarget {
   readonly owner: string | null;
 }
 
+/** @public */
 export function getNewProjectPublishTargets(
   discovery: SourceControlDiscoveryResult | null,
   offered: OfferedSourceControlProviders | undefined,
@@ -373,6 +377,7 @@ export function getNewProjectPublishTargets(
   });
 }
 
+/** @public */
 export function getNewProjectPublishTarget(
   targets: ReadonlyArray<NewProjectPublishTarget>,
   kind: SourceControlProviderKind | null,
@@ -380,6 +385,7 @@ export function getNewProjectPublishTarget(
   return targets.find((target) => target.definition.kind === kind) ?? targets[0] ?? null;
 }
 
+/** @public */
 export function getNewProjectRepository(
   target: Pick<NewProjectPublishTarget, "owner">,
   workspaceRoot: string,
@@ -426,6 +432,7 @@ export function getCloneDestinationForPickedFolder(input: {
   });
 }
 
+/** @public */
 export function resolveAddProjectPath(
   input: {
     readonly rawPath: string;
@@ -469,6 +476,7 @@ export function findExistingAddProject(input: {
   );
 }
 
+/** @public */
 export function buildProjectCreateCommand(input: {
   readonly commandId: CommandId;
   readonly projectId: ProjectId;

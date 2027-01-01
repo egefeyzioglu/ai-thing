@@ -165,6 +165,7 @@ export interface ListedPairingLink {
 /**
  * The links to list: those that still work, and those in `expanded` even once they ended, so
  * nothing below an open row moves under the user's finger.
+ * @public
  */
 export function listedPairingLinks(
   links: ReadonlyArray<AccessPairingLink>,
@@ -181,6 +182,7 @@ export function listedPairingLinks(
   });
 }
 
+/** @public */
 export function pairingLinkStateLabel(
   { link, ended }: ListedPairingLink,
   nowMs: number,
@@ -191,7 +193,7 @@ export function pairingLinkStateLabel(
     : formatExpiresInLabel(link.expiresAt, nowMs, resolve);
 }
 
-/** `expanded` after the user opened or closed `link`'s row. */
+/** @public `expanded` after the user opened or closed `link`'s row. */
 export function togglePairingLinkExpanded(
   expanded: ReadonlyMap<string, AccessPairingLink>,
   link: AccessPairingLink,
@@ -270,6 +272,7 @@ export function clientSessionName({
   return client.label ?? ([client.os, client.browser].filter(Boolean).join(" · ") || subject);
 }
 
+/** @public */
 export const clientSessionDeviceType = ({ client }: Pick<AccessClientSession, "client">) =>
   client.deviceType;
 
@@ -396,7 +399,7 @@ export const connectDeviceReturnsWarning = (resolve: M) =>
     ),
   );
 
-/** Why an environment's access cannot be shown or changed from here, or null when it can. */
+/** @public Why an environment's access cannot be shown or changed from here, or null when it can. */
 export function accessUnavailableMessage(
   input: {
     readonly connected: boolean;
@@ -423,7 +426,7 @@ export function accessUnavailableMessage(
     : resolve(msg("This connection does not have permission to manage access."));
 }
 
-/** Why a pairing link cannot be created from here, or null when it can. */
+/** @public Why a pairing link cannot be created from here, or null when it can. */
 export function pairingLinkUnavailableMessage(
   access: {
     /** From `accessUnavailableMessage`. */
@@ -488,7 +491,7 @@ export function selectedPairingScopes(
     : picked.filter((scope) => delegatable.includes(scope));
 }
 
-/** The preset `selected` amounts to, or null for a selection of the user's own. */
+/** @public The preset `selected` amounts to, or null for a selection of the user's own. */
 export function matchingPairingScopePreset(
   selected: ReadonlyArray<AuthGrantScope>,
   delegatable: ReadonlyArray<AuthEnvironmentScope>,

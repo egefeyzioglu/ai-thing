@@ -73,7 +73,7 @@ function normalizePem(value: string): string {
 export const importRelayPrivateKey = (pem: string) =>
   Jwk.importPkcs8(Redacted.make(normalizePem(pem)), "EdDSA");
 
-/** Parses an SPKI PEM relay verification key once, for callers that verify repeatedly. */
+/** @public Parses an SPKI PEM relay verification key once, for callers that verify repeatedly. */
 export const importRelayPublicKey = (pem: string) => Jwk.importSpki(normalizePem(pem), "EdDSA");
 
 // A parsed key carries its own algorithm, and a token must name that same one. PEM keys are EdDSA.

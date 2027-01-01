@@ -40,7 +40,7 @@ export const IDLE_COMPACTION_TITLES = {
 const LEGACY_AUTOMATION_PREFIX = /^\[Triggered by schedule task: [^\r\n]+\]\r?\n\r?\n/;
 const LEGACY_AUTOMATION_MESSAGE_ID = /^scheduled-task-message:(.+):\d+:(?:scheduled|manual)$/;
 
-/** A recording shown as a player already has a visible attachment. Hide its inline file reference. */
+/** @public A recording shown as a player already has a visible attachment. Hide its inline file reference. */
 export function withoutVoiceReferences(
   text: string,
   context: OrchestrationMessageContext | undefined,
@@ -222,6 +222,7 @@ export function resolveUserMessageDelivery(input: {
   return { isSteer, state: input.status === "pending" ? "unread" : "delivered" };
 }
 
+/** @public */
 export function resolveUserMessageGrouping(
   message: GroupableUserMessage | undefined,
   previous: GroupableUserMessage | undefined,

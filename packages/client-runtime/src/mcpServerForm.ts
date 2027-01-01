@@ -178,7 +178,7 @@ function oauthDraftOf(
 export const keepsSavedValue = (variable: McpVariableDraft) =>
   variable.savedAs !== undefined && variable.value.length === 0;
 
-/** A variable added and left without entering anything, which mobile's editor drops. */
+/** @public A variable added and left without entering anything, which mobile's editor drops. */
 export const isBlankVariable = (variable: McpVariableDraft) =>
   variable.savedAs === undefined && variable.name.trim() === "" && variable.value === "";
 
@@ -223,10 +223,10 @@ export function draftProblemCopy(problem: McpServerDraftProblem): string {
   }
 }
 
-/** Mobile's note under the variables; web sets the reference in code type. */
+/** @public Mobile's note under the variables; web sets the reference in code type. */
 export const VARIABLE_REFERENCE_HINT = msg`Write ${{ reference: "${NAME}" }} to read a value from the environment's variables instead of saving it here.`;
 
-/** The form's section that holds the field with the problem. */
+/** @public The form's section that holds the field with the problem. */
 export function draftProblemSection(
   problem: McpServerDraftProblem,
 ): "server" | "variables" | "client" {

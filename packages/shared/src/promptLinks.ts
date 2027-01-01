@@ -146,6 +146,7 @@ function englishPromptLinkError(error: PromptLinkError): string {
   }
 }
 
+/** @public */
 export function readPrompt(
   params: URLSearchParams,
 ): PromptLinkResult<LinkedPrompt | null, PromptLinkError> {

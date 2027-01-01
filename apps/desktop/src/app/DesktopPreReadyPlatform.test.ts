@@ -139,7 +139,7 @@ describe("DesktopPreReadyPlatform", () => {
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "T3CODE_HOME='/home/alice/.t3-desktop'");
         assert.include(identity.desktopEntry ?? "", "Name=AI Thing");
-        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/t3code;");
+        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/aithing;");
         assert.include(
           identity.desktopEntry ?? "",
           "Icon=/xdg/icons/org.begaydocrime.aithing.desktop.png",
@@ -201,7 +201,7 @@ describe("DesktopPreReadyPlatform", () => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     getSwitchValueMock.mockReturnValue("");
     const execPath = process.execPath;
-    process.execPath = "/opt/AI Thing/t3code";
+    process.execPath = "/opt/AI Thing/ai-thing-desktop";
     readlinkSyncMock.mockReturnValue(process.execPath);
 
     return Effect.scoped(
@@ -213,7 +213,7 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const entry = writeFileSyncMock.mock.calls.find(([path]) => path.endsWith(".desktop"))?.[1];
-        assert.include(String(entry), "Exec=/xdg/org.begaydocrime.aithing/t3code %U");
+        assert.include(String(entry), "Exec=/xdg/org.begaydocrime.aithing/ai-thing-desktop %U");
       }),
     ).pipe(
       Effect.ensuring(

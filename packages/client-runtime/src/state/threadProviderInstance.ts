@@ -18,7 +18,7 @@ export interface ThreadRowProviderInstance {
   readonly showBadge: boolean;
 }
 
-/** Scope by environment; default instance ids name different accounts on different servers. */
+/** @public Scope by environment; default instance ids name different accounts on different servers. */
 export function resolveThreadProviderInstance(
   providers: ReadonlyArray<ThreadListProvider> | undefined,
   thread: EnvironmentThreadShell,
@@ -45,7 +45,7 @@ export function resolveThreadProviderInstance(
   };
 }
 
-/** Cache per provider-list generation so fresh resolver objects cannot invalidate every memoized row. */
+/** @public Cache per provider-list generation so fresh resolver objects cannot invalidate every memoized row. */
 export function createThreadRowProviderInstanceResolver(
   providersByEnvironmentId: ReadonlyMap<EnvironmentId, ReadonlyArray<ThreadListProvider>>,
 ): (thread: EnvironmentThreadShell) => ThreadRowProviderInstance | null {
@@ -64,7 +64,7 @@ export function createThreadRowProviderInstanceResolver(
   };
 }
 
-/** Local ACP agents share one fallback glyph, so a badge alone cannot tell instances apart. */
+/** @public Local ACP agents share one fallback glyph, so a badge alone cannot tell instances apart. */
 export function providerInstanceNameLabel(props: {
   readonly provider: string | null | undefined;
   readonly iconUrl?: string | null | undefined;

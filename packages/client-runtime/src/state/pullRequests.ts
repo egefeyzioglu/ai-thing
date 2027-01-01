@@ -411,6 +411,7 @@ export type PullRequestArtifactSelection = {
   readonly expanded: number | null;
 };
 
+/** @public */
 export function pullRequestArtifactPage(
   target: { readonly environmentId: EnvironmentId; readonly input: PullRequestRef },
   pr: PullRequestDetail | null,
@@ -520,6 +521,7 @@ export type ObservedPullRequestStatus = Pick<
 /**
  * Overlays each saved link snapshot with a host answer at least as new, so a pull request that
  * merged since the thread last synced its links shows it. Returns `links` when nothing changes.
+ * @public
  */
 export function reconcileThreadPullRequestSnapshots(
   links: ReadonlyArray<ThreadPullRequestLink>,
@@ -610,6 +612,7 @@ function listKeeps(
 /**
  * Listing rows with an action's reply applied, the same array when it changes none, and `refresh`
  * when the reply adds the pull request to a listing, which only a read can place.
+ * @public
  */
 export function patchPullRequestListEntries<Entry extends PullRequestListEntry>(
   input: PullRequestListInput,
@@ -677,7 +680,7 @@ export function acceptsObservedMergeability(
   return order > 0 || (order === 0 && entry.observedAt === undefined);
 }
 
-/** Listing rows with a detail read's newer merge verdict; the same array when none change. */
+/** @public Listing rows with a detail read's newer merge verdict; the same array when none change. */
 export function withObservedPullRequestMergeability<Entry extends PullRequestListEntry>(
   entries: ReadonlyArray<Entry>,
   reference: PullRequestRef,

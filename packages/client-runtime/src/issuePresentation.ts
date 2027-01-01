@@ -4,16 +4,17 @@ import type { M } from "gt-i18n";
 
 type IssueKeyFields = Pick<IssueDetail, "scope" | "displayKey">;
 
-/** A team key already includes its scope, while an issue number needs its repository. */
+/** @public A team key already includes its scope, while an issue number needs its repository. */
 export function issueKeyIncludesScope({ scope, displayKey }: IssueKeyFields) {
   return displayKey.startsWith(`${scope}-`);
 }
 
+/** @public */
 export function issueDisplayKey(issue: IssueKeyFields) {
   return issueKeyIncludesScope(issue) ? issue.displayKey : `${issue.scope} ${issue.displayKey}`;
 }
 
-/** iOS fits a choice on one line, so the repository shows only when the issues are from several. */
+/** @public iOS fits a choice on one line, so the repository shows only when the issues are from several. */
 export function issueChoiceLabels(issues: ReadonlyArray<ThreadIssueLink>) {
   const sameScope = issues.every((issue) => issue.scope === issues[0]?.scope);
   return issues.map(

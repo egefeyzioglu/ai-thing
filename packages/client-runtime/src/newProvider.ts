@@ -240,7 +240,7 @@ type ReadyEnvironment = ProvidersEnvironment & {
 const isReady = (environment: ProvidersEnvironment): environment is ReadyEnvironment =>
   environment.config !== null;
 
-/** The connected environments where this session can add a provider, whichever it is. */
+/** @public The connected environments where this session can add a provider, whichever it is. */
 export const newProviderEnvironments = (
   environments: ReadonlyArray<ProvidersEnvironment>,
   projectSelected: boolean,
@@ -604,7 +604,7 @@ function describeNewProvider(
 export const MULTIPLE_ACCOUNTS_FAQ_URL =
   "https://github.com/egefeyzioglu/ai-thing/blob/main/docs/user/faq.md#can-i-add-a-bunch-of-accounts-for-one-provider";
 
-/** Whether an environment already has a signed-in account of a provider that discourages several. */
+/** @public Whether an environment already has a signed-in account of a provider that discourages several. */
 export const hasSignedInAccount = (
   environments: ReadonlyArray<Pick<ProvidersEnvironment, "providers">>,
   driver: ProviderDriverKind,
@@ -768,13 +768,14 @@ export const updateNewProviderText = (
 ): NewProviderForm =>
   updateEntry(form, ({ texts }) => ({ texts: withProviderDraftText(texts, instance, id, text) }));
 
-/** Takes the settings of an instance edited by the forms of an instance's own page. */
+/** @public Takes the settings of an instance edited by the forms of an instance's own page. */
 export const applyNewProviderInstance = (
   form: NewProviderForm,
   { config }: ProviderInstanceConfig,
 ): NewProviderForm =>
   updateNewProvider(form, { config: config as Record<string, unknown> | undefined });
 
+/** @public */
 export const updateNewProviderArguments = (
   form: NewProviderForm,
   instance: ProviderInstanceConfig,
@@ -793,7 +794,7 @@ function acpManualProblems({ config }: ProviderInstanceConfig): ReadonlyArray<Pr
   return agentId !== null && ACP_AGENT_ID.test(agentId) ? [] : ["config.agentId"];
 }
 
-/** Keeps a secret as typed, valid or not, so leaving its page loses nothing. */
+/** @public Keeps a secret as typed, valid or not, so leaving its page loses nothing. */
 export const updateNewProviderSecret = (
   form: NewProviderForm,
   id: string,
@@ -847,7 +848,7 @@ const hasNewProviderInput = (
       Object.values(secrets).some((secret) => !isBlankSecretDraft(secret)),
   );
 
-/** What to ask before the sheet closes, or null when closing it loses nothing. */
+/** @public What to ask before the sheet closes, or null when closing it loses nothing. */
 export function newProviderCloseQuestion(
   form: NewProviderForm,
   view: NewProviderView | null,
@@ -872,7 +873,7 @@ export function newProviderCloseQuestion(
     : null;
 }
 
-/** What to say when a save fails after its sheet was closed, or null when all of it worked. */
+/** @public What to say when a save fails after its sheet was closed, or null when all of it worked. */
 export const newProviderLateFailure = (
   outcome: EnvironmentWriteOutcome<ProvidersEnvironment>,
   title: string,
@@ -967,7 +968,7 @@ const variableSources = (
   resolve: M,
 ) => newProviderSources(picked, { acceptsReference: sensitive, saved: undefined }, resolve);
 
-/** One of the new command's variables, for its own page: as typed, and what is wrong with it. */
+/** @public One of the new command's variables, for its own page: as typed, and what is wrong with it. */
 export function newProviderVariablePage(
   { variables, variableProblems, picked, targets }: NewProviderView,
   id: number,
@@ -983,7 +984,7 @@ export function newProviderVariablePage(
       };
 }
 
-/** One of the new provider's secrets, for its own page: as typed, and what is wrong with it. */
+/** @public One of the new provider's secrets, for its own page: as typed, and what is wrong with it. */
 export function newProviderSecret(
   { secretForms, secrets, picked, targets }: NewProviderView,
   id: string,
@@ -1127,7 +1128,7 @@ export const newProviderAwaitsSignIn = (
 
 export type NewProviderView = NonNullable<ReturnType<typeof newProviderView>>;
 
-/** An environment's row while choosing: why it can't be picked, or that the program is missing. */
+/** @public An environment's row while choosing: why it can't be picked, or that the program is missing. */
 export function newProviderEnvironmentNote(
   { provider, draft }: Pick<NewProviderView, "provider" | "draft">,
   { environment, saved, blocked }: FormEnvironment<ProvidersEnvironment>,

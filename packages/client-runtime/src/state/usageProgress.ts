@@ -39,6 +39,7 @@ export function updatingProvidersLabel(
     : resolve(msg`Updating ${{ count: providers.length }} providers…`);
 }
 
+/** @public */
 export function usageProgress(
   environments: readonly UsageProgressEnvironment[],
   {

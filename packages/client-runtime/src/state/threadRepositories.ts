@@ -315,6 +315,7 @@ export function turnChanges(turn: TurnChangesSource): TurnChanges {
 /**
  * Whether a turn has changes to show. The thread folder's own checkpoint need not be ready: a
  * plain folder holding repositories never has one, and its turns still change those repositories.
+ * @public
  */
 export function turnHasChanges(turn: TurnChangesSource): boolean {
   return turn.files.length > 0 || (turn.repositories?.length ?? 0) > 0;
@@ -574,7 +575,7 @@ export function threadRepositorySections(input: {
   };
 }
 
-/** Adds a pin at the end; pinning a repository twice keeps its place. */
+/** @public Adds a pin at the end; pinning a repository twice keeps its place. */
 export function pinThreadRepository(
   pinned: ReadonlyArray<PinnedThreadRepository>,
   repository: PinnedThreadRepository,
@@ -584,6 +585,7 @@ export function pinThreadRepository(
     : [...pinned, repository];
 }
 
+/** @public */
 export function unpinThreadRepository(
   pinned: ReadonlyArray<PinnedThreadRepository>,
   repositoryPath: string,
@@ -592,7 +594,7 @@ export function unpinThreadRepository(
   return next.length === pinned.length ? pinned : next;
 }
 
-/** The tracked Git repositories a thread can still add: not its own folder, not shown yet. */
+/** @public The tracked Git repositories a thread can still add: not its own folder, not shown yet. */
 export function pinnableThreadRepositories(input: {
   readonly folders: ReadonlyArray<Pick<WorkspaceFolder, "path" | "name" | "state">>;
   readonly sections: ThreadRepositorySections;
@@ -825,6 +827,7 @@ function patchInFolder(patch: string, folder: string): string {
  * A turn diff as the one patch review shows. Each tracked repository's files are renamed from
  * the thread's folder, so the same path in two repositories stays two files and a review comment
  * names a path the agent can open.
+ * @public
  */
 export function reviewTurnDiffText(diff: Parameters<typeof turnDiffSections>[0]): string {
   const sections = turnDiffSections(diff, "");

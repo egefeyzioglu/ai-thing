@@ -557,6 +557,7 @@ export function createModelSelection(
 }
 
 // A queued turn keeps its other explicit choices even if the catalog changed while offline.
+/** @public */
 export function normalizeQueuedCodexEffort(
   selection: ModelSelection,
   capabilities: ModelCapabilities | null | undefined,

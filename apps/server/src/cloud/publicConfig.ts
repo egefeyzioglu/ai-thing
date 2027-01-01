@@ -101,8 +101,6 @@ export const hostedAppUrlConfig = makePublicValueConfig(
   DEFAULT_HOSTED_APP_URL,
 ).pipe(Config.mapEffect(validateHostedAppUrl));
 
-export const agentApprovalAppUrlConfig = hostedAppUrlConfig;
-
 function validateHostedAppUrl(value: string) {
   try {
     const url = new URL(value);

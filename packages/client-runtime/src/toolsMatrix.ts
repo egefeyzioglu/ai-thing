@@ -107,7 +107,7 @@ type ServerAtoms = Pick<
   "agentMcpServers" | "mcpGatewayServers" | "mcpGatewaySignInStart"
 >;
 
-/** Reads what Settings → Tools shows about the environments whose ids are given as a JSON array. */
+/** @public Reads what Settings → Tools shows about the environments whose ids are given as a JSON array. */
 export function createToolsEnvironmentsAtom(input: {
   readonly presentationsAtom: Atom.Atom<ReadonlyMap<EnvironmentId, EnvironmentPresentation>>;
   readonly failuresAtom: Atom.Atom<ReadonlyArray<EnvironmentMcpFailures>>;
@@ -178,7 +178,7 @@ const projectsWithServers = (settings: ServerSettings | null) =>
     (id) => Object.keys(projectMcpServerConfigs(settings, id as ProjectId)).length > 0,
   ) as ProjectId[];
 
-/** Asks one environment again for its servers and the ones its agents use. */
+/** @public Asks one environment again for its servers and the ones its agents use. */
 export function refreshToolsEnvironment(
   registry: AtomRegistry.AtomRegistry,
   serverEnvironment: ServerAtoms,
@@ -201,7 +201,7 @@ export interface ToolsProjectGroup {
   }>;
 }
 
-/** The environments a selected project is on; all of them while none is selected. */
+/** @public The environments a selected project is on; all of them while none is selected. */
 export function toolsEnvironmentsInScope(
   environments: ReadonlyArray<ToolsEnvironment>,
   project: ToolsProjectGroup | null,
@@ -547,7 +547,7 @@ export function buildToolRows(
   );
 }
 
-/** One line under a server's name in the plain list: what it needs, or where agents have a copy. */
+/** @public One line under a server's name in the plain list: what it needs, or where agents have a copy. */
 export function toolRowNote(
   row: ToolRow,
   environments: ReadonlyArray<MatrixEnvironment>,
@@ -695,7 +695,7 @@ const canEditCell = (cell: ToolCell, name: string, projectSelected: boolean) =>
   (cell.project === undefined || cell.environment.projectMcpServerEdits) &&
   toolCellLock(cell, name, projectSelected) === null;
 
-/** The form that edits a server where this cell has it, or null when it can't. */
+/** @public The form that edits a server where this cell has it, or null when it can't. */
 export const toolCellEdit = (
   cell: ToolCell,
   name: string,
@@ -723,7 +723,7 @@ export function toolDefinitionEdit(
     : { mode, environmentIds: editable.map((cell) => cell.environment.environmentId) };
 }
 
-/** Why no server can be added there, or null when one can. */
+/** @public Why no server can be added there, or null when one can. */
 export const toolAddLock = (
   environment: ToolsEnvironment,
   projectSelected: boolean,
@@ -774,7 +774,7 @@ export interface ToolCellActions {
   readonly lock: ToolLock | null;
 }
 
-/** Agents' own copy that differs from the server T3 runs by its name, to add under another one. */
+/** @public Agents' own copy that differs from the server T3 runs by its name, to add under another one. */
 export function toolCopySource({ environment, copies, config }: ToolCell): ToolAddSource | null {
   const configs = environment.settings?.mcpServers ?? {};
   const copy =
@@ -863,7 +863,7 @@ export function toolCellActions(
   };
 }
 
-/** `named` is on while there is more than one environment, so Remove says where it applies. */
+/** @public `named` is on while there is more than one environment, so Remove says where it applies. */
 export function toolActionLabel(
   action: ToolAction,
   { environment, config }: ToolCell,
@@ -899,7 +899,7 @@ export function toolActionLabel(
   }
 }
 
-/** What a row adds to its state: the projects it failed in, or what limits it. */
+/** @public What a row adds to its state: the projects it failed in, or what limits it. */
 export function toolCellNote({
   gateway,
   config,
@@ -955,6 +955,7 @@ export type ToolWriteAction = Extract<
   "turn-on" | "turn-off" | "agent-on" | "agent-off" | "sign-out" | "remove"
 >;
 
+/** @public */
 export const isToolWriteAction = (action: ToolAction): action is ToolWriteAction =>
   ["turn-on", "turn-off", "agent-on", "agent-off", "sign-out", "remove"].includes(action);
 
@@ -1021,7 +1022,7 @@ async function writeCell(
   }
 }
 
-/** The cells "Remove server" clears, and the environments that keep it because they're locked. */
+/** @public The cells "Remove server" clears, and the environments that keep it because they're locked. */
 export function toolRemoval(row: ToolRow, projectSelected: boolean) {
   const added = row.cells.filter((cell) => cell.config !== undefined);
   const cells = added.filter((cell) => toolCellLock(cell, row.name, projectSelected) === null);
@@ -1038,7 +1039,7 @@ export function toolRemoval(row: ToolRow, projectSelected: boolean) {
 const labels = (environments: Iterable<MatrixEnvironment>) =>
   [...new Set([...environments].map(({ label }) => label))].join(", ");
 
-/** What the Remove confirmation says, a line each. `named` is off while there is one environment. */
+/** @public What the Remove confirmation says, a line each. `named` is off while there is one environment. */
 export function toolRemovalCopy(
   cells: ReadonlyArray<ToolCell>,
   kept: ReadonlyArray<ToolsEnvironment>,
@@ -1087,6 +1088,7 @@ export function toolAddSource(
 export const addsWithoutForm = (source: ToolAddSource) =>
   source.kind === "copy" && !transportHasStoredSecrets(source.transport);
 
+/** @public */
 export const addCopiedServer = (
   source: Extract<ToolAddSource, { kind: "copy" }>,
   environments: ReadonlyArray<ToolsEnvironment>,
@@ -1098,7 +1100,7 @@ export const addCopiedServer = (
     }),
   );
 
-/** The connected environments that lack it and can take it, or null when some can't or aren't read. */
+/** @public The connected environments that lack it and can take it, or null when some can't or aren't read. */
 export function toolAddTargets(
   row: ToolRow,
   environments: ReadonlyArray<ToolsEnvironment>,
@@ -1220,7 +1222,7 @@ export function toolFormDraft(
   return { ...draft, eager, openedEager: eager };
 }
 
-/** The names a draft can't take on any of the chosen environments. */
+/** @public The names a draft can't take on any of the chosen environments. */
 export const toolNames = (environments: ReadonlyArray<ToolsEnvironment>): ReadonlySet<string> =>
   new Set(environments.flatMap(({ settings }) => Object.keys(settings?.mcpServers ?? {})));
 
@@ -1265,6 +1267,7 @@ export interface ToolAgent {
 /**
  * The agents with a copy in their own config, once each. An environment where T3 already has the
  * server doesn't count, since its agents get that one.
+ * @public
  */
 export function toolAgents(row: ToolRow): ReadonlyArray<ToolAgent> {
   const agents = new Map<
@@ -1296,7 +1299,7 @@ export function toolAgents(row: ToolRow): ReadonlyArray<ToolAgent> {
   }));
 }
 
-/** Where an agent has its copy. */
+/** @public Where an agent has its copy. */
 export const toolAgentWhere = ({ environments }: ToolAgent): string | Msg =>
   environments.length === 1
     ? environments[0]!.label
@@ -1308,7 +1311,7 @@ export const toolAgentWhere = ({ environments }: ToolAgent): string | Msg =>
         },
       )}`;
 
-/** What the agents section explains: turning a copy off only where the page offers it. */
+/** @public What the agents section explains: turning a copy off only where the page offers it. */
 export const toolAgentsCopy = (row: ToolRow, projectSelected: boolean): ReadonlyArray<string> => [
   msg("These are in the agents' own configs, which AI Thing never changes."),
   ...(row.cells.some(
@@ -1324,7 +1327,7 @@ export const toolAgentsCopy = (row: ToolRow, projectSelected: boolean): Readonly
     : []),
 ];
 
-/** Says where the gateway being off affects sign-ins, or null when it affects none. */
+/** @public Says where the gateway being off affects sign-ins, or null when it affects none. */
 export function gatewayOffNote(environments: ReadonlyArray<ToolsEnvironment>): string | Msg | null {
   const affected = environments.flatMap(({ gateway, projects, label }) => {
     const impact =
@@ -1344,7 +1347,7 @@ export function gatewayOffNote(environments: ReadonlyArray<ToolsEnvironment>): s
       }}, so sign-ins aren't used there.`;
 }
 
-/** The connected environments whose servers couldn't be read, to try again. */
+/** @public The connected environments whose servers couldn't be read, to try again. */
 export const unreadToolsEnvironments = (environments: ReadonlyArray<ToolsEnvironment>) =>
   environments.flatMap((environment) => {
     const failure =
@@ -1366,7 +1369,7 @@ export const unreadToolsEnvironments = (environments: ReadonlyArray<ToolsEnviron
         ];
   });
 
-/** Whether a connected environment's lists are still on their way. */
+/** @public Whether a connected environment's lists are still on their way. */
 export const toolsLoading = (environments: ReadonlyArray<ToolsEnvironment>) =>
   environments.some(
     ({ online, settings, gateway, agents, canManage }) =>
@@ -1376,7 +1379,7 @@ export const toolsLoading = (environments: ReadonlyArray<ToolsEnvironment>) =>
         (canManage && agents.data === null && agents.failure === null)),
   );
 
-/** Whether a server just added to an environment asks for a sign-in; waits for its first report. */
+/** @public Whether a server just added to an environment asks for a sign-in; waits for its first report. */
 export function addedServerReport(
   environment: ToolsEnvironment | undefined,
   name: string,
@@ -1389,5 +1392,5 @@ export function addedServerReport(
   return offersMcpSignIn(server) ? "sign-in" : "none";
 }
 
-/** How long a sign-in may follow the save that asked for it before it would come as a surprise. */
+/** @public How long a sign-in may follow the save that asked for it before it would come as a surprise. */
 export const ADDED_SIGN_IN_LIMIT_MS = 30_000;

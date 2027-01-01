@@ -15,7 +15,7 @@ export function resolveCheckoutBranch(
 
 const BRANCH_LABEL_MAX_LENGTH = 18;
 
-/** A branch name for a menu row: a long one keeps its start and end, cut between letters. */
+/** @public A branch name for a menu row: a long one keeps its start and end, cut between letters. */
 export function compactBranchLabel(branch: string): string {
   if (branch.length <= BRANCH_LABEL_MAX_LENGTH) return branch;
   const characters = Array.from(branch);

@@ -36,9 +36,7 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   const reason = result.status === "blocked" ? result.reason : "";
   expect(reason).toMatch(new RegExp(`\\b${launcherProtocol}\\b`));
   expect(reason).toMatch(new RegExp(`\\b${SERVICE_LAUNCHER_PROTOCOL}\\b`));
-  expect(reason).toContain(
-    "curl -fsSL https://raw.githubusercontent.com/egefeyzioglu/ai-thing/main/scripts/install.sh | T3CODE_VERSION=9.8.7 sh",
-  );
+  expect(reason).toContain("Install the AI Thing CLI version 9.8.7 on the server machine.");
   expect(reason).toContain("~/.local/bin/ai-thing service install");
   expect(reason).toContain("ai-thing --version");
   expect(reason).toContain("which -a ai-thing");

@@ -57,6 +57,7 @@ export function nextPastedTextFileName(existingNames: ReadonlyArray<string>): st
   }
 }
 
+/** @public */
 export function replaceTextSelection(input: {
   readonly value: string;
   readonly selection: { readonly start: number; readonly end: number };

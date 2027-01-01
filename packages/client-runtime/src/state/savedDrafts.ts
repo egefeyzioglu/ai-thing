@@ -12,6 +12,7 @@ export type UnreadableSavedDraft = typeof UnreadableSavedDraft.Type;
  * Decodes saved drafts one by one, so one unreadable draft cannot hide the rest. Unreadable ones
  * are saved apart from `drafts`: their composer looks empty, and its next draft would replace them.
  * Once readable, they come after the draft that took their key, for the caller to merge.
+ * @public
  */
 export function readSavedDrafts<Draft>(
   saved: {
@@ -35,7 +36,7 @@ export function readSavedDrafts<Draft>(
   return { drafts, unreadableDrafts };
 }
 
-/** Keeps the current draft's attachments first and adds the ones only the saved draft has. */
+/** @public Keeps the current draft's attachments first and adds the ones only the saved draft has. */
 export function mergeSavedDraftAttachments<Attachment extends { readonly id: string }>(
   current: ReadonlyArray<Attachment>,
   saved: ReadonlyArray<Attachment>,
